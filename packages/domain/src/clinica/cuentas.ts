@@ -40,6 +40,10 @@ export const CUENTAS_CLINICAS = {
   esLaMismaPersona: { nombre: '¿Es la misma persona?', deLaMaqueta: 'conexiones/misma-persona', cambio: 'El sexo registrado no decide. Sin fecha de nacimiento no une, y con otro nombre tampoco: lo mira una persona.' },
   cambioDePeso: { nombre: 'Cuánto cambió el peso', deLaMaqueta: 'nutricion/descenso', cambio: 'Solo la resta. Los avisos de proteína y calorías quedaron afuera.' },
   simetria: { nombre: 'Un lado contra el otro', deLaMaqueta: 'kinesiologia/simetria', cambio: 'Solo el porcentaje, sin decir si alcanza para el alta.' },
+  glucosaDelDedo: { nombre: 'Glucosa por dedo', deLaMaqueta: null },
+  tiempoDelSensor: { nombre: 'Tiempo en rango del sensor', deLaMaqueta: null },
+  compararDias: { nombre: 'Unos días contra otros', deLaMaqueta: null },
+  electro: { nombre: 'Medidas del electrocardiograma', deLaMaqueta: null },
 } as const satisfies Record<string, CuentaRegistrada>;
 export type IdCuentaClinica = keyof typeof CUENTAS_CLINICAS;
 

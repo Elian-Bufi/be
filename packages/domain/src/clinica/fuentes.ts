@@ -4,6 +4,8 @@
  * Cada fuente lleva la cita textual que se comprobó en el documento: sin cita, no entra. `argentina` dice si es de acá:
  * donde hay una argentina, va primero; la de afuera acompaña.
  */
+import { FUENTES_DEL_SEGUIMIENTO } from './fuentes-seguimiento';
+
 export interface FuenteClinica {
   readonly quien: string;
   readonly anio: number;
@@ -97,6 +99,11 @@ const FUENTES = {
   aempsTram: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de tramadol', url: 'https://cima.aemps.es/cima/dochtml/ft/63910/FT_63910.html', cita: 'medicamentos sedantes como las benzodiacepinas o medicamentos relacionados puede ocasionar sedación, depresión respiratoria, coma o la muerte', argentina: false },
   aempsLitio: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de litio', url: 'https://cima.aemps.es/cima/dochtml/ft/48932/FT_48932.html', cita: 'el piroxicam y el ibuprofeno se ha descrito que aumentan los niveles plasmáticos de litio dando lugar a toxicidad', argentina: false },
   aempsMtx: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de metotrexato', url: 'https://cima.aemps.es/cima/dochtml/ft/40698/FT_40698.html', cita: 'deficiencia de folatos (por ejemplo, sulfonamidas, trimetoprima/sulfametoxazol) puede aumentar la toxicidad del metotrexato', argentina: false },
+  mtxFolico: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de metotrexato: ácido fólico', url: 'https://cima.aemps.es/cima/dochtml/ft/40698/FT_40698.html', cita: 'preparados vitamínicos con ácido fólico o derivados puede afectar a la eficacia del metotrexato', argentina: false },
+  mtxConFolico: { quien: 'MedlinePlus, Biblioteca Nacional de Medicina de Estados Unidos', anio: 2026, titulo: 'Metotrexato, información para pacientes', url: 'https://medlineplus.gov/spanish/druginfo/meds/a682019-es.html', cita: 'ácido fólico (vitamina A) para disminuir algunos de los efectos secundarios de este medicamento', argentina: false },
+  ibuCorticoide: { quien: 'Pfizer Argentina', anio: 2024, titulo: 'Prospecto de ibuprofeno 600 mg (Certificado 35.918)', url: 'https://labeling.pfizer.com/ShowLabeling.aspx?id=3736', cita: 'Corticoides: pueden también aumentar el riesgo de úlcera o sangrado gastrointestinal', argentina: true },
+  ibuMetotrexato: { quien: 'Pfizer Argentina', anio: 2024, titulo: 'Prospecto de ibuprofeno 600 mg (Certificado 35.918)', url: 'https://labeling.pfizer.com/ShowLabeling.aspx?id=3736', cita: 'se deberá evitar el empleo de ibuprofeno en pacientes que reciban tratamiento con metotrexato a dosis elevadas', argentina: true },
+  levoCorticoide: { quien: 'ANMAT', anio: 2024, titulo: 'Prospecto de levotiroxina (Disposición 1475/24)', url: 'https://boletin.anmat.gob.ar/febrero_2024/Dispo_1475-24.pdf', cita: 'Estas sustancias inhiben la conversión de T4 a T3 y, por lo tanto, también reducen el efecto terapéutico', argentina: true },
   aempsDig: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de digoxina', url: 'https://cima.aemps.es/cima/dochtml/ft/34566/FT_34566.html', cita: 'Los niveles séricos de digoxina se pueden INCREMENTAR por la administración concomitante de', argentina: false },
   aempsClop: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de clopidogrel', url: 'https://cima.aemps.es/cima/dochtml/ft/71622/FT_71622.html', cita: 'Como precaución debe desaconsejarse el uso concomitante de omeprazol o esomeprazol', argentina: false },
   aempsSild: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de sildenafil', url: 'https://cima.aemps.es/cima/dochtml/ft/80115/FT_80115.html', cita: 'estando contraindicada la administración concomitante de sildenafilo con los dadores de óxido nítrico', argentina: false },
@@ -112,6 +119,7 @@ const FUENTES = {
   abim: { quien: 'American Board of Internal Medicine (Estados Unidos)', anio: 2026, titulo: 'ABIM Laboratory Test Reference Ranges, enero de 2026', url: 'https://www.abim.org/Media/bfijryql/laboratory-reference-ranges.pdf', cita: 'Creatinine, serum Female: 0.50–1.10 mg/dL; male: 0.70–1.30 mg/dL', argentina: false },
   mtxAine: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de metotrexato: antiinflamatorios', url: 'https://cima.aemps.es/cima/dochtml/ft/40698/FT_40698.html', cita: 'Se debe tener en cuenta el riesgo de interacción entre los AINE y metotrexato', argentina: false },
   araAine: { quien: 'ANMAT', anio: 2026, titulo: 'Prospecto de losartán (Disposición 1559/26)', url: 'https://www.bago.com.ar/wp-content/uploads/2026/04/PRESIMAX-Prospecto-D1559-26.pdf', cita: 'puede conducir a una elevación del riesgo de empeoramiento de la función renal, incluyendo posible fallo renal agudo y un aumento de los niveles plasmáticos de potasio', argentina: true },
+  ...FUENTES_DEL_SEGUIMIENTO,
 } as const satisfies Record<string, FuenteClinica>;
 
 export type IdFuenteClinica = keyof typeof FUENTES;

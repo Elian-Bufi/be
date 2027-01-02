@@ -4,6 +4,8 @@
  */
 export * from './comun';
 export * from './fuentes';
+export * from './fuentes-areas';
+export * from './mesas';
 export * from './laboratorio';
 export * from './rinon';
 export * from './azucar-y-colesterol';
@@ -14,5 +16,7 @@ export * from './persona';
 export * from './quien-ve';
 export * from './historia';
 export * from './cuentas';
-export * from './fuentes-areas';
-export * from './mesas';
+export * from './glucosa';
+export * from './tandas-de-presion';
+export * from './electro';
+export * from './puente';

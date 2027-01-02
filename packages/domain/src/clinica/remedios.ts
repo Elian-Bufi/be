@@ -11,6 +11,7 @@ const llano = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[
 
 export const FAMILIAS = {
   antiinflamatorios: { nombre: 'Antiinflamatorios', drogas: ['ibuprofeno', 'diclofenac', 'naproxeno', 'ketorolac', 'meloxicam', 'piroxicam', 'indometacina', 'celecoxib', 'etoricoxib'] },
+  corticoides: { nombre: 'Corticoides', drogas: ['prednisona', 'meprednisona', 'prednisolona', 'metilprednisolona', 'dexametasona', 'deflazacort'] },
   antidepresivosIsrs: { nombre: 'Antidepresivos ISRS', drogas: ['sertralina', 'escitalopram', 'citalopram', 'fluoxetina', 'paroxetina', 'fluvoxamina'] },
   diureticosDeAsa: { nombre: 'Diuréticos de asa', drogas: ['furosemida', 'torasemida', 'bumetanida'] },
   ieca: { nombre: 'Inhibidores de la ECA', drogas: ['enalapril', 'lisinopril', 'ramipril', 'perindopril', 'captopril'] },
@@ -25,11 +26,12 @@ export const FAMILIAS = {
 } as const satisfies Record<string, { readonly nombre: string; readonly drogas: readonly string[] }>;
 
 /** Lo que dice la ficha, no lo que hay que hacer. */
-export type NivelDelCruce = 'contraindicado' | 'no-recomendado' | 'con-control';
+export type NivelDelCruce = 'contraindicado' | 'no-recomendado' | 'con-control' | 'lo-nombra';
 export const DICHO_DEL_NIVEL: Readonly<Record<NivelDelCruce, string>> = {
   contraindicado: 'La ficha dice que no van juntos',
   'no-recomendado': 'La ficha desaconseja juntarlos',
   'con-control': 'La ficha pide control si van juntos',
+  'lo-nombra': 'La ficha lo nombra, sin decir qué hacer',
 };
 export interface Cruce {
   readonly id: string;
@@ -38,12 +40,14 @@ export interface Cruce {
   readonly nivel: NivelDelCruce;
   readonly pasa: string;
   readonly fuente: IdFuenteClinica;
+  /** Otra ficha que completa lo que dice `pasa`. */
+  readonly ademas?: IdFuenteClinica;
   /** La ficha nombra uno de la familia, y la tabla la lleva a los demás. Se muestra. */
   readonly porFamilia?: string;
 }
 /** Los que nombra el prospecto de acenocumarol; de las familias que nombra enteras, los que se usan acá. */
 const ANTIBIOTICOS_DEL_ACENOCUMAROL = ['amoxicilina', 'cefuroxima', 'cefaclor', 'ceftriaxona', 'cefotaxima', 'ceftazidima', 'cefixima', 'cloranfenicol', 'eritromicina', 'ciprofloxacina', 'levofloxacina', 'moxifloxacina', 'norfloxacina', 'ofloxacina', 'neomicina', 'tetraciclina', 'doxiciclina', 'minociclina', 'clindamicina', 'metronidazol', 'trimetoprima-sulfametoxazol'];
-const { antiinflamatorios, antidepresivosIsrs, ieca, ara2, benzodiacepinas, betabloqueantes } = FAMILIAS;
+const { antiinflamatorios, corticoides, antidepresivosIsrs, ieca, ara2, benzodiacepinas, betabloqueantes } = FAMILIAS;
 export const CRUCES: readonly Cruce[] = [
   { id: 'acenocumarol-antiinflamatorio', a: ['acenocumarol'], b: antiinflamatorios.drogas, nivel: 'no-recomendado', pasa: 'Sube el riesgo de sangrado.', fuente: 'anmatAcenoAine' },
   { id: 'acenocumarol-antiagregante', a: ['acenocumarol'], b: ['acido acetilsalicilico', 'clopidogrel', 'ticlopidina', 'heparina'], nivel: 'no-recomendado', pasa: 'Sube el riesgo de sangrado.', fuente: 'anmatAcenoAgreg' },
@@ -60,7 +64,10 @@ export const CRUCES: readonly Cruce[] = [
   { id: 'isrs-tramadol', a: antidepresivosIsrs.drogas, b: ['tramadol'], nivel: 'con-control', pasa: 'Puede provocar un síndrome serotoninérgico.', fuente: 'aempsEsc', porFamilia: 'escitalopram' },
   { id: 'benzodiacepina-opioide', a: benzodiacepinas.drogas, b: ['tramadol', 'codeina', 'morfina', 'oxicodona', 'metadona', 'fentanilo'], nivel: 'no-recomendado', pasa: 'Puede dar mucho sueño y frenar la respiración.', fuente: 'aempsTram', porFamilia: 'tramadol' },
   { id: 'litio-antiinflamatorio', a: ['litio'], b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Sube el litio en sangre y puede intoxicar.', fuente: 'aempsLitio', porFamilia: 'ibuprofeno y piroxicam' },
-  { id: 'metotrexato-antiinflamatorio', a: ['metotrexato'], b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Puede subir el metotrexato en sangre, más si el riñón anda justo.', fuente: 'mtxAine' },
+  { id: 'metotrexato-antiinflamatorio', a: ['metotrexato'], b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Puede subir el metotrexato en sangre, más si el riñón anda justo. Desde 15 mg por semana, el prospecto argentino de ibuprofeno desaconseja juntarlos.', fuente: 'mtxAine', ademas: 'ibuMetotrexato' },
+  { id: 'metotrexato-folico', a: ['metotrexato'], b: ['acido folico'], nivel: 'lo-nombra', pasa: 'Puede restarle efecto al metotrexato. Se suelen indicar juntos: el ácido fólico baja algunos de sus efectos no deseados.', fuente: 'mtxFolico', ademas: 'mtxConFolico' },
+  { id: 'antiinflamatorio-corticoide', a: antiinflamatorios.drogas, b: corticoides.drogas, nivel: 'con-control', pasa: 'Sube el riesgo de úlcera y de sangrado del estómago.', fuente: 'ibuCorticoide', porFamilia: 'ibuprofeno' },
+  { id: 'levotiroxina-corticoide', a: ['levotiroxina'], b: corticoides.drogas, nivel: 'lo-nombra', pasa: 'Puede restarle efecto a la levotiroxina.', fuente: 'levoCorticoide' },
   { id: 'metotrexato-trimetoprima', a: ['metotrexato'], b: ['trimetoprima-sulfametoxazol'], nivel: 'con-control', pasa: 'Puede aumentar la toxicidad del metotrexato.', fuente: 'aempsMtx' },
   { id: 'digoxina-amiodarona', a: ['digoxina'], b: ['amiodarona', 'espironolactona', 'eritromicina', 'itraconazol'], nivel: 'con-control', pasa: 'Sube la digoxina en sangre.', fuente: 'aempsDig' },
   { id: 'digoxina-verapamilo', a: ['digoxina'], b: ['verapamilo'], nivel: 'con-control', pasa: 'Sube la digoxina en sangre.', fuente: 'aempsDigVera' },
@@ -137,7 +144,7 @@ export function crucesDeRemedios(remedios: readonly string[]): Cuenta<LecturaDeR
     paresSinFila,
     noLosConoce,
     dicho: [cruces.length ? `${cruces.length === 1 ? 'Un cruce' : `${cruces.length} cruces`} en la tabla.` : 'Ningún par está en la tabla de cruces.', cruces.length ? resto : 'No quiere decir que no haya un cruce.'].filter(Boolean).join(' '),
-    fuentes: [...new Set(cruces.map((c) => c.cruce.fuente))],
+    fuentes: [...new Set(cruces.flatMap(({ cruce: c }) => (c.ademas ? [c.fuente, c.ademas] : [c.fuente])))],
     noDice: 'No dice qué hacer. Nadie deja ni cambia un remedio por esto: se le pregunta a quien lo indicó.',
   };
 }

@@ -309,7 +309,7 @@ function LaLista() {
       </dl>
       {c.ok
         ? c.cruces.map((x) => (
-            <p key={x.uno}>
+            <p key={x.cruce.id}>
               <strong>
                 {x.uno} con {x.otro.toLowerCase()}.
               </strong>{' '}

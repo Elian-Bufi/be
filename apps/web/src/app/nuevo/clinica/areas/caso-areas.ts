@@ -4,8 +4,9 @@
  *
  * Nada de acá contradice los papeles de `caso.ts`: cada número dice de qué hecho es.
  */
-import type { DiaDeComidas, IdDeFrase, TomaEnCasa } from '@be/domain/dist/clinica';
+import { tandasDePresion, type DiaDeComidas, type IdDeFrase } from '@be/domain/dist/clinica';
 import { TOMA } from '../caso';
+import { PRESION_EN_CASA } from '../caso-seguimiento';
 
 /** Los que no firman como médicos y también la atienden. */
 export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega', enfermeria: 'Rosa Medina', anestesia: 'Elena Prado', imagenes: 'Diego Luján' } as const;
@@ -28,34 +29,20 @@ const deLaToma = (id: IdDeRemedio, nombre: string, cada: RemedioDeLaLista['cada'
   return { id, nombre, dosis: t.cambia?.dosis ?? t.dosis, desde: t.desde, cada, ojo };
 };
 export const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] as const;
-/** La lista entera, con los que se cruzan uno al lado del otro. */
+/** La lista entera, con los que se cruzan uno al lado del otro: del ibuprofeno salen tres, y por eso va en el medio. */
 export const LISTA: readonly RemedioDeLaLista[] = [
-  deLaToma('losartan', 'Losartán', 'dia'),
-  deLaToma('ibuprofeno', 'Ibuprofeno', 'dolor', 'Era por 7 días, y los días de dolor lo sigue tomando.'),
-  deLaToma('metotrexato', 'Metotrexato', 'semana'),
   { id: 'folico', nombre: 'Ácido fólico', dosis: '5 mg por semana', desde: '2016-09-05', cada: 'semana' },
-  deLaToma('levotiroxina', 'Levotiroxina', 'dia', 'Endocrinología la pasó a 75 µg en junio; un papel de diciembre dice 50.'),
+  deLaToma('metotrexato', 'Metotrexato', 'semana'),
+  deLaToma('ibuprofeno', 'Ibuprofeno', 'dolor', 'Era por 7 días, y los días de dolor lo sigue tomando.'),
+  deLaToma('losartan', 'Losartán', 'dia'),
   deLaToma('prednisona', 'Prednisona', 'dia'),
+  deLaToma('levotiroxina', 'Levotiroxina', 'dia', 'Endocrinología la pasó a 75 µg en junio; un papel de diciembre dice 50.'),
 ];
 
 // ─── La presión ───
 
-/** Cada día, dos tomas a la mañana y dos a la noche. Son las mismas del seguimiento. */
-type Dia = readonly [manana: string, noche: string];
-const semana = (desde: string, dias: readonly Dia[]): { readonly desde: string; readonly tomas: readonly TomaEnCasa[] } => ({
-  desde,
-  tomas: dias.flatMap((dia, i) => {
-    const fecha = new Date(Date.parse(`${desde}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
-    return dia.flatMap((tomas, j) => tomas.split(' ').map((t): TomaEnCasa => ({ fecha, momento: j ? 'noche' : 'manana', alta: Number(t.split('/')[0]), baja: Number(t.split('/')[1]) })));
-  }),
-});
-export const EN_CASA = [
-  semana('2026-04-13', [['138/84 134/82', '131/80 129/79'], ['130/80 128/79', '126/77 125/78'], ['131/81 127/78', '128/79 124/76'], ['129/80 127/79', '126/78 127/77'], ['132/81 129/80', '127/78 125/77']]),
-  semana('2026-08-10', [['141/87 138/85', '136/83 133/82'], ['136/84 134/83', '132/81 130/80'], ['135/83 133/82', '131/82 129/80'], ['137/85 134/83', '133/82 131/81'], ['134/83 132/82', '130/80 131/79']]),
-  semana('2026-12-14', [['149/91 145/90', '142/88 140/87'], ['143/88 141/87', '138/85 136/84'], ['142/88 139/87', '137/85 135/84'], ['144/89 141/87', '139/86 137/85'], ['141/88 140/86', '138/85 136/84']]),
-] as const;
-/** La que anotó Cardiología. */
-export const CONSULTORIO = { fecha: '2026-12-03', alta: 136, baja: 84, quien: 'Alma Ríos' } as const;
+/** Las mismas tomas del seguimiento, partidas en las semanas en que se midió. */
+export const EN_CASA = tandasDePresion(PRESION_EN_CASA);
 
 // ─── Kinesiología ───
 

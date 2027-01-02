@@ -2226,6 +2226,10 @@
   vector-effect: non-scaling-stroke;
 }
 
+.be-siete__cruces > svg > [data-nivel='lo-nombra'] {
+  stroke: var(--be-borde-control);
+}
+
 .be-siete__cruces > svg > [data-va] {
   stroke-width: 4;
 }
@@ -2246,9 +2250,23 @@
   transform: translate(-50%, -50%);
 }
 
+/* El que saltea un renglón va más afuera, para que su botón no tape al otro. */
+.be-siete__cruces > [data-largo] {
+  inset-inline-start: 88%;
+}
+
+.be-siete__cruces > [data-nivel='lo-nombra'] {
+  border-color: var(--be-borde-control);
+  color: var(--tenue);
+}
+
 .be-siete__cruces > [aria-pressed='true'] {
   background: var(--aviso-texto);
   color: var(--superficie);
+}
+
+.be-siete__cruces > [data-nivel='lo-nombra'][aria-pressed='true'] {
+  background: var(--tenue);
 }
 
 .be-mesa__leyenda > [data-como='preguntar']::before {
@@ -2261,6 +2279,10 @@
 
 .be-mesa__leyenda > [data-como='cruce']::before {
   border-color: var(--aviso-texto);
+}
+
+.be-mesa__leyenda > [data-como='nombra']::before {
+  border-color: var(--be-borde-control);
 }
 
 .be-preguntas {

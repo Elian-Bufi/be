@@ -56,20 +56,8 @@ export function Bloque({ titulo, cuidado, fuentes, children }: { titulo: string;
   );
 }
 
-/** De dónde sale algo que se dice al costado, cada documento una sola vez. */
-export const DeDonde = ({ ids }: { ids: readonly IdFuenteDeLasAreas[] }) => (
-  <p className="be-nota">
-    {[...new Map(fuentesDeAreas(...ids).map((f) => [f.url, f])).values()].map((f, i) => (
-      <span key={f.url}>
-        {i ? ' · ' : null}
-        <a href={f.url} target="_blank" rel="noreferrer">
-          {f.texto}
-          <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
-        </a>
-      </span>
-    ))}
-  </p>
-);
+/** De dónde sale algo que se dice al costado: cada documento una sola vez, en su renglón. */
+export const DeDonde = ({ ids }: { ids: readonly IdFuenteDeLasAreas[] }) => <Fuentes fuentes={[...new Map(fuentesDeAreas(...ids).map((f) => [f.url, f])).values()]} />;
 
 /** Lo que otra mesa le dejó hoy a esta. */
 export function LoQueLeDejaronHoy({ para }: { para: string }) {

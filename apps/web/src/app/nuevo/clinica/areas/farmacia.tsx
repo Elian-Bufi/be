@@ -38,6 +38,8 @@ const AL_DARSELO: Readonly<Record<IdDeRemedio, { readonly pregunta: string; read
 };
 const CRUCES = crucesDeRemedios(LISTA.map((r) => r.nombre));
 export const LOS_CRUCES: readonly CruceEncontrado[] = CRUCES.ok ? CRUCES.cruces : [];
+/** Con qué se cruza uno, según la tabla, en lo que la ficha pide mirar. */
+const seCruzaCon = (nombre: string): readonly string[] => LOS_CRUCES.filter((c) => c.cruce.nivel !== 'lo-nombra' && [c.uno, c.otro].includes(nombre)).map((c) => `con ${(c.uno === nombre ? c.otro : c.uno).toLowerCase()}`);
 const filaDe = (nombre: string): number => LISTA.findIndex((r) => r.nombre === nombre);
 type Elegido = IdDeRemedio | `cruce-${number}`;
 
@@ -112,7 +114,7 @@ export function Farmacia({ alVolver }: { alVolver: () => void }) {
               </p>
               <p className="be-nota">Que no caigan el mismo día no quiere decir que no se crucen.</p>
               <p>
-                <strong>A quién preguntarle:</strong> {enLista([...new Set([LO_INDICO[cruce.uno], LO_INDICO[cruce.otro]])])}, que los indicaron por separado.
+                <strong>A quién preguntarle:</strong> {enLista([...new Set([LO_INDICO[cruce.uno], LO_INDICO[cruce.otro]])])}, {LO_INDICO[cruce.uno] === LO_INDICO[cruce.otro] ? 'que indicó los dos' : 'que los indicaron por separado'}.
               </p>
             </section>
           ) : null}
@@ -175,7 +177,7 @@ export function Farmacia({ alVolver }: { alVolver: () => void }) {
         </dl>
       </Bloque>
       <Bloque titulo="Lo que le pasa al siguiente">
-        <Dejar aviso={{ id: 'farmacia-ibuprofeno', de: 'farmacia', para: 'clinica', dice: `${contesto.ibuprofeno === null ? 'El ibuprofeno sigue en la lista' : contesto.ibuprofeno.length ? `${NOMBRE_DE_ELLA} tomó ibuprofeno ${contesto.ibuprofeno.length === 1 ? 'un día' : `${contesto.ibuprofeno.length} días`} la última semana` : `${NOMBRE_DE_ELLA} no tomó ibuprofeno la última semana`}. Se cruza con losartán y con metotrexato: falta que alguien revise la lista entera.` }} texto="Dejárselo a Clínica médica" />
+        <Dejar aviso={{ id: 'farmacia-ibuprofeno', de: 'farmacia', para: 'clinica', dice: `${contesto.ibuprofeno === null ? 'El ibuprofeno sigue en la lista' : contesto.ibuprofeno.length ? `${NOMBRE_DE_ELLA} tomó ibuprofeno ${contesto.ibuprofeno.length === 1 ? 'un día' : `${contesto.ibuprofeno.length} días`} la última semana` : `${NOMBRE_DE_ELLA} no tomó ibuprofeno la última semana`}. Se cruza ${enLista(seCruzaCon('Ibuprofeno'))}: falta que alguien revise la lista entera.` }} texto="Dejárselo a Clínica médica" />
         {contesto.caja === null ? null : <Dejar aviso={{ id: 'farmacia-caja', de: 'farmacia', para: 'endocrinologia', dice: `La caja de levotiroxina que usa ${NOMBRE_DE_ELLA} dice ${contesto.caja} µg.` }} texto="Dejárselo a Endocrinología" />}
         <Dejar aviso={{ id: 'farmacia-lista', de: 'farmacia', para: 'anestesia', dice: `${LISTA.map((r) => `${r.nombre} ${r.dosis}`).join('. ')}. ${contesto.metotrexato === null ? 'Falta saber qué día toma el metotrexato.' : `El metotrexato, ${losDias(contesto.metotrexato)}.`}` }} texto="Dejárselo a Anestesia" />
       </Bloque>
@@ -196,7 +198,7 @@ function LaSemana({ contesto, cual, alElegir }: { contesto: LoQueContesto; cual:
   /** Con qué renglón vecino se cruza ese día: se dibuja uniendo los dos puntos. */
   const cruza = (i: number, d: number): boolean => {
     const [a, b] = [LISTA[i], LISTA[i + 1]];
-    return Boolean(b && LOS_CRUCES.some((c) => [c.uno, c.otro].includes(a.nombre) && [c.uno, c.otro].includes(b.nombre)) && marcados(a.id)?.includes(d) && marcados(b.id)?.includes(d));
+    return Boolean(b && LOS_CRUCES.some((c) => c.cruce.nivel !== 'lo-nombra' && [c.uno, c.otro].includes(a.nombre) && [c.uno, c.otro].includes(b.nombre)) && marcados(a.id)?.includes(d) && marcados(b.id)?.includes(d));
   };
   return (
     <>
@@ -231,12 +233,14 @@ function LaSemana({ contesto, cual, alElegir }: { contesto: LoQueContesto; cual:
             {LOS_CRUCES.map((c, i) => {
               const [a, b] = [filaDe(c.uno), filaDe(c.otro)].map((f) => f * 100 + 50).sort((x, y) => x - y);
               // Cada cruce entra y sale un poco corrido, para que dos en el mismo renglón no se pisen.
-              return <path key={c.cruce.id} data-va={cual === `cruce-${i}` ? '' : undefined} d={`M0 ${a + 12}C64 ${a + 12} 64 ${b - 12} 0 ${b - 12}`} />;
+              // El que saltea un renglón pasa por afuera del otro.
+              const afuera = b - a > 100 ? 124 : 60;
+              return <path key={c.cruce.id} data-nivel={c.cruce.nivel} data-va={cual === `cruce-${i}` ? '' : undefined} d={`M0 ${a + 12}C${afuera} ${a + 12} ${afuera} ${b - 12} 0 ${b - 12}`} />;
             })}
           </svg>
           {LOS_CRUCES.map((c, i) => (
-            <button key={c.cruce.id} type="button" aria-pressed={cual === `cruce-${i}`} aria-label={`El cruce de ${c.uno.toLowerCase()} con ${c.otro.toLowerCase()}`} style={conVariables({ '--en': (filaDe(c.uno) + filaDe(c.otro) + 1) / 2 / LISTA.length })} onClick={() => alElegir(`cruce-${i}`)}>
-              <Icono nombre="aviso" tamano={18} />
+            <button key={c.cruce.id} type="button" data-nivel={c.cruce.nivel} data-largo={Math.abs(filaDe(c.uno) - filaDe(c.otro)) > 1 ? '' : undefined} aria-pressed={cual === `cruce-${i}`} aria-label={`El cruce de ${c.uno.toLowerCase()} con ${c.otro.toLowerCase()}`} style={conVariables({ '--en': (filaDe(c.uno) + filaDe(c.otro) + 1) / 2 / LISTA.length })} onClick={() => alElegir(`cruce-${i}`)}>
+              <Icono nombre={c.cruce.nivel === 'lo-nombra' ? 'info' : 'aviso'} tamano={18} />
             </button>
           ))}
         </div>
@@ -244,7 +248,8 @@ function LaSemana({ contesto, cual, alElegir }: { contesto: LoQueContesto; cual:
       <p className="be-mesa__leyenda">
         <span data-como="lleno">Lo toma ese día</span>
         <span data-como="preguntar">Falta preguntarle</span>
-        <span data-como="cruce">La ficha pide control si van juntos</span>
+        <span data-como="cruce">{DICHO_DEL_NIVEL['con-control']}</span>
+        <span data-como="nombra">{DICHO_DEL_NIVEL['lo-nombra']}</span>
       </p>
     </>
   );

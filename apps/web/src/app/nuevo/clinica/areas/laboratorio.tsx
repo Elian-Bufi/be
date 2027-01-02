@@ -45,6 +45,8 @@ export interface Resultado {
   readonly punto: PuntoDeLaSerie;
   readonly leyo: QuienLoLeyo | null;
   readonly como: ComoQuedo;
+  /** Estaba fuera de su rango y uno posterior dio adentro: cuándo. */
+  readonly volvio: string | null;
 }
 export interface Tubo {
   readonly hecho: Hecho;
@@ -54,7 +56,8 @@ export interface Tubo {
 export function losTubos(h: Historia): readonly Tubo[] {
   const abiertos = new Map(loQueQuedoAbierto(h, HOY).flatMap((a) => (a.clase === 'sin-revisar' ? [[a.valor, a.punto.fecha] as const] : [])));
   const series = new Map(FILAS.map((v) => [v, serieDe(h, v)]));
-  const sigue = (v: Fila, p: PuntoDeLaSerie): boolean => abiertos.has(v) && Boolean(FLECHA[p.lugar]) && !series.get(v)!.some((q) => q.lugar === 'dentro' && q.fecha > p.fecha);
+  const volvioEl = (v: Fila, p: PuntoDeLaSerie): string | null => (FLECHA[p.lugar] ? (series.get(v)!.find((q) => q.lugar === 'dentro' && q.fecha > p.fecha)?.fecha ?? null) : null);
+  const sigue = (v: Fila, p: PuntoDeLaSerie): boolean => abiertos.has(v) && Boolean(FLECHA[p.lugar]) && !volvioEl(v, p);
   return vigentes(h)
     .filter((x) => x.clase === 'laboratorio')
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
@@ -64,7 +67,7 @@ export function losTubos(h: Historia): readonly Tubo[] {
         const punto = series.get(valor)!.find((p) => p.hecho.id === hecho.id);
         if (!punto) return [];
         const leyo = quienLoLeyo(h, hecho.id, valor);
-        return [{ valor, punto, leyo, como: leyo ? 'leido' : sigue(valor, punto) ? 'abierto' : 'sin-nombrar' }];
+        return [{ valor, punto, leyo, como: leyo ? 'leido' : sigue(valor, punto) ? 'abierto' : 'sin-nombrar', volvio: volvioEl(valor, punto) }];
       }),
     }));
 }
@@ -90,7 +93,7 @@ export function Laboratorio({ alVolver }: { alVolver: () => void }) {
     <Mesa
       quien={YO}
       alVolver={alVolver}
-      dice={abiertos.length ? `Salieron ${todos.length} resultados. ${abiertos.length === 1 ? 'Uno está' : `${abiertos.length} están`} fuera de su rango y nadie ${abiertos.length === 1 ? 'lo' : 'los'} leyó.` : `Salieron ${todos.length} resultados. No queda ninguno fuera de su rango sin leer.`}
+      dice={abiertos.length ? `Salieron ${todos.length} resultados. ${abiertos.length === 1 ? 'Uno sigue' : `${abiertos.length} siguen`} fuera de su rango y nadie ${abiertos.length === 1 ? 'lo' : 'los'} leyó.` : `Salieron ${todos.length} resultados. Ninguno sigue fuera de su rango sin que alguien lo haya leído.`}
       dibujo={<LaGradilla tubos={tubos} falta={falta ? { mide: falta.pedido.mide as readonly Fila[], antesDe: falta.pedido.antesDe! } : null} cual={cual} alElegir={setCual} />}
       costado={
         <>
@@ -169,7 +172,7 @@ export function Laboratorio({ alVolver }: { alVolver: () => void }) {
 }
 
 function LaGradilla({ tubos, falta, cual, alElegir }: { tubos: readonly Tubo[]; falta: { readonly mide: readonly Fila[]; readonly antesDe: string } | null; cual: string; alElegir: (id: string) => void }) {
-  const DICHO: Readonly<Record<ComoQuedo, string>> = { leido: 'lo leyó una consulta', 'sin-nombrar': 'no lo nombra ninguna consulta', abierto: 'fuera de su rango y sin leer' };
+  const DICHO: Readonly<Record<ComoQuedo, string>> = { leido: 'lo leyó una consulta', 'sin-nombrar': 'no lo nombra ninguna consulta', abierto: 'sigue fuera de su rango y nadie lo leyó' };
   return (
     <>
       <div className="be-tubos" role="group" aria-label="Sus análisis, del más viejo al más nuevo">
@@ -192,7 +195,7 @@ function LaGradilla({ tubos, falta, cual, alElegir }: { tubos: readonly Tubo[]; 
               type="button"
               aria-pressed={hecho.id === cual}
               data-abierto={abierto ? '' : undefined}
-              aria-label={`Análisis del ${cuando(hecho.fecha)}. ${resultados.map((r) => `${VALORES[r.valor].nombre} ${numero(r)}, ${DICHO[r.como]}`).join('. ')}.`}
+              aria-label={`Análisis del ${cuando(hecho.fecha)}. ${resultados.map((r) => `${VALORES[r.valor].nombre} ${numero(r)}, ${DICHO[r.como]}${r.volvio ? `, y volvió a su rango el ${cuando(r.volvio)}` : ''}`).join('. ')}.`}
               onClick={() => alElegir(hecho.id)}
             >
               <small>{dias.length ? `${Math.min(...dias)} días` : 'Nadie'}</small>
@@ -232,14 +235,14 @@ function LaGradilla({ tubos, falta, cual, alElegir }: { tubos: readonly Tubo[]; 
       <p className="be-mesa__leyenda">
         <span data-como="leido">Lo leyó una consulta</span>
         <span data-como="sin-nombrar">No lo nombra ninguna</span>
-        <span data-como="abierto">Fuera de su rango y sin leer</span>
+        <span data-como="abierto">Sigue fuera de su rango y nadie lo leyó</span>
       </p>
     </>
   );
 }
 
 /** El informe del tubo elegido: cada número sobre el rango que trajo, con quién lo leyó. */
-function ElInforme({ tubo: { hecho, resultados } }: { tubo: Tubo }) {
+export function ElInforme({ tubo: { hecho, resultados } }: { tubo: Tubo }) {
   return (
     <section className="be-mesa__bloque">
       <h3>
@@ -259,6 +262,7 @@ function ElInforme({ tubo: { hecho, resultados } }: { tubo: Tubo }) {
               <small>
                 Rango: {escrito(r.valor, desde)} a {escrito(r.valor, hasta)}.{' '}
                 {r.leyo ? `${r.leyo.fecha === HOY ? 'Lo leyó hoy' : 'Lo leyó'} ${NOMBRE_DEL_AREA[r.leyo.area]}${r.leyo.fecha === HOY ? '' : `, el ${cuando(r.leyo.fecha)}`}.` : r.como === 'abierto' ? 'Nadie lo leyó.' : 'No lo nombra ninguna consulta.'}
+                {r.volvio ? ` Volvió a su rango el ${cuando(r.volvio)}.` : ''}
               </small>
             </li>
           );

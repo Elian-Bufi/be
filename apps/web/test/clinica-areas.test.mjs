@@ -40,6 +40,7 @@ const S = await de('sistemas.ts');
 const L = await de('lectura-areas.ts');
 const M = await de('memoria.ts');
 const A = await de('caso-areas.ts');
+const Seguimiento = await import('../src/app/nuevo/clinica/caso-seguimiento.ts');
 const Cardio = await de('cardiologia.tsx');
 const Nutri = await de('nutricion.tsx');
 const Clinica = await de('clinica-medica.tsx');
@@ -300,7 +301,28 @@ describe('cada mesa', () => {
     assert.deepEqual(Lab.loQueNoLlego(h).map((a) => a.pedido.id), ['repetir-tsh'], 'un estudio por imágenes no es de esta mesa');
     M.mirarUnResultado('creatinina', true, 'clinica');
     assert.equal(Lab.losTubos(M.historiaDeHoy(M.loDeHoy().mirados)).at(-1).resultados[0].como, 'leido');
-    assert.match(texto(mesa(Lab.Laboratorio)), /Salieron 23 resultados\. Uno está fuera de su rango y nadie lo leyó/);
+    assert.match(texto(mesa(Lab.Laboratorio)), /Salieron 23 resultados\. Uno sigue fuera de su rango y nadie lo leyó/);
+  });
+  it('laboratorio: de lo que salió fuera de rango y nadie leyó, o sigue así y se cuenta, o se dice qué día volvió', () => {
+    const tubos = Lab.losTubos(M.historiaDeHoy([]));
+    const t = texto(mesa(Lab.Laboratorio));
+    const fuera = tubos.flatMap((x) => x.resultados.filter((r) => r.punto.lugar !== 'dentro' && !r.leyo).map((r) => ({ tubo: x, r })));
+    const volvieron = fuera.filter(({ r }) => r.volvio);
+    assert.deepEqual(volvieron.map(({ tubo, r }) => [tubo.hecho.id, r.valor, r.volvio]), [['l2', 'pcr', '2024-10-21']]);
+    assert.ok(t.includes(`${fuera.length - volvieron.length} siguen fuera de su rango y nadie los leyó`));
+    assert.doesNotMatch(t, /est[aá]n? fuera de su rango|Fuera de su rango y sin leer/, 'la PCR de 9 también salió fuera: lo que se cuenta es lo que sigue');
+    assert.match(t, /Sigue fuera de su rango y nadie lo leyó/);
+    assert.match(texto(pintar(Lab.ElInforme, { tubo: tubos.find((x) => x.hecho.id === 'l2') })), /PCR 9 mg\/l Rango: 0 a 5\. No lo nombra ninguna consulta\. Volvió a su rango el 21 oct 2024\./);
+    assert.match(mesa(Lab.Laboratorio), /y volvió a su rango el 21 oct 2024/);
+  });
+  it('una fuente por renglón, en todas las mesas', () => {
+    const h = mesa(Farma.Farmacia).match(/<section class="be-mesa__elegido"[\s\S]*?<\/section>/)[0];
+    assert.equal((h.match(/<li><a href/g) ?? []).length, 2, 'las dos del metotrexato');
+    for (const pieza of TODAS) assert.doesNotMatch(mesa(pieza), /<\/a>(<\/span>)?(<span>)?( · )?<a /);
+  });
+  it('la presión de casa y la del consultorio son las del seguimiento: no hay otra copia', () => {
+    assert.deepEqual(A.EN_CASA.flatMap((s) => s.tomas), Seguimiento.PRESION_EN_CASA);
+    for (const a of readdirSync(CARPETA).filter((x) => /\.tsx?$/.test(x))) assert.doesNotMatch(readFileSync(new URL(a, CARPETA), 'utf8'), /alta: 1[0-9]{2}\b(?!, baja: (85|90) \})|'1\d\d\/\d\d/, a);
   });
   it('laboratorio: el llamado queda con qué, a quién y a qué hora, sin un corte propio, y no da el resultado por leído', () => {
     assert.match(texto(mesa(Lab.Laboratorio)), /No hay un corte cargado para Creatinina: lo fija el laboratorio/);
@@ -308,12 +330,12 @@ describe('cada mesa', () => {
     assert.equal(M.avisar(Lab.elLlamado(r, 'traumatologia', '10:42')), true);
     assert.match(texto(mesa(Trauma.Traumatologia)), /Laboratorio, hoy\. Creatinina 1,24 mg\/dl, del 24 nov 2026\. Por teléfono a las 10:42: atendió Pablo Rey y repitió el dato/);
     const t = texto(mesa(Lab.Laboratorio));
-    assert.match(t, /3 están fuera de su rango y nadie los leyó/);
+    assert.match(t, /3 siguen fuera de su rango y nadie los leyó/);
     assert.match(t, /A las 10:42/);
   });
   it('farmacia: el semanal no tiene día hasta que ella lo dice, y entonces tiene uno solo', () => {
     const semanales = A.LISTA.filter((r) => r.cada === 'semana').map((r) => r.id);
-    assert.deepEqual(semanales, ['metotrexato', 'folico']);
+    assert.deepEqual(semanales, ['folico', 'metotrexato']);
     for (const r of A.LISTA) assert.ok(r.dosis.includes('semana') === (r.cada === 'semana') && A.LO_INDICO[r.nombre], r.nombre);
     const marcas = (h, r) => (h.match(new RegExp(`aria-label="${r}, [\\s\\S]*?<\\/div>`))[0].match(/class="be-siete__dia" aria-pressed="true"/g) ?? []).length;
     assert.equal(marcas(mesa(Farma.Farmacia), 'Metotrexato'), 0);
@@ -324,11 +346,13 @@ describe('cada mesa', () => {
     assert.match(texto(mesa(Farma.Farmacia)), /El metotrexato va los sábados, y ningún otro día/);
   });
   it('farmacia: los cruces son los de la tabla, se dibujan el día en que caen juntos y lo que no está en la tabla se dice', () => {
-    assert.deepEqual(Farma.LOS_CRUCES.map((c) => c.cruce.id).sort(), ['ara-antiinflamatorio', 'metotrexato-antiinflamatorio']);
+    assert.deepEqual(Farma.LOS_CRUCES.map((c) => c.cruce.id).sort(), ['antiinflamatorio-corticoide', 'ara-antiinflamatorio', 'levotiroxina-corticoide', 'metotrexato-antiinflamatorio', 'metotrexato-folico']);
     M.contestar({ metotrexato: 1, ibuprofeno: [1, 3] });
     const h = mesa(Farma.Farmacia);
     assert.equal((h.match(/data-cruza=""/g) ?? []).length, 3, 'dos días con losartán y uno con metotrexato');
-    assert.match(texto(h), /13 pares no están en la tabla: no quiere decir que no haya un cruce/);
+    assert.match(texto(h), /10 pares no están en la tabla: no quiere decir que no haya un cruce/);
+    assert.match(texto(h), /Nora tomó ibuprofeno 2 días la última semana\. Se cruza con metotrexato, con losartán y con prednisona/);
+    assert.match(texto(h), /Ibuprofeno con prednisona\. Sube el riesgo de úlcera y de sangrado del estómago/);
     M.contestar({ caja: 50 });
     assert.match(texto(mesa(Farma.Farmacia)), /La caja de levotiroxina que usa Nora dice 50 µg/);
   });
@@ -336,7 +360,7 @@ describe('cada mesa', () => {
     const c = Enfe.losControles(M.loDeHoy());
     assert.deepEqual(c.map((x) => [x.id, x.vale && L.laPresion(x.vale), x.sabe.join()]), [['2026-04-13', '128/79', 'dos'], ['2026-08-10', '133/82', 'dos'], ['consultorio', '136/84', ''], ['2026-12-14', '139/86', 'dos'], ['hoy', null, '']]);
     assert.match(texto(mesa(Enfe.Enfermeria)), /En casa pasó de 128\/79 a 139\/86 en ocho meses\. Hoy falta tomarla/);
-    assert.equal(A.CONSULTORIO.fecha, C.HECHOS.find((h) => h.id === 'antes-de-operar').fecha);
+    assert.equal(Seguimiento.EN_EL_CONSULTORIO.fecha, C.HECHOS.find((h) => h.id === 'antes-de-operar').fecha);
   });
   it('enfermería: lo que toma hoy se ve en la entrada, y no le llega a quien solo recibe indicaciones', () => {
     M.guardarElControl({ presion: { alta: 138.5, baja: 85 }, tomas: 2, brazo: 'izquierdo', como: ['reposo'], peso: 61.8 });

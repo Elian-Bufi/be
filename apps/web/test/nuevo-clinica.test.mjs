@@ -361,8 +361,9 @@ describe('lo que se ve', () => {
   });
   it('lo que la tabla de remedios no conoce se dice siempre', () => {
     const t = pintar(PANTALLA.LaHoja, { historia, alVerElValor: nada, alAbrir: nada, senalar: nada, alVerLoAbierto: nada });
-    assert.match(t, /La tabla todavía no conoce: levotiroxina, prednisona, ácido fólico\./);
-    assert.match(t, /13 pares no están en la tabla/);
+    // Los seis ya están en alguna fila: el renglón de lo que no conoce no aparece vacío.
+    assert.doesNotMatch(t, /La tabla todavía no conoce/);
+    assert.match(t, /10 pares no están en la tabla/);
   });
 });
 

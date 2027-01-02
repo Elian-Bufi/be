@@ -526,10 +526,14 @@ test('Glasgow: sin una respuesta no se suma', () => {
 test('remedios: la tabla solo tiene cruces con cita, y lo que no está se dice', () => {
   for (const c of CRUCES) assert.ok(FUENTES_CLINICAS[c.fuente].cita.length > 20, c.id);
   const nora = bien(crucesDeRemedios(['Metotrexato', 'Ácido fólico', 'Prednisona', 'Losartán', 'Levotiroxina', 'Ibuprofeno']));
-  assert.deepEqual(nora.cruces.map((c) => c.cruce.id).sort(), ['ara-antiinflamatorio', 'metotrexato-antiinflamatorio']);
-  assert.equal(nora.paresSinFila, 13);
-  assert.match(nora.dicho, /13 pares no están en la tabla: no quiere decir que no haya un cruce/);
-  assert.deepEqual([...nora.noLosConoce], ['Ácido fólico', 'Prednisona', 'Levotiroxina']);
+  assert.deepEqual(nora.cruces.map((c) => c.cruce.id).sort(), ['antiinflamatorio-corticoide', 'ara-antiinflamatorio', 'levotiroxina-corticoide', 'metotrexato-antiinflamatorio', 'metotrexato-folico']);
+  assert.equal(nora.paresSinFila, 10);
+  assert.match(nora.dicho, /10 pares no están en la tabla: no quiere decir que no haya un cruce/);
+  assert.deepEqual([...nora.noLosConoce], []);
+  for (const f of ['ibuCorticoide', 'ibuMetotrexato', 'mtxConFolico', 'levoCorticoide'] as const) assert.ok(FUENTES_CLINICAS[f] && CRUCES.some((c) => c.fuente === f || c.ademas === f), f);
+  const entera = crucesDeRemedios(['Metotrexato', 'Ibuprofeno']);
+  assert.ok(entera.ok && entera.fuentes.includes('ibuMetotrexato') && entera.fuentes.includes('mtxAine'), 'las dos fichas van con la cuenta');
+  assert.match(nora.cruces.find((c) => c.cruce.id === 'metotrexato-antiinflamatorio')!.cruce.pasa, /Desde 15 mg por semana, el prospecto argentino de ibuprofeno desaconseja juntarlos/);
   const ninguno = bien(crucesDeRemedios(['paracetamol', 'levotiroxina']));
   assert.match(ninguno.dicho, /^Ningún par está en la tabla de cruces\. No quiere decir que no haya un cruce\.$/);
   assert.equal(bien(crucesDeRemedios(['TRAMADOL ', 'Escitalopram'])).cruces.length, 1, 'da igual el orden y cómo esté escrito');
@@ -553,6 +557,10 @@ test('remedios: cada cruce nuevo, con el nivel que dice su texto', () => {
     ['Digoxina', 'Verapamilo', 'digoxina-verapamilo con-control'],
     ['Metotrexato', 'Trimetoprima/sulfametoxazol', 'metotrexato-trimetoprima con-control'],
     ['Atenolol', 'Verapamilo', 'betabloqueante-verapamilo no-recomendado'],
+    ['Ibuprofeno 600 mg', 'Prednisona 5 mg', 'antiinflamatorio-corticoide con-control'],
+    ['Diclofenac', 'Meprednisona', 'antiinflamatorio-corticoide con-control'],
+    ['Levotiroxina', 'Prednisona', 'levotiroxina-corticoide lo-nombra'],
+    ['Metotrexato', 'Ácido fólico', 'metotrexato-folico lo-nombra'],
   ] as const) {
     assert.deepEqual(nivel(a, b), [es]);
     assert.deepEqual(nivel(b, a), [es]);

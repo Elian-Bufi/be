@@ -14,8 +14,9 @@ import { Campo, Casilla } from '../../piezas/campo';
 import { Segmento } from '../../piezas/segmento';
 import { conVariables } from '../../piezas/variables';
 import { DATOS, HOY, VIENE } from '../caso';
-import { cuando, escrito, fuentesDe, NOMBRE_DEL_AREA } from '../lectura';
-import { CONSULTORIO, EN_CASA } from './caso-areas';
+import { cuando, escrito, fuentesDe } from '../lectura';
+import { EN_EL_CONSULTORIO as CONSULTORIO } from '../caso-seguimiento';
+import { EN_CASA } from './caso-areas';
 import { conSigno, diasDesde, diaYMes, enAniosYMeses, fuentesDeAreas, laPresion, numero } from './lectura-areas';
 import { guardarElControl, historiaDeHoy, tenerListo, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
@@ -256,7 +257,7 @@ function UnControl({ c }: { c: Control }) {
         </>
       ) : (
         <p>
-          <strong>{laPresion(CONSULTORIO)}</strong>, {CONSULTORIO.quien}, de {NOMBRE_DEL_AREA.cardiologia}. Hay un solo número: el papel no dice cuántas veces se tomó ni en qué brazo.
+          <strong>{laPresion(CONSULTORIO)}</strong>, {CONSULTORIO.quien}. Hay un solo número: el papel no dice cuántas veces se tomó ni en qué brazo.
         </p>
       )}
     </section>
