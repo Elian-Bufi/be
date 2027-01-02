@@ -184,7 +184,7 @@
   display: grid;
   align-content: start;
   gap: 0.375rem;
-  min-height: 10rem;
+  min-height: 18rem;
   scroll-margin-block: 4.5rem 1rem;
   padding: 0.875rem 1rem;
   border: 1px solid var(--borde);
@@ -258,25 +258,83 @@
   line-height: 1rem;
 }
 
-.be-areas__dice > .be-areas__toca {
-  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
-  column-gap: 2rem;
+.be-areas__mesas strong,
+.be-areas__mesas button > span {
+  display: block;
 }
 
-.be-areas__toca > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+.be-areas__mesas span > span {
+  float: inline-end;
 }
 
-.be-areas__toca i {
+.be-areas__mesas i,
+.be-areas__abiertas > li::before {
   display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-inline-start: 0.25rem;
+  width: 0.375rem;
+  height: 0.375rem;
   border-radius: 50%;
   background: var(--aviso-texto);
+}
+
+.be-areas__mesas i {
+  margin-inline-start: 0.125rem;
+}
+
+.be-areas__mesas button[data-va='si'] {
+  border-color: var(--ahora);
+}
+
+.be-areas__mesas button[data-va='no'] {
+  border-color: var(--be-borde-tocable);
+}
+
+.be-areas__mesas button[data-va='no'] > strong {
+  color: var(--tenue);
+}
+
+.be-areas__mesas button[aria-current] {
+  border-color: var(--ahora);
+  background: var(--ahora);
+}
+
+.be-areas__mesas button[aria-current] > * {
+  color: var(--fondo);
+}
+
+/* Un aviso de hoy, en la esquina: no le saca lugar al nombre. */
+.be-areas__mesas button[data-aviso] {
+  position: relative;
+}
+
+.be-areas__mesas button[data-aviso]::after {
+  position: absolute;
+  inset: -0.3125rem -0.25rem auto auto;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  border: 2px solid var(--fondo);
+  border-radius: 50%;
+  background: var(--ahora);
+  content: '';
+}
+
+.be-areas__dice > .be-areas__abiertas {
+  gap: 0.25rem;
+}
+
+.be-areas__abiertas > li {
+  position: relative;
+  padding-inline-start: 0.9375rem;
+}
+
+.be-areas__abiertas > li::before {
+  position: absolute;
+  inset: 0.40625rem auto auto 0;
+  content: '';
+}
+
+.be-areas__dice > h3 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 .be-areas__dice li > strong {
@@ -332,10 +390,6 @@
   background: var(--be-velo);
 }
 
-.be-areas__quien[data-mesa] {
-  font-weight: 600;
-}
-
 .be-areas__quien[data-va='si'] {
   border-color: var(--ahora);
 }
@@ -349,16 +403,6 @@
   border-color: var(--ahora);
   background: var(--ahora);
   color: var(--fondo);
-}
-
-.be-areas__quien[data-aviso]::before {
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-inline-end: 0.375rem;
-  border-radius: 50%;
-  background: var(--aviso-texto);
-  content: '';
 }
 
 /* ─── Una mesa ─── */
@@ -1355,6 +1399,24 @@
 }
 
 /* Con dos columnas, los diez renglones entran en la primera pantalla y lo del elegido va siempre abajo: abrir uno no corre a los otros. */
+/* Con lugar, de a cuatro: así lo que quedó abierto entra entero en la primera vista. */
+@container (min-width: 72rem) {
+  .be-areas__mesas > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .be-areas__mesas strong {
+    font-size: 0.8125rem;
+  }
+}
+
+/* El área elegida ya dice «Abrir su mesa», al lado. En una columna queda lejos, y el botón va abajo de lo que dice. */
+@container (min-width: 52.01rem) {
+  .be-areas__dice > .be-areas__abrir {
+    display: none;
+  }
+}
+
 @container (min-width: 52.01rem) {
   .be-hilos__lista {
     display: grid;
@@ -3555,8 +3617,14 @@
     grid-template-columns: 6rem minmax(0, 1fr);
   }
 
+  .be-areas__mesas > h2 {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
   .be-areas__mesas button {
-    padding-inline: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.125rem 0.4375rem;
   }
 
   .be-tsh {
@@ -3825,6 +3893,10 @@
 
 /* Tres nombres largos no entran en el teléfono más chico. */
 @container (max-width: 20rem) {
+  .be-areas__mesas > h2 {
+    font-size: 1.0625rem;
+  }
+
   .be-areas__mesas > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

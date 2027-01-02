@@ -3,7 +3,8 @@
 /**
  * Las áreas: una sola persona en el medio, sus ocho sistemas alrededor y, al lado, todos los profesionales del centro.
  * - Tocar un sistema lo enciende, dice qué hay de ella ahí y deja a la vista quiénes trabajan en él.
- * - Tocar un profesional enciende lo que mira, y las tarjetas pasan a decir **solo lo que ese puede ver**.
+ * - Tocar un profesional enciende lo que mira, y las tarjetas pasan a decir **solo lo que ese puede ver**. Tocarlo otra vez abre su mesa.
+ * - Cada área se nombra una sola vez: arriba las que la atienden, con lo que les quedó abierto, y abajo las demás.
  * - Nada se mueve de lugar al tocar: cambia lo que está encendido.
  * - En la dirección va solo qué mesa se mira (`&mesa=…`). De la persona, nada.
  */
@@ -14,7 +15,7 @@ import { Icono } from '../../../../components/icono';
 import { Falla } from '../../piezas/falla';
 import { useMedida } from '../../piezas/usar-medida';
 import type { CuerpoVivo } from '../cuerpo';
-import { loAbierto, NOMBRE_DEL_AREA, type LoAbierto } from '../lectura';
+import { loAbierto, type LoAbierto } from '../lectura';
 import { esDe } from '../rutas';
 import './areas.css';
 import { Anestesia } from './anestesia';
@@ -69,6 +70,14 @@ function loEncendido(elegido: Elegido, ve: PorSistema, alto: number): LoQueSeVe 
   return { luz: p ? p.luz : s ? s.luz : van.map((x) => x.ancla[0]), esqueleto: true, alto, dicho: s ? s.nombre : p ? `lo que mira ${p.nombre}` : van.map((x) => x.nombre).join(', ') };
 }
 
+/** Una misma área: el primer toque la enciende y el segundo abre su mesa. */
+export const yaElegida = (elegido: Elegido, id: string): boolean => elegido?.que === 'quien' && elegido.id === id;
+
+/** Con un sistema elegido: si esa área trabaja en él. */
+const trabajaEnEse = (elegido: Elegido, p: Profesional): 'si' | 'no' | undefined => (elegido?.que === 'sistema' ? (p.sistemas.includes(elegido.id) ? 'si' : 'no') : undefined);
+/** Las que hoy no la atienden. Las que sí tienen su mesa, arriba. */
+const LOS_DEMAS = GRUPOS.map((g) => ({ ...g, quienes: g.quienes.filter((p) => !p.mesa) })).filter((g) => g.quienes.length);
+
 export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alElegir: (e: Elegido) => void; alAbrir: (m: IdDeMesa) => void }) {
   const hoy = useLoDeHoy();
   const cosas = useMemo(() => lasCosas(historiaDeHoy(hoy.mirados), hoy), [hoy]);
@@ -91,7 +100,7 @@ export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alEl
   const tarjeta = (s: Sistema) => <UnSistema key={s.id} sistema={s} cosas={ve[s.id]} quien={quien} elegido={elegido?.que === 'sistema' && elegido.id === s.id} apagado={quien !== null && !quien.sistemas.includes(s.id)} alTocar={() => tocar({ que: 'sistema', id: s.id })} />;
   return (
     <div className="be-areas">
-      <LasMesas alAbrir={alAbrir} />
+      <LasMesas elegido={elegido} abiertas={abiertas} hoy={hoy} alTocar={(m) => (yaElegida(elegido, m) ? alAbrir(m) : alElegir({ que: 'quien', id: m }))} />
       <div ref={capa} className="be-areas__persona">
         <svg className="be-areas__aro" viewBox="-202 -202 404 404" aria-hidden="true">
           <circle r="200" />
@@ -111,9 +120,14 @@ export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alEl
       </div>
       <div className="be-areas__centro">
         <section ref={dice} className="be-areas__dice" aria-live="polite">
-          {elegido?.que === 'sistema' ? <DeUnSistema sistema={SISTEMAS.find((s) => s.id === elegido.id)!} ve={ve} /> : quien ? <DeUnProfesional quien={quien} ve={ve} hoy={hoy} alAbrir={alAbrir} /> : <LoQueQuedaAbierto abiertas={abiertas} />}
+          {elegido?.que === 'sistema' ? <DeUnSistema sistema={SISTEMAS.find((s) => s.id === elegido.id)!} ve={ve} /> : quien ? <DeUnProfesional quien={quien} ve={ve} hoy={hoy} abiertas={abiertas.filter((a) => a.toca === quien.id)} alAbrir={alAbrir} /> : <LoQueQuedaAbierto abiertas={abiertas} />}
+          {elegido ? (
+            <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={() => alElegir(null)}>
+              Ver todo
+            </button>
+          ) : null}
         </section>
-        {GRUPOS.map((g) => (
+        {LOS_DEMAS.map((g) => (
           <section key={g.titulo} className="be-areas__grupo">
             <h3>{g.titulo}</h3>
             <div>
@@ -122,14 +136,11 @@ export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alEl
                   key={p.id}
                   type="button"
                   className="be-areas__quien"
-                  data-mesa={p.mesa ? '' : undefined}
-                  data-va={elegido?.que === 'sistema' ? (p.sistemas.includes(elegido.id) ? 'si' : 'no') : undefined}
-                  data-aviso={hoy.avisos.some((a) => a.para === p.id) ? '' : undefined}
+                  data-va={trabajaEnEse(elegido, p)}
                   aria-pressed={quien?.id === p.id}
                   onClick={() => tocar({ que: 'quien', id: p.id })}
                 >
                   {p.nombre}
-                  {hoy.avisos.some((a) => a.para === p.id) ? <span className="visualmente-oculto">. Tiene un aviso de hoy</span> : null}
                 </button>
               ))}
             </div>
@@ -193,48 +204,58 @@ function TodoElCuerpo({ ve, quien, hoy }: { ve: PorSistema; quien: Profesional |
   );
 }
 
-/** Una mesa de trabajo por profesional. Va primero: en el teléfono se ve junto con el cuerpo, sin bajar. */
-const LasMesas = ({ alAbrir }: { alAbrir: (m: IdDeMesa) => void }) => (
-  <nav className="be-areas__mesas" aria-label="Las mesas de trabajo">
-    <h2>
-      Todo el centro, alrededor de <em>{NOMBRE_DE_ELLA}</em>
-    </h2>
-    <div>
-      {MESAS.map(({ valor }) => (
-        <button key={valor} type="button" onClick={() => alAbrir(valor)}>
-          <strong>
-            <span className="visualmente-oculto">Abrir la mesa de </span>
-            {profesional(valor).nombre}
-          </strong>
-          <span>{profesional(valor).persona}</span>
-        </button>
-      ))}
-    </div>
-  </nav>
-);
-
-/** Sin nada elegido: cuánto quedó abierto y a quién le toca, con un punto por cosa. */
-function LoQueQuedaAbierto({ abiertas }: { abiertas: readonly LoAbierto[] }) {
-  const areas = [...new Set(abiertas.map((a) => a.toca))].map((area) => ({ area, suyas: abiertas.filter((a) => a.toca === area) })).sort((a, b) => b.suyas.length - a.suyas.length);
+/**
+ * Los que la atienden. Va primero: en el teléfono se ve junto con el cuerpo, sin bajar.
+ * El primer toque enciende lo que mira; el elegido dice «Abrir su mesa» en el mismo lugar, y el segundo toque la abre.
+ */
+function LasMesas({ elegido, abiertas, hoy, alTocar }: { elegido: Elegido; abiertas: readonly LoAbierto[]; hoy: LoDeHoy; alTocar: (m: IdDeMesa) => void }) {
   return (
-    <>
-      <h2>Quedaron {abiertas.length} cosas abiertas</h2>
-      <ul className="be-areas__toca">
-        {areas.map(({ area, suyas }) => (
-          <li key={area}>
-            <span>{NOMBRE_DEL_AREA[area]}</span>
-            <span role="img" aria-label={suyas.length === 1 ? 'una' : String(suyas.length)}>
-              {suyas.map((a) => (
-                <i key={a.id} />
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p>Tocá un sistema o un área para ver lo suyo.</p>
-    </>
+    <nav className="be-areas__mesas" aria-label={`Los que atienden a ${NOMBRE_DE_ELLA}`}>
+      <h2>
+        Todo el centro, alrededor de <em>{NOMBRE_DE_ELLA}</em>
+      </h2>
+      <div>
+        {MESAS.map(({ valor }) => {
+          const p = profesional(valor);
+          const suyas = abiertas.filter((a) => a.toca === valor);
+          const es = yaElegida(elegido, valor);
+          return (
+            <button key={valor} type="button" data-va={trabajaEnEse(elegido, p)} data-aviso={hoy.avisos.some((a) => a.para === valor) ? '' : undefined} aria-current={es ? 'true' : undefined} onClick={() => alTocar(valor)}>
+              <strong>{p.nombre}</strong>
+              <span>
+                {es ? 'Abrir su mesa' : p.persona}
+                {!es && suyas.length ? (
+                  <span role="img" aria-label={suyas.length === 1 ? 'Una cosa abierta' : `${suyas.length} cosas abiertas`}>
+                    {suyas.map((a) => (
+                      <i key={a.id} />
+                    ))}
+                  </span>
+                ) : null}
+              </span>
+              {hoy.avisos.some((a) => a.para === valor) ? <span className="visualmente-oculto">Tiene un aviso de hoy</span> : null}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
+
+const LasCosas = ({ abiertas }: { abiertas: readonly LoAbierto[] }) => (
+  <ul className="be-areas__abiertas">
+    {abiertas.map((a) => (
+      <li key={a.id}>{a.titulo}</li>
+    ))}
+  </ul>
+);
+/** Sin nada elegido: qué quedó abierto. A quién le toca lo dicen los puntos de cada área. */
+const LoQueQuedaAbierto = ({ abiertas }: { abiertas: readonly LoAbierto[] }) => (
+  <>
+    <h2>Quedaron {abiertas.length} cosas abiertas</h2>
+    <LasCosas abiertas={abiertas} />
+    <p className="be-nota">Tocá un sistema o un área para ver lo suyo.</p>
+  </>
+);
 
 function DeUnSistema({ sistema: s, ve }: { sistema: Sistema; ve: PorSistema }) {
   return (
@@ -256,7 +277,7 @@ function DeUnSistema({ sistema: s, ve }: { sistema: Sistema; ve: PorSistema }) {
   );
 }
 
-function DeUnProfesional({ quien: p, ve, hoy, alAbrir }: { quien: Profesional; ve: PorSistema; hoy: LoDeHoy; alAbrir: (m: IdDeMesa) => void }) {
+function DeUnProfesional({ quien: p, ve, hoy, abiertas, alAbrir }: { quien: Profesional; ve: PorSistema; hoy: LoDeHoy; abiertas: readonly LoAbierto[]; alAbrir: (m: IdDeMesa) => void }) {
   const cosas = Object.values(ve).reduce((n, c) => n + c.length, 0);
   const suyas = lasFrasesDe(p.quien, hoy);
   const frases = cuantas(suyas);
@@ -284,8 +305,14 @@ function DeUnProfesional({ quien: p, ve, hoy, alAbrir }: { quien: Profesional; v
           )}
         </ul>
       ) : null}
+      {abiertas.length ? (
+        <>
+          <h3>Le quedó abierto</h3>
+          <LasCosas abiertas={abiertas} />
+        </>
+      ) : null}
       {p.mesa ? (
-        <button type="button" className="be-boton be-boton--compacto" onClick={() => alAbrir(p.mesa!)}>
+        <button type="button" className="be-boton be-boton--compacto be-areas__abrir" onClick={() => alAbrir(p.mesa!)}>
           Abrir su mesa
           <Icono nombre="derecha" tamano={18} />
         </button>

@@ -54,7 +54,7 @@ const Ima = await de('imagenes.tsx');
 const Reuma = await de('reumatologia.tsx');
 const Ciru = await de('cirugia.tsx');
 const Entre = await de('entrenamiento.tsx');
-const { Entrada } = await de('areas.tsx');
+const { Entrada, yaElegida } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
@@ -263,6 +263,48 @@ describe('la entrada', () => {
       assert.ok(texto(mesas).includes(`${p.nombre} ${p.persona}`), valor);
     }
     assert.ok(h.indexOf(mesas) < h.indexOf('be-areas__persona') && h.indexOf('be-areas__persona') < h.indexOf('be-areas__grupo'));
+  });
+  it('cada área se nombra una sola vez: con mesa arriba, y abajo las que hoy no la atienden', () => {
+    const botones = entrada(null).match(/<button[\s\S]*?<\/button>/g).map(texto);
+    for (const p of S.PROFESIONALES) assert.equal(botones.filter((b) => b.trim() === p.nombre || b.includes(`${p.nombre} ${p.persona}`)).length, 1, p.nombre);
+    const h = entrada(null);
+    assert.equal((h.match(/class="be-areas__quien"/g) ?? []).length, S.PROFESIONALES.length - S.MESAS.length);
+    assert.deepEqual(S.PROFESIONALES.filter((p) => !p.mesa && p.quien.laAtiende), []);
+    assert.match(texto(h), /También trabajan acá\. Hoy no la atienden/);
+    assert.doesNotMatch(texto(h), /La atienden/);
+  });
+  it('cada cosa abierta se lee entera, y su punto está en el área a la que le toca', () => {
+    const abiertas = Lectura.loAbierto(M.historiaDeHoy([]));
+    const h = entrada(null);
+    for (const a of abiertas) assert.ok(texto(h).includes(a.titulo), a.titulo);
+    const mesas = h.match(/<nav class="be-areas__mesas"[\s\S]*?<\/nav>/)[0];
+    assert.equal((mesas.match(/<i>/g) ?? []).length, abiertas.length);
+    for (const b of mesas.match(/<button[\s\S]*?<\/button>/g)) {
+      const p = S.PROFESIONALES.find((x) => x.mesa && texto(b).includes(`${x.nombre} ${x.persona}`));
+      assert.equal((b.match(/<i>/g) ?? []).length, abiertas.filter((a) => a.toca === p.id).length, p.nombre);
+      for (const a of abiertas.filter((x) => x.toca === p.id)) assert.ok(texto(comoLaVe(p.id).match(/<section class="be-areas__dice"[\s\S]*?<\/section>/)[0]).includes(a.titulo), p.nombre);
+    }
+  });
+  it('el primer toque enciende y cuenta qué hace; el segundo, en el mismo lugar, abre la mesa', () => {
+    for (const { valor } of S.MESAS) {
+      const p = S.profesional(valor);
+      assert.equal(yaElegida(null, valor), false);
+      assert.equal(yaElegida({ que: 'quien', id: valor }, valor), true);
+      const h = comoLaVe(valor);
+      assert.equal((h.match(/aria-current="true"/g) ?? []).length, 1);
+      assert.match(texto(h.match(/<button[^>]*aria-current="true"[\s\S]*?<\/button>/)[0]), new RegExp(`^\\s*${p.nombre} Abrir su mesa`));
+      const dice = texto(h.match(/<section class="be-areas__dice"[\s\S]*?<\/section>/)[0]);
+      assert.ok(valor === 'nutricion' || valor === 'entrenador' || dice.includes(p.hace), valor);
+      assert.match(dice, /Abrir su mesa Ver todo/);
+    }
+  });
+  it('con un sistema elegido se ve quiénes trabajan en él, arriba y abajo', () => {
+    const h = entrada({ que: 'sistema', id: 'corazon' });
+    assert.equal((h.match(/<button[^>]*data-va="si"/g) ?? []).length, S.PROFESIONALES.filter((p) => p.sistemas.includes('corazon')).length);
+  });
+  it('un aviso de hoy se ve en la tarjeta de a quién le llegó', () => {
+    M.avisar({ id: 'x', de: 'cardiologia', para: 'anestesia', dice: 'Mirar el análisis' });
+    assert.match(texto(entrada(null)), /Anestesia Elena Prado Tiene un aviso de hoy/);
   });
   it('el esqueleto va entero y de fondo: ninguna mesa pone huesos sueltos en la entrada', () => {
     const guion = readFileSync(new URL('../public/clinica-3d/cuerpo.js', import.meta.url), 'utf8');

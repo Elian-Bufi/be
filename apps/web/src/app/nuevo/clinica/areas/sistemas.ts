@@ -75,7 +75,7 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
     ],
   },
   {
-    titulo: 'También trabajan acá',
+    titulo: 'También trabajan acá. Hoy no la atienden',
     quienes: [
       esta('guardia', 'Guardia', 'Decide rápido, muchas veces sin conocer a la persona.', IDS_DE_SISTEMA, CORAZON_Y_AIRE),
       esta('internacion', 'Internación', 'Los días en la sala y la vuelta a casa.', IDS_DE_SISTEMA, CORAZON_Y_AIRE),
