@@ -16,6 +16,7 @@ register('./cargar-pantallas.mjs', import.meta.url);
 const L = await import('../src/app/abrir/maquina/donde.ts');
 const { prenderLaCuenta } = await import('../src/app/abrir/maquina/camino.ts');
 const { Plano } = await import('../src/app/abrir/maquina/donde-esta.tsx');
+const { puedeEn3D } = await import('../src/lib/puede-3d.ts');
 const { Hoja } = await import('../src/app/abrir/maquina/la-maquina.tsx');
 const D = await import('../../../packages/domain/dist/index.js');
 const html = (que, props) => renderToStaticMarkup(createElement(que, props));
@@ -321,8 +322,25 @@ test('mientras el 3D se prepara, el plano sigue a la vista y no se toca; sin 3D 
   assert.doesNotMatch(html(Plano, { donde, camino }), /andante/);
   const fuente = readFileSync(new URL('../src/app/abrir/maquina/donde-esta.tsx', import.meta.url), 'utf8');
   assert.match(readFileSync(new URL('../src/app/abrir/maquina/maquina.css', import.meta.url), 'utf8'), /\.maq-lugar__3d \{[^}]*will-change: opacity/, 'al terminar el fundido no se vuelve a pintar');
-  for (const que of ['se-ve', 'sin-3d', 'falla']) assert.ok(fuente.includes(`d.que === '${que}'`), `si llega «${que}», el plano deja el lugar`);
+  assert.match(fuente, /setSeVe\(\(ya\) => d\.que !== 'pide' && \(ya \|\| d\.que === 'se-ve'\)\)/, 'el plano deja el lugar solo cuando el 3D se ve');
   assert.match(readFileSync(new URL('../src/components/gimnasio-3d.tsx', import.meta.url), 'utf8'), /oye\.current\(\{ que: 'falla' \}\)/);
+});
+
+test('sin 3D no se ofrece «Llevame», y si se pidió y no salió, el plano se queda', () => {
+  const fuente = readFileSync(new URL('../src/app/abrir/maquina/donde-esta.tsx', import.meta.url), 'utf8');
+  assert.match(fuente, /puede3D: puedeEn3D\(\)/, 'se pregunta antes de mostrar el botón');
+  assert.match(fuente, /\{lista\.puede3D && noSalio !== 'no-puede' \? \(\s*<button/);
+  assert.match(fuente, /if \(d\.que === 'sin-3d' \|\| d\.que === 'falla'\) \{\s*setNoSalio\([^)]*\);\s*return setEn3D\('no'\);/);
+});
+
+test('si se puede dibujar en 3D se prueba de verdad, y lo que se prendió para probar se suelta', () => {
+  let sueltos = 0;
+  const lienzo = (gl) => () => ({ getContext: (que) => (assert.equal(que, 'webgl2', 'el que usa el motor'), gl) });
+  assert.equal(puedeEn3D(lienzo({ getExtension: () => ({ loseContext: () => (sueltos += 1) }) })), true);
+  assert.equal(sueltos, 1);
+  assert.equal(puedeEn3D(lienzo({ getExtension: () => null })), true);
+  assert.equal(puedeEn3D(lienzo(null)), false);
+  assert.equal(puedeEn3D(() => { throw new Error('no hay'); }), false);
 });
 
 test('tocar lo corta y la vista queda ahí; «Saltear» lleva al final', async () => {

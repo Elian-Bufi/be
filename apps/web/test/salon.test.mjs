@@ -2,7 +2,7 @@
  * DL-273 · el salón de un gimnasio en 3D: cómo se guarda, qué máquina es cada equipo y qué entiende el motor de lo que BE le da.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -20,6 +20,7 @@ const { avisoAlPerderla, avisoDe, destinoSeguro, retornoDeLaPagina } = await imp
 const { salonesAbiertos } = await import('../src/app/nuevo/datos/salones-abiertos.ts');
 const { loQueSePierde, siQuedaAlgoSinGuardar } = await import('../src/lib/al-salir-de-la-sesion.ts');
 const { Cuentas, EstadoDelGuardado, SiNoSeGuardo } = await import('../src/app/nuevo/maquinas/salon/salon.tsx');
+const { SalonSin3D } = await import('../src/app/nuevo/maquinas/salon/sin-3d.tsx');
 const { dibujoDelQr } = await import('../src/components/codigo-qr.tsx');
 const { Plano } = await import('../src/app/abrir/maquina/donde-esta.tsx');
 const html = (que, props) => renderToStaticMarkup(createElement(que, props));
@@ -583,6 +584,8 @@ test('dos toques en el mismo instante crean una vez: las máquinas, el gimnasio 
     assert.equal(segundo, null, 'el segundo toque no hace nada, ni dice nada');
     assert.deepEqual(pedidos.map((p) => p.que), [`POST /gyms/${id(1)}/machines`]);
     assert.ok(pedidos[0].clave);
+    assert.notEqual(await hace.sumar(id(1), tanda), null, 'cuando volvió, la misma pantalla puede volver a probar');
+    assert.equal(pedidos.length, 2);
     for (const [que, hacer] of [['crear', (h) => h.crear('Mitre')], ['nombrar', (h) => h.nombrar(id(1), 'Mitre')], ['cambiar', (h) => h.cambiar(id(1), id(2), { state: 'RETIRED' })]]) {
       pedidos.length = 0;
       const uno = tomar();
@@ -745,6 +748,67 @@ test('el plano dibuja cada equipo y cada escalera donde los pone el salón en 3D
     assert.match(t, q.p ? /Entrada, en la planta baja/ : />Entrada</);
   }
   assert.doesNotMatch(html(Plano, { donde: { plan: salon([eq(1, 'prensa')]), equipmentId: 1 } }), /Escalera/);
+});
+
+test('sin 3D se ve el plano con sus máquinas y la lista, y dicen lo mismo que ve quien escanea', () => {
+  const nada = () => undefined;
+  const prensa = maquina(1, 'Prensa', { spot: '12' });
+  const hack = maquina(2, 'Hack');
+  const suelta = maquina(3, 'Remo');
+  const vieja = maquina(4, 'Banco', { state: 'RETIRED' });
+  const s = salon([eq(1, 'prensa', { x: -4, z: -3, maq: id(1) }), eq(2, 'hack', { x: 4, z: 2, r: 90, maq: id(2) }), eq(3, 'banco', { x: 0, z: 0, maq: id(4) }), eq(4, 'rack', { x: 2, z: -2 }), eq(5, 'planta', { x: 5, z: 4 })]);
+  const ver = (mas = {}) => html(SalonSin3D, { plan: s, maquinas: [prensa, hack, suelta, vieja], pedida: null, alAbrir: nada, alProbar: nada, ...mas });
+  const t = ver();
+  const botones = [...t.matchAll(/<button[^>]*be-unir__una[^>]*>(.*?)<\/button>/g)].map((x) => x[1]);
+  assert.deepEqual(botones.map((b) => /<strong>(.*?)<\/strong>/.exec(b)[1]), ['Prensa', 'Hack', 'Banco', 'Remo'], 'cada máquina se abre, también la que no tiene lugar');
+  // El mismo lugar, con las mismas palabras y en el mismo punto del dibujo que en la página del QR.
+  const puntasDe = (h, clase) => [...h.matchAll(new RegExp(`<polygon class="${clase}"[^>]*points="([^"]*)"`, 'g'))].map((x) => x[1]);
+  const aca = puntasDe(t, 'be-plano__maquina');
+  assert.equal(aca.length, 3);
+  for (const [n, equipo] of [[0, 1], [1, 2]]) {
+    const { plan } = D.loQueVeQuienEscanea(s, id(equipo));
+    assert.ok(botones[n].includes(L.dondeQueda(plan, equipo)), `${equipo}: ${botones[n]}`);
+    assert.ok(aca.includes(puntasDe(html(Plano, { donde: { code: 'K7QM2XWP', plan, equipmentId: equipo } }), 'maq-plano__esta')[0]), `el equipo ${equipo}, en el mismo lugar`);
+  }
+  assert.match(botones[0], /12 · /);
+  assert.match(botones[2], /Fuera de uso/);
+  assert.equal(puntasDe(t, 'maq-plano__equipo').length, 2, 'los que no tienen máquina se ven y no se tocan');
+  assert.match(t, /1 equipo sin máquina/);
+  assert.match(t, /no puede mostrarlo en 3D/);
+  // La que se vino a ver ya está prendida, en el plano y en la lista.
+  assert.equal(ver({ pedida: id(2) }).match(/data-prendida/g).length, 2);
+  assert.doesNotMatch(t, /data-prendida/);
+});
+
+test('sin 3D, un salón de dos pisos se mira de a uno; sin salón armado se dice, y las máquinas siguen a mano', () => {
+  const nada = () => undefined;
+  const dos = salon([eq(1, 'prensa', { maq: id(1) }), eq(2, 'hack', { x: -4, z: -3, p: 1, maq: id(2) })], { pisos: [{}, { P: [[-6, -4.5], [0, -4.5], [0, 0], [-6, 0]] }] });
+  const maquinas = [maquina(1, 'Prensa'), maquina(2, 'Hack')];
+  const nombres = (t) => [...t.matchAll(/<strong>(.*?)<\/strong>/g)].map((x) => x[1]);
+  const abajo = html(SalonSin3D, { plan: dos, maquinas, pedida: null, alAbrir: nada, alProbar: nada });
+  assert.match(abajo, /Planta baja/);
+  assert.match(abajo, /Entrepiso/);
+  assert.deepEqual(nombres(abajo), ['Prensa']);
+  const arriba = html(SalonSin3D, { plan: dos, maquinas, pedida: id(2), alAbrir: nada, alProbar: nada });
+  assert.deepEqual(nombres(arriba), ['Hack'], 'abre en el piso de la que se vino a ver');
+  assert.match(arriba, /En el entrepiso/);
+  const nadaArmado = html(SalonSin3D, { plan: null, maquinas, pedida: null, alAbrir: nada, alProbar: nada });
+  assert.match(nadaArmado, /Todavía no armaste el salón/);
+  assert.deepEqual(nombres(nadaArmado), ['Hack', 'Prensa']);
+  assert.doesNotMatch(nadaArmado, /<figure/);
+});
+
+test('ningún efecto devuelve lo que contesta correr la página: en los navegadores nuevos es una promesa, y la pantalla se cae al salir', () => {
+  const src = new URL('../src/', import.meta.url);
+  for (const f of readdirSync(src, { recursive: true }).filter((x) => /\.tsx?$/.test(x))) assert.doesNotMatch(readFileSync(new URL(f.replaceAll('\\', '/'), src), 'utf8'), /Effect\(\(\) => [^{\n]*\.scroll(?:IntoView|To|By)?\(/, f);
+});
+
+test('al salón se entra preguntando si hay 3D, y si el motor dice que no, va el plano', () => {
+  const fuente = leer('nuevo/maquinas/salon/salon.tsx');
+  assert.match(fuente, /useState\(\(\) => puedeEn3D\(\)\)/);
+  assert.match(fuente, /if \(d\.que === 'sin-3d'\) return setEn3D\(false\);/);
+  assert.match(fuente, /guardado && en3D \? <Gimnasio3D/);
+  assert.match(fuente, /!en3D && hayMaquinas \? <SalonSin3D/);
 });
 
 test('la página pública del salón no guarda nada, no pide sesión y no habla de aperturas', () => {
@@ -1190,5 +1254,5 @@ test('si la sesión vence armando el salón, al entrar se vuelve al mismo', () =
 });
 
 test('ningún color se escribe a mano', () => {
-  for (const f of ['nuevo/maquinas/salon/salon.css', 'abrir/maquina/maquina.css', '../components/gimnasio-3d.css']) assert.doesNotMatch(leer(f), /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|color-mix)\(|:\s*(?:white|black|red)\b/i, f);
+  for (const f of ['nuevo/maquinas/salon/salon.css', 'abrir/maquina/maquina.css', 'abrir/maquina/piso.css', '../components/gimnasio-3d.css']) assert.doesNotMatch(leer(f), /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|color-mix)\(|:\s*(?:white|black|red)\b/i, f);
 });

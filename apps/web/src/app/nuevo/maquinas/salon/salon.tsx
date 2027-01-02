@@ -15,6 +15,7 @@ import { useCambiosParaSalir } from '../../../../components/salida-segura';
 import { temaAplicado } from '../../../../lib/apariencia';
 import { cambiarLaDireccion } from '../../../../lib/direccion';
 import { horaDelDia } from '../../../../lib/formato';
+import { puedeEn3D } from '../../../../lib/puede-3d';
 import { EsperandoSesion } from '../../../../lib/sesion';
 import { useSesionRequerida } from '../../../../lib/sesion-requerida';
 import { useSusMaquinas, useTusGimnasios } from '../../datos/maquinas';
@@ -25,6 +26,7 @@ import { RUTA_DE_LAS_MAQUINAS } from '../lectura';
 import { UnaMaquina } from '../una';
 import { alSalir, recibir, type ComoVa, type Guardado } from './guardado';
 import { comoEstan, cuantasFaltanUbicar, cuantosSinMaquina, paraElMotor, RUTA_DEL_SALON, rutaDelSalon, type ClasesDelSalon, type ComoEstan } from './reglas';
+import { SalonSin3D } from './sin-3d';
 import { CrearDesdeElSalon, PorUbicar, QueMaquinaEs } from './unir';
 import '../maquinas.css';
 import './salon.css';
@@ -86,6 +88,8 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
   const hayMaquinas = suyas.lectura.tipo === 'lista';
   const [clases, setClases] = useState<ClasesDelSalon | null>(null);
   const [haciendo, setHaciendo] = useState<Haciendo | null>(null);
+  /** Se pregunta antes de bajar el motor: sin 3D, va el plano. */
+  const [en3D, setEn3D] = useState(() => puedeEn3D());
   const estan = useMemo(() => comoEstan(va?.plan ?? null, maquinas), [va?.plan, maquinas]);
   const { porUbicar, sinMaquina, equipoDe } = estan;
   const cerrar = useCallback(() => setHaciendo(null), []);
@@ -126,6 +130,7 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
       guardado.seAbrio();
       return mandar.current?.('abrir', { vuelta: (vuelta.current += 1), salon: guardado.ver().plan, /* Sin salón, entra a uno ya andando y elige desde cuál empezar: nada se guarda hasta entonces. */ primera: !guardado.ver().plan, maquinas: maquinas.map(paraElMotor), noche: temaAplicado() !== 'claro', modo: 'recorrer', nombre: gimnasio.name });
     }
+    if (d.que === 'sin-3d') return setEn3D(false);
     if (d.que === 'listo') return setClases(d.clases as ClasesDelSalon);
     if (d.que === 'cambio') return recibir(guardado, d, vuelta.current);
     if (d.que === 'elegir' && typeof d.equipo === 'number') return setHaciendo({ que: 'elegir', equipo: d.equipo });
@@ -163,7 +168,8 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
       {suyas.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(suyas.lectura.motivo, 'las máquinas')} reintentar={suyas.releer} /> : null}
       {guardado && va ? <SiNoSeGuardo va={va} guardado={guardado} ponerlo={ponerlo} /> : null}
       {lectura.tipo === 'cargando' ? <span className="be-espera be-salon__espera" aria-hidden="true" /> : null}
-      {guardado ? <Gimnasio3D para="salon" titulo={`El salón de ${gimnasio.name} en 3D`} mandar={mandar} alDecir={alDecir} className="be-salon__marco" /> : null}
+      {guardado && en3D ? <Gimnasio3D para="salon" titulo={`El salón de ${gimnasio.name} en 3D`} mandar={mandar} alDecir={alDecir} className="be-salon__marco" /> : null}
+      {guardado && !en3D && hayMaquinas ? <SalonSin3D plan={va?.plan ?? null} maquinas={maquinas} pedida={maquina} alAbrir={(m) => setHaciendo({ que: 'una', machineId: m.machineId })} alProbar={() => setEn3D(puedeEn3D())} /> : null}
       {equipo ? <QueMaquinaEs key={equipo.id} {...comun} equipo={equipo} porUbicar={porUbicar} /> : null}
       {haciendo?.que === 'por-ubicar' ? <PorUbicar porUbicar={porUbicar} alCerrar={cerrar} alUbicar={(m) => { cerrar(); mandar.current?.('ubicar', { maquina: { id: m.machineId, nombre: m.name } }); }} /> : null}
       {haciendo?.que === 'crear' ? <CrearDesdeElSalon {...comun} equipos={sinMaquina} hayPorUbicar={porUbicar.length} releer={() => suyas.releer(true)} /> : null}

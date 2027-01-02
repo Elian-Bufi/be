@@ -371,63 +371,15 @@
   display: inline;
 }
 
-.maq-plano__piso {
-  fill: var(--fondo);
-  stroke: var(--be-linea-fuerte);
-}
-
-.maq-plano__abajo {
-  fill: none;
-  stroke: var(--be-linea-fuerte);
-}
-
-.maq-plano__escalera {
-  fill: var(--superficie);
-  stroke: var(--tenue);
-}
-
-.maq-plano__zona {
-  fill: var(--be-velo);
-}
-
-.maq-plano__muro {
-  fill: none;
-  stroke: var(--be-linea-fuerte);
-}
-
-.maq-plano__columna {
-  fill: var(--be-linea-fuerte);
-}
-
-.maq-plano__equipo {
-  fill: var(--be-borde-control);
-  stroke: var(--be-borde-control);
-  stroke-linejoin: round;
-  opacity: 0.6;
-}
-
-/* Lo que se pisa (un piso de peso muerto, una colchoneta) va en contorno: el camino le pasa por encima. */
-.maq-plano__equipo--chato {
-  fill: none;
-}
-
 /* El piso por el que solo se pasa, un poco más callado. */
 .maq-plano__de-paso > .maq-plano__equipo {
   opacity: 0.35;
 }
 
-.maq-plano__esta,
-.maq-plano__entrada {
-  fill: var(--enlace);
-}
-
 .maq-plano__esta {
+  fill: var(--enlace);
   stroke: var(--enlace);
   stroke-linejoin: round;
-}
-
-.maq-plano__entrada {
-  fill: var(--texto);
 }
 
 .maq-plano__aro {

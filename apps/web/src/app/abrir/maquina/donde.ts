@@ -49,6 +49,8 @@ const CERCA = { metros: 7, delSalon: 0.34, caminando: 12 };
 
 /** Como los nombra el salón en 3D (`nombrePiso`): con uno solo arriba, es el entrepiso. */
 const elPiso = (plan: Plano, p: number): string => (p === 0 ? '' : plan.pisos.length === 2 ? 'En el entrepiso' : p === 1 ? 'En el primer piso' : 'En el segundo piso');
+/** El mismo nombre, para elegir cuál se mira. */
+export const nombreDelPiso = (plan: Plano, p: number): string => (p === 0 ? 'Planta baja' : plan.pisos.length === 2 ? 'Entrepiso' : p === 1 ? 'Primer piso' : 'Segundo piso');
 const unir = (partes: readonly string[]): string => partes.filter(Boolean).join(', ');
 const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -152,15 +154,48 @@ export const SE_PISAN: ReadonlySet<string> = new Set(['piso', 'plataforma', 'tri
 /** Cuánto se acuesta cada piso cuando hay más de uno, y el aire entre los dos. */
 const ACOSTADO = { alto: 0.6, aire: 0.05 };
 
+/** El giro que deja la entrada abajo: «hacia adentro» pasa a ser hacia arriba. */
+function giroDe(entrada: Entrada | null): (q: Punto) => Punto {
+  const a = entrada ? -Math.PI / 2 - Math.atan2(entrada.haciaAdentro[1], entrada.haciaAdentro[0]) : 0;
+  const [cos, sen] = [Math.cos(a), Math.sin(a)];
+  return ([x, z]) => [x * cos - z * sen, x * sen + z * cos];
+}
+
+/** Un piso con todo lo que tiene, menos el equipo que va marcado aparte. `en`: dónde cae cada punto en el dibujo. */
+function dibujar(plan: Plano, p: number, en: (q: Punto) => Punto, marcado: number | null): PisoDibujado {
+  const poner = (l: readonly Punto[]) => l.map(en);
+  const suyos = <T extends { readonly p: number }>(l: readonly T[]) => l.filter((q) => q.p === p);
+  return {
+    p,
+    contorno: poner(contornoDelPiso(plan, p)),
+    abajo: p > 0 ? poner(plan.P) : null,
+    zonas: suyos(plan.zonas).map((q) => ({ id: q.id, puntas: poner(q.Q ?? puntasDe({ ...q, r: 0 }, q)) })),
+    muros: suyos(plan.muros).map((q) => ({ id: q.id, puntas: [en(q.a), en(q.b)], grosor: q.g })),
+    columnas: suyos(plan.columnas).map((q) => ({ id: q.id, en: en([q.x, q.z]), radio: q.g / 2 })),
+    equipos: suyos(plan.eq).filter((q) => q.id !== marcado).map((q) => ({ id: q.id, puntas: poner(puntasDe(q, EQUIPOS_DEL_SALON[q.k])), sePisa: SE_PISAN.has(q.k) })),
+    escaleras: plan.escaleras
+      .filter((q) => q.p === p || q.p === p - 1)
+      .map((q) => {
+        const puntas = poner(puntasDe(q, medidaDeLaEscalera(q.t, plan.alto)));
+        return { id: q.id, puntas, rayas: [0.2, 0.4, 0.6, 0.8].map((k) => [entre(puntas[0]!, puntas[3]!, k), entre(puntas[1]!, puntas[2]!, k)] as const) };
+      }),
+  };
+}
+
+/** Un piso entero, sin buscar nada en él: el plano de quien lo administra cuando no hay 3D. Girado igual que el otro, así las palabras coinciden. */
+export function elPisoEntero(plan: Plano, p: number): { readonly piso: PisoDibujado; readonly entrada: Punto | null; readonly marco: ReturnType<typeof marcoDelPlano> } {
+  const entrada = laEntrada(plan);
+  const girado = giroDe(entrada);
+  const piso = dibujar(plan, p, girado, null);
+  return { piso, entrada: entrada && p === 0 ? girado(entrada.en) : null, marco: marcoDelPlano([...piso.contorno, ...(piso.abajo ?? [])]) };
+}
+
 /** Lo que se dibuja para llegar a una máquina. `null` si no hay una con ese número. */
 export function elPlano(plan: Plano, equipmentId: number, camino: Camino | null = null): PlanoDelSalon | null {
   const suya = plan.eq.find((q) => q.id === equipmentId);
   if (!suya) return null;
   const entrada = laEntrada(plan);
-  // Se gira para que «hacia adentro» sea hacia arriba.
-  const a = entrada ? -Math.PI / 2 - Math.atan2(entrada.haciaAdentro[1], entrada.haciaAdentro[0]) : 0;
-  const [cos, sen] = [Math.cos(a), Math.sin(a)];
-  const girado = ([x, z]: Punto): Punto => [x * cos - z * sen, x * sen + z * cos];
+  const girado = giroDe(entrada);
   const altos = plan.P.map((q) => girado(q)[1]);
   const acuesta = suya.p > 0 ? ACOSTADO.alto : 1;
   const cadaPiso = (Math.max(...altos) - Math.min(...altos)) * (acuesta + ACOSTADO.aire);
@@ -168,25 +203,7 @@ export function elPlano(plan: Plano, equipmentId: number, camino: Camino | null 
     const [x, y] = girado(q);
     return [x, y * acuesta - cadaPiso * (p + sube)];
   };
-  const pisos = Array.from({ length: suya.p + 1 }, (_, p): PisoDibujado => {
-    const poner = (l: readonly Punto[]) => l.map((q) => en(q, p));
-    const suyos = <T extends { readonly p: number }>(l: readonly T[]) => l.filter((q) => q.p === p);
-    return {
-      p,
-      contorno: poner(contornoDelPiso(plan, p)),
-      abajo: p > 0 ? poner(plan.P) : null,
-      zonas: suyos(plan.zonas).map((q) => ({ id: q.id, puntas: poner(q.Q ?? puntasDe({ ...q, r: 0 }, q)) })),
-      muros: suyos(plan.muros).map((q) => ({ id: q.id, puntas: [en(q.a, p), en(q.b, p)], grosor: q.g })),
-      columnas: suyos(plan.columnas).map((q) => ({ id: q.id, en: en([q.x, q.z], p), radio: q.g / 2 })),
-      equipos: suyos(plan.eq).filter((q) => q.id !== suya.id).map((q) => ({ id: q.id, puntas: poner(puntasDe(q, EQUIPOS_DEL_SALON[q.k])), sePisa: SE_PISAN.has(q.k) })),
-      escaleras: plan.escaleras
-        .filter((q) => q.p === p || q.p === p - 1)
-        .map((q) => {
-          const puntas = poner(puntasDe(q, medidaDeLaEscalera(q.t, plan.alto)));
-          return { id: q.id, puntas, rayas: [0.2, 0.4, 0.6, 0.8].map((k) => [entre(puntas[0]!, puntas[3]!, k), entre(puntas[1]!, puntas[2]!, k)] as const) };
-        }),
-    };
-  });
+  const pisos = Array.from({ length: suya.p + 1 }, (_, p) => dibujar(plan, p, (q) => en(q, p), suya.id));
   const { w, d } = EQUIPOS_DEL_SALON[suya.k];
   const alturaDelPiso = plan.alto + 0.3;
   return {

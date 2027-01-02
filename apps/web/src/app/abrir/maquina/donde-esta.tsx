@@ -10,12 +10,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { Gimnasio3D, type MandarAlGimnasio } from '../../../components/gimnasio-3d';
 import { Icono } from '../../../components/icono';
 import { api } from '../../../lib/api';
+import { puedeEn3D } from '../../../lib/puede-3d';
 import { prenderLaCuenta, type Camino, type LaCuenta } from './camino';
 import { cuantoSeCamina, dondeQueda, elPlano, laEntrada } from './donde';
+import { LaEntrada, PisoDelPlano, puntos } from './piso';
 import { elPlanoQueViene } from './ya';
 
 /** El plano y el camino llegan juntos: las palabras salen de los dos, y no cambian mientras se las lee. */
-type Lectura = { readonly tipo: 'cargando' } | { readonly tipo: 'lista'; readonly donde: MaquinaEnElSalon; readonly camino: Camino | null } | { readonly tipo: 'falla' } | { readonly tipo: 'no-esta' };
+type Lectura = { readonly tipo: 'cargando' } | { readonly tipo: 'lista'; readonly donde: MaquinaEnElSalon; readonly camino: Camino | null; /** Si no puede, el 3D no se ofrece: el plano ya dice todo. */ readonly puede3D: boolean } | { readonly tipo: 'falla' } | { readonly tipo: 'no-esta' };
 
 const menosMovimiento = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -25,6 +27,8 @@ export function DondeEsta({ codigo, nombre, ejercicio }: { codigo: string; nombr
   const [en3D, setEn3D] = useState<'no' | 'mirar' | 'llevame'>('no');
   /** El 3D ya se puede mostrar. Hasta entonces se arma atrás del plano. */
   const [seVe, setSeVe] = useState(false);
+  /** Se pidió el 3D y no salió: el plano sigue, y se dice. */
+  const [noSalio, setNoSalio] = useState<'no-puede' | 'no-abrio' | null>(null);
   const [quieto, setQuieto] = useState(false);
   const mandar = useRef<MandarAlGimnasio | null>(null);
   const caja = useRef<HTMLDivElement>(null);
@@ -51,7 +55,7 @@ export function DondeEsta({ codigo, nombre, ejercicio }: { codigo: string; nombr
       }
       // Sin decir por dónde se entra no hay desde dónde llevar.
       const camino = (laEntrada(donde.plan) && (await cuenta.current?.pensar(donde.plan, donde.equipmentId))) ?? null;
-      if (vigente) setLectura({ tipo: 'lista', donde, camino });
+      if (vigente) setLectura({ tipo: 'lista', donde, camino, puede3D: puedeEn3D() });
     })();
     return () => {
       vigente = false;
@@ -102,24 +106,36 @@ export function DondeEsta({ codigo, nombre, ejercicio }: { codigo: string; nombr
                 mandar={mandar}
                 className="maq-lugar__3d"
                 alDecir={(d) => {
-                  // «Reintentar» vuelve a pedir: otra vez el plano, hasta que esté.
-                  setSeVe((ya) => (d.que === 'pide' ? false : ya || d.que === 'se-ve' || d.que === 'sin-3d' || d.que === 'falla'));
+                  // Un plano que sirve no se cambia por un cuadro vacío: si el 3D no sale, se queda él.
+                  if (d.que === 'sin-3d' || d.que === 'falla') {
+                    setNoSalio(d.que === 'falla' ? 'no-abrio' : 'no-puede');
+                    return setEn3D('no');
+                  }
+                  setSeVe((ya) => d.que !== 'pide' && (ya || d.que === 'se-ve'));
                   if (d.que === 'pide') mandar.current?.('abrir', { salon: lista.donde.plan, equipo: lista.donde.equipmentId, nombre, ejercicio, lleva: en3D === 'llevame', maquinas: [], noche: true });
                 }}
               />
             )}
           </div>
-          <button
-            type="button"
-            className={`be-boton ${loLleva && en3D === 'no' ? '' : 'be-boton--secundario'}`}
-            onClick={() => {
-              setSeVe(false);
-              setEn3D(en3D !== 'no' ? 'no' : loLleva ? 'llevame' : 'mirar');
-            }}
-          >
-            <Icono nombre={en3D !== 'no' ? 'volver' : loLleva ? 'empezar' : 'ver'} tamano={18} />
-            {en3D !== 'no' ? 'Volver al plano' : loLleva ? 'Llevame' : 'Ver el salón en 3D'}
-          </button>
+          {noSalio ? (
+            <p className="maq-guia" role="alert">
+              {noSalio === 'no-puede' ? 'Este navegador no puede mostrarlo en 3D.' : 'El 3D no abrió.'} {lista.camino ? 'El camino está en el plano.' : 'La máquina está marcada en el plano.'}
+            </p>
+          ) : null}
+          {lista.puede3D && noSalio !== 'no-puede' ? (
+            <button
+              type="button"
+              className={`be-boton ${loLleva && en3D === 'no' ? '' : 'be-boton--secundario'}`}
+              onClick={() => {
+                setNoSalio(null);
+                setSeVe(false);
+                setEn3D(en3D !== 'no' ? 'no' : loLleva ? 'llevame' : 'mirar');
+              }}
+            >
+              <Icono nombre={en3D !== 'no' ? 'volver' : loLleva ? 'empezar' : 'ver'} tamano={18} />
+              {en3D !== 'no' ? 'Volver al plano' : loLleva ? 'Llevame' : 'Ver el salón en 3D'}
+            </button>
+          ) : null}
           <p role="status" className="visualmente-oculto">
             {en3D !== 'no' && !seVe ? (en3D === 'llevame' ? 'Preparando el recorrido en 3D.' : 'Abriendo el salón en 3D.') : ''}
           </p>
@@ -129,8 +145,6 @@ export function DondeEsta({ codigo, nombre, ejercicio }: { codigo: string; nombr
   );
 }
 
-const puntos = (P: readonly (readonly [number, number])[]): string => P.map((p) => p.map((v) => Number(v.toFixed(3))).join()).join(' ');
-
 export function Plano({ donde: { plan, equipmentId }, camino = null, camina = false, tocable = true }: { donde: MaquinaEnElSalon; camino?: Camino | null; camina?: boolean; tocable?: boolean }) {
   const v = elPlano(plan, equipmentId, camino);
   const trazo = puntos(v?.camino ?? []);
@@ -139,25 +153,13 @@ export function Plano({ donde: { plan, equipmentId }, camino = null, camina = fa
   if (!v) return null;
   const { esta, entrada, marco: m } = v;
   const unidad = Math.max(m.ancho, m.alto);
-  const punta = unidad * 0.028;
   const escaleras = new Set(v.pisos.flatMap((q) => q.escaleras.map((e) => e.id))).size;
   return (
     <figure className="maq-plano" data-camina={camina ? '' : undefined}>
       <svg viewBox={`${m.x} ${m.z} ${m.ancho} ${m.alto}`} aria-hidden="true">
         {v.pisos.map((q) => (
           <g key={q.p} data-piso={q.p} className={q.p < v.pisos.length - 1 ? 'maq-plano__de-paso' : undefined}>
-            {q.abajo ? <polygon className="maq-plano__abajo" points={puntos(q.abajo)} strokeWidth={unidad * 0.004} strokeDasharray={unidad * 0.015} /> : null}
-            <polygon className="maq-plano__piso" points={puntos(q.contorno)} strokeWidth={unidad * 0.008} />
-            {q.zonas.map((z) => <polygon key={z.id} className="maq-plano__zona" points={puntos(z.puntas)} />)}
-            {q.muros.map((w) => <polyline key={w.id} className="maq-plano__muro" points={puntos(w.puntas)} strokeWidth={Math.max(w.grosor, unidad * 0.005)} />)}
-            {q.columnas.map((c) => <circle key={c.id} className="maq-plano__columna" cx={c.en[0]} cy={c.en[1]} r={c.radio} />)}
-            {q.escaleras.map((e) => (
-              <g key={e.id} className="maq-plano__escalera" strokeWidth={unidad * 0.004}>
-                <polygon points={puntos(e.puntas)} />
-                <path d={e.rayas.map(([a, b]) => `M${puntos([a])}L${puntos([b])}`).join('')} />
-              </g>
-            ))}
-            {q.equipos.map((e) => <polygon key={e.id} className={e.sePisa ? 'maq-plano__equipo maq-plano__equipo--chato' : 'maq-plano__equipo'} points={puntos(e.puntas)} strokeWidth={unidad * 0.006} />)}
+            <PisoDelPlano piso={q} unidad={unidad} />
           </g>
         ))}
         <polygon className="maq-plano__esta" points={puntos(esta.puntas)} strokeWidth={unidad * 0.006} />
@@ -168,7 +170,7 @@ export function Plano({ donde: { plan, equipmentId }, camino = null, camina = fa
             <circle ref={punto} className="maq-camino__punto" r={unidad * 0.013} strokeWidth={unidad * 0.006} />
           </g>
         ) : null}
-        {entrada ? <path className="maq-plano__entrada" d={`M${-punta} ${punta * 1.7}L0 0L${punta} ${punta * 1.7}Z`} transform={`translate(${entrada[0]} ${entrada[1] + unidad * 0.008})`} /> : null}
+        {entrada ? <LaEntrada en={entrada} unidad={unidad} /> : null}
       </svg>
       {camina ? <span ref={andante} className="maq-plano__andante" aria-hidden="true" /> : null}
       <figcaption>
