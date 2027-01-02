@@ -39,7 +39,7 @@ export function loQueMuestra(escena: Escena | EscenaDelCuerpo, { dibujo: m, cuer
   const dos = (texto: (v: Vez) => string) => [texto(m.vez), otra ? `La primera vez, el ${cuando(otra.fecha)}, ${otra.informado ?? (escena.id === 'oxigeno' ? conComa(otra.dibujo, 1) : otra.escrito)}.` : ''];
   if (!con('numero')) return `${escena.nombre}.`;
   const dice: Record<IdDeEscena, readonly string[]> = {
-    filtro: [`${m.vez.informado} ${UNIDAD_DEL_FILTRADO}.`, con('promedio') && m.vez.habitual ? `El promedio de ${m.vez.habitual.edades} es ${m.vez.habitual.promedio}.` : '', dos(() => '')[1]],
+    filtro: [`${m.vez.informado} ${UNIDAD_DEL_FILTRADO}.`, `Creatinina: ${m.vez.escrito} ${escena.unidad}, el ${cuando(m.vez.fecha)}.`, con('promedio') && m.vez.habitual ? `El promedio de ${m.vez.habitual.edades} es ${m.vez.habitual.promedio}.` : '', dos(() => '')[1]],
     oxigeno: dos((v) => `${conComa(v.dibujo, 1)} ml de oxígeno en 100 ml de sangre. Hemoglobina: ${v.escrito} ${escena.unidad}.`),
     orden: [...dos((v) => `La orden es de ${v.escrito} ${escena.unidad}.`), 'La respuesta de la tiroides está sin medir.'],
     tendon: [`Abertura de ${m.vez.escrito} mm junto al hueso.`, con('corrida') ? `La punta, corrida ${m.vez.corrida} mm hacia adentro.` : ''],
@@ -123,6 +123,16 @@ export function LoEscrito({ id, unidad, muestra: m, lugares: L, w, h, veces }: {
           ) : null}
         </p>
       )}
+      {/* Lo que se estima, arriba; de dónde sale, abajo: el número de su papel, con su fecha. */}
+      {id === 'filtro' && con('numero') ? (
+        <p key={`papel-${m.vez.id}`} className="be-contar__numero" style={{ left: donde.left, top: L.y + (L.r * ANCHO) / 2 + 10 }}>
+          <small>Creatinina</small>
+          <small data-que="papel">
+            {m.vez.escrito} {unidad}
+          </small>
+          <small>{cuando(m.vez.fecha)}</small>
+        </p>
+      ) : null}
       {id === 'tendon' && con('corrida') ? (
         <p className="be-contar__numero" style={{ left: lente.x - m.vez.corrida! * lente.mm, width: m.vez.corrida! * lente.mm, bottom: h - L.y + 8, textAlign: 'center', fontSize: Math.max(20, letra * 0.66) }}>
           <strong>{m.vez.corrida}</strong>
