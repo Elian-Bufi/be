@@ -51,17 +51,6 @@ const suyos = (quien: Cual): readonly string[] => ['escena.css', 'escena.js', `c
 const ahorraDatos = (): boolean => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData ?? false;
 const pedirLaVersion = (): Promise<string> => (version ??= fetch(`${CARPETA}indice.json`).then(async (r) => String(((await r.json()) as { version: unknown }).version)));
 
-/** Lo va bajando, sin usarlo, donde ya se sabe que va a hacer falta: así no espera a que esté el resto de la página. */
-export async function adelantarElCuerpo(quien: Cual): Promise<void> {
-  if (ahorraDatos()) return;
-  const v = await pedirLaVersion().catch(() => null);
-  if (v === null) {
-    version = null;
-    return;
-  }
-  for (const n of suyos(quien)) if (!archivos.has(n)) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: n.endsWith('.css') ? 'style' : 'script', href: `${CARPETA}${n}?v=${v}` }));
-}
-
 async function cargar(quien: Cual): Promise<Escenario> {
   // Si no llegó, la próxima vez se pide de nuevo.
   const v = await pedirLaVersion().catch((e: unknown) => {
@@ -76,7 +65,8 @@ async function cargar(quien: Cual): Promise<Escenario> {
   return escenario;
 }
 
-export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, children }: { ejercicio: string; quien: Cual; musculos: Readonly<Record<string, number>>; lleva: LoQueLleva; children: ReactNode }) {
+/** Con `espera`, se ve la foto y no baja nada: la página todavía tiene algo más urgente que traer. */
+export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, espera = false, children }: { ejercicio: string; quien: Cual; musculos: Readonly<Record<string, number>>; lleva: LoQueLleva; espera?: boolean; children: ReactNode }) {
   const lugar = useRef<HTMLDivElement>(null);
   const [cerca, setCerca] = useState(false);
   const [montado, setMontado] = useState<Montado | null>(null);
@@ -87,11 +77,11 @@ export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, children
 
   useEffect(() => {
     const n = lugar.current;
-    if (!n || ahorraDatos()) return;
+    if (!n || espera || ahorraDatos()) return;
     const mira = new IntersectionObserver((l) => l.some((x) => x.isIntersecting) && setCerca(true), { rootMargin: '700px 0px' });
     mira.observe(n);
     return () => mira.disconnect();
-  }, []);
+  }, [espera]);
 
   useEffect(() => {
     if (!cerca) return;

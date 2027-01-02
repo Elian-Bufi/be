@@ -23,6 +23,12 @@ export function Gimnasio3D({ para, titulo, mandar, alDecir, className = '' }: { 
   const [noLlego, setNoLlego] = useState(false);
   const oye = useRef(alDecir);
   oye.current = alDecir;
+  const falla = () => {
+    setNoLlego(true);
+    oye.current({ que: 'falla' });
+  };
+  const fallo = useRef(falla);
+  fallo.current = falla;
   useEffect(() => {
     let sigue = true;
     fetch(EL_GIMNASIO)
@@ -30,7 +36,7 @@ export function Gimnasio3D({ para, titulo, mandar, alDecir, className = '' }: { 
       .then((pagina) => {
         if (sigue && marco.current) marco.current.srcdoc = pagina.replace('<html ', `<html data-be="${para}" `);
       })
-      .catch(() => (sigue ? setNoLlego(true) : undefined));
+      .catch(() => (sigue ? fallo.current() : undefined));
     return () => {
       sigue = false;
     };
@@ -38,7 +44,7 @@ export function Gimnasio3D({ para, titulo, mandar, alDecir, className = '' }: { 
   useEffect(() => {
     const alLlegar = (e: MessageEvent) => {
       if (!marco.current || e.source !== marco.current.contentWindow || e.origin !== window.location.origin) return;
-      if (e.data === 'be-gimnasio-falla') return setNoLlego(true);
+      if (e.data === 'be-gimnasio-falla') return fallo.current();
       if (e.data?.be === 'salon' && typeof e.data.que === 'string') oye.current(e.data as LoQueDice);
     };
     mandar.current = (que, datos = {}) => marco.current?.contentWindow?.postMessage({ be: 'pagina', que, ...datos }, window.location.origin);

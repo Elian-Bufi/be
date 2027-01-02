@@ -4,6 +4,7 @@ import isotipo from '../../../marca/isotipo-96.png';
 import { Enlace } from '../../../components/enlace';
 import { LETRAS_DE_LA_VERSION_NUEVA } from '../../../letra/letra-de-la-version-nueva';
 import { LaMaquina } from './la-maquina';
+import { Primero } from './primero';
 import '../../nuevo/nuevo.css';
 import '../../portada.css';
 import './maquina.css';
@@ -21,14 +22,15 @@ export default function PaginaDeLaMaquina() {
         Saltar al contenido
       </a>
       <header className="maq-arriba">
-        <Enlace className="be-marca" href="/" aria-label="BE, inicio">
+        {/* Sin adelantar la portada: pesa, y con mala señal le saca lugar a la foto. */}
+        <Enlace className="be-marca" href="/" aria-label="BE, inicio" prefetch={false}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={isotipo.src} width={30} height={30} alt="" />
           BE
         </Enlace>
       </header>
       <main id="contenido">
-        <Suspense fallback={null}>
+        <Suspense fallback={<Primero />}>
           <LaMaquina />
         </Suspense>
       </main>

@@ -208,6 +208,20 @@ export async function miniaturaComoDataUrl(token: string, medioId: string, rutas
   return d.dataUrl;
 }
 
+/** Una imagen de `useImagenDeRutaFirmada` que otro ya está bajando o ya bajó (la primera hoja de una máquina): se usa esa, y si no llega se la pide. */
+export function usarLaQueViene(medioId: string, viene: string | Promise<string | null>, ruta: string): void {
+  const clave = `ruta-firmada|${medioId}`;
+  if (recordadas.has(clave) || enCurso.has(clave)) return;
+  if (typeof viene === 'string') return recordar(clave, viene);
+  enCurso.set(
+    clave,
+    viene
+      .then((dataUrl) => dataUrl ?? bajar(ruta))
+      .then((dataUrl) => ({ acceso: SIN_ACCESO, dataUrl }))
+      .finally(() => enCurso.delete(clave)),
+  );
+}
+
 /** DL-191: la ruta ya firmada de la variante pedida, si la imagen trae sus rutas (el Recetario de BE). */
 export function rutaDeLaVariante(rutas: RutasDeLaImagen | null | undefined, variante: VarianteDeMedio | null): string | null {
   if (!rutas) return null;

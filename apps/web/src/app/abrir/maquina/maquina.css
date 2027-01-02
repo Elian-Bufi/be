@@ -171,6 +171,11 @@
   margin-inline: auto;
 }
 
+/* Guarda el lugar de lo que todavía no se puede tocar. */
+.maq-por-venir {
+  visibility: hidden;
+}
+
 .maq-quien .be-segmento__opcion {
   height: 2.25rem;
   padding-inline: 1.25rem;
@@ -460,9 +465,63 @@
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-.maq-lugar__3d {
+/* El salón en 3D se arma atrás del plano y entra cuando ya puede moverse: los dos ocupan el mismo lugar. */
+.maq-lugar__escena {
+  display: grid;
+  min-width: 0;
+}
+
+.maq-lugar__escena > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.maq-lugar__3d,
+.maq-lugar__escena[data-va] > .maq-plano {
   height: clamp(20rem, 68dvh, 34rem);
+}
+
+/* Su capa queda puesta: si el navegador la sacara al terminar el fundido, volvería a pintar todo esto y el recorrido daría un tirón (200 ms). */
+.maq-lugar__3d {
   border-radius: var(--be-radio);
+  will-change: opacity;
+  transition: opacity var(--be-lento) var(--be-curva);
+}
+
+.maq-lugar__escena[data-va='viene'] > .maq-lugar__3d {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.maq-lugar__escena[data-va] > .maq-plano {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.maq-lugar__escena[data-va] > .maq-plano > svg {
+  height: 100%;
+  max-height: none;
+}
+
+/* Tapado, tampoco se lo lee ni se lo enfoca. */
+.maq-lugar__escena[data-va='3d'] > .maq-plano {
+  visibility: hidden;
+  transition: visibility 0s var(--be-lento);
+}
+
+.maq-plano__andante {
+  position: absolute;
+  top: -0.4375rem;
+  left: -0.4375rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 0.1875rem solid var(--fondo);
+  border-radius: 50%;
+  background: var(--texto);
+  will-change: transform, opacity;
+}
+
+.maq-plano[data-camina] .maq-camino__punto {
+  display: none;
 }
 
 .maq-espera-plano {
@@ -494,6 +553,15 @@
     grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
     margin-inline: 0;
     padding-inline: 0;
+  }
+
+  .maq-espera-titulo {
+    grid-column: 2;
+  }
+
+  .maq-espera-cuerpo {
+    grid-row: 1 / span 2;
+    grid-column: 1;
   }
 
   .maq-dice {

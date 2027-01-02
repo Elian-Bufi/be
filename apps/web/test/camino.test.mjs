@@ -258,9 +258,9 @@ test('«Llevame» dura entre 6 y 12 segundos, no gira de golpe, no atraviesa nad
 });
 
 /** La página de una máquina con el 3D abierto, y una cámara que se puede mirar. `anda(s)`: pasan esos segundos, cuadro por cuadro. */
-async function conLaCamara({ quieta = false } = {}) {
+async function conLaCamara({ quieta = false, lleva = false } = {}) {
   const s = aMano([eq(1, 'rack', -7, -6), eq(2, 'cinta', 6, 4)]);
-  const m = await abrirElMotor({ como: 'maquina', salon: s, pide: { equipo: 1, ejercicio: 'Sentadilla trasera con barra' } });
+  const m = await abrirElMotor({ como: 'maquina', salon: s, pide: { equipo: 1, ejercicio: 'Sentadilla trasera con barra', lleva } });
   const camara = () => ({ t: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }, th: 0, ph: 1, r: 9, fov: 40 });
   Object.assign(m.escena, { C: camara(), Mt: camara() });
   Object.assign(m.escena.cine, { quieta, toma: () => ({ a: [-7, 1, -6], th: 0.4, ph: 1.35, r: 3.3, fov: 38 }) });
@@ -268,14 +268,21 @@ async function conLaCamara({ quieta = false } = {}) {
   const anda = (segundos) => { for (let i = 0; i < segundos * 30; i++) for (const f of m.escena.alPaso) f(1 / 30); };
   const va = () => m.ve('GA.S.va') === true;
   const tocar = async (d) => { m.toca(d); await new Promise((r) => setTimeout(r, 20)); };
-  return { m, s, ojo, anda, va, tocar };
+  /** Se apaga, y a oscuras recorre todo una vez: recién después sale. */
+  const aOscuras = async () => { anda(0.5); await new Promise((r) => setTimeout(r, 400)); };
+  return { m, s, ojo, anda, va, tocar, aOscuras };
 }
 
 test('«Llevame» sale de la puerta a la altura de los ojos y termina frente a la máquina', async () => {
-  const { m, s, ojo, anda, va, tocar } = await conLaCamara();
+  const { m, s, ojo, anda, va, tocar, aOscuras } = await conLaCamara();
+  const velos = [];
+  m.escena.velo = (v) => velos.push(v);
   await tocar({ beLleva: '' });
   assert.ok(va());
-  anda(0.5);
+  await aOscuras();
+  assert.equal(velos.at(-1), 1, 'mientras se prepara no se ve nada');
+  anda(0.1);
+  assert.ok(velos.at(-1) < 1, 'y después aclara');
   const [x, y, z] = ojo();
   const { en } = L.laEntrada(s);
   assert.ok(Math.hypot(x - en[0], z - en[1]) < 1.2 && Math.abs(y - 1.62) < 0.1, String([x, y, z]));
@@ -288,9 +295,40 @@ test('«Llevame» sale de la puerta a la altura de los ojos y termina frente a l
   assert.ok(Math.hypot(fin[0] + 7, fin[2] + 6) < 3.5, String(fin));
 });
 
+test('pedido desde el plano, el salón se muestra recién en la puerta, con el recorrido ya probado', async () => {
+  const { m, s, ojo, anda, va } = await conLaCamara({ lleva: true });
+  // Con la cámara de mentira puesta después de abrir, se pide otra vez como lo pide la página.
+  assert.equal(m.dijo('listo').length, 1);
+  for (let i = 0; i < 60 && m.dijo('se-ve').length === 0; i++) { anda(0.1); await new Promise((r) => setTimeout(r, 10)); }
+  assert.equal(m.dijo('se-ve').length, 1);
+  assert.ok(va());
+  const [x, , z] = ojo();
+  const { en } = L.laEntrada(s);
+  assert.ok(Math.hypot(x - en[0], z - en[1]) < 1.2, 'todavía no caminó');
+  const sin = await conLaCamara();
+  assert.equal(sin.m.dijo('se-ve').length, 1, 'sin recorrido, se muestra apenas está la gente');
+  assert.equal(sin.va(), false);
+});
+
+test('mientras el 3D se prepara, el plano sigue a la vista y no se toca; sin 3D no hay punto que camine', () => {
+  const salon = aMano([eq(1, 'rack', -7, -6), eq(2, 'cinta', 6, 4)]);
+  const donde = { code: 'K7QM2XWP', plan: salon, equipmentId: 1 };
+  const camino = hilo(salon, 1);
+  const t = html(Plano, { donde, camino, camina: true, tocable: false });
+  assert.match(t, /<svg/);
+  assert.match(t, /maq-plano__andante/);
+  assert.doesNotMatch(t, /<button/);
+  assert.doesNotMatch(html(Plano, { donde, camino }), /andante/);
+  const fuente = readFileSync(new URL('../src/app/abrir/maquina/donde-esta.tsx', import.meta.url), 'utf8');
+  assert.match(readFileSync(new URL('../src/app/abrir/maquina/maquina.css', import.meta.url), 'utf8'), /\.maq-lugar__3d \{[^}]*will-change: opacity/, 'al terminar el fundido no se vuelve a pintar');
+  for (const que of ['se-ve', 'sin-3d', 'falla']) assert.ok(fuente.includes(`d.que === '${que}'`), `si llega «${que}», el plano deja el lugar`);
+  assert.match(readFileSync(new URL('../src/components/gimnasio-3d.tsx', import.meta.url), 'utf8'), /oye\.current\(\{ que: 'falla' \}\)/);
+});
+
 test('tocar lo corta y la vista queda ahí; «Saltear» lleva al final', async () => {
-  const { m, ojo, anda, va, tocar } = await conLaCamara();
+  const { m, ojo, anda, va, tocar, aOscuras } = await conLaCamara();
   await tocar({ beLleva: '' });
+  await aOscuras();
   anda(3);
   const antes = ojo();
   m.raiz.suena('pointerdown', { target: m.elemento() });

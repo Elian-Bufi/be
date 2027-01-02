@@ -370,13 +370,23 @@ const GA = (() => {
   const deCerca = () => { const q = eqDe(ANFI.equipo); mirar({ ...tomaDe(q.id, suMovimiento(q), DE_CERCA), lento: 2 }, null); };
   const pon = ([x, y, z, th, ph, fov, r]) => { for (const q of [ESC.C, ESC.Mt]) { q.t.set(x - r * Math.sin(ph) * Math.sin(th), y - r * Math.cos(ph), z - r * Math.sin(ph) * Math.cos(th)); Object.assign(q, { th, ph, r, fov }); } };
   let PAS = null;
-  /** Te lleva desde la puerta. Se apaga, aparece en la entrada, camina y termina frente a la máquina. */
-  const llevame = async () => {
+  /**
+   * La primera vez que algo aparece en la imagen, la placa arma lo suyo y ese cuadro tarda: caminando se nota. Por eso el camino se recorre
+   * antes, de a saltos y a oscuras, y se sale recién cuando los cuadros llegan parejos.
+   */
+  const ensaya = async (A) => {
+    const cuadro = () => new Promise((r) => { requestAnimationFrame(r); }); const sigue = () => PAS === A;
+    for (const k of [1, 0.85, 0.7, 0.55, 0.4, 0.25, 0.1, 0]) { pon(LLEVAR.cuando(A.P, k * A.P.dura)); ESC.corteYa(); await cuadro(); await cuadro(); if (!sigue()) return; }
+    performance.mark('be camino visto'); await A.antes; if (!sigue()) return; performance.mark('be figuras de lejos'); const tope = performance.now() + 1500; let antes = await cuadro(); let parejos = 0; while (parejos < 4 && performance.now() < tope) { const t = await cuadro(); parejos = t - antes < 70 ? parejos + 1 : 0; antes = t; if (!sigue()) return; }
+    A.t = 0; A.ensayo = false; performance.mark('be parejo'); if (A.deUna) ANFI.dice('se-ve');
+  };
+  /** Te lleva desde la puerta. Se apaga, aparece en la entrada, camina y termina frente a la máquina. `deUna`: todavía no se ve nada, no hay qué apagar. */
+  const llevame = async (deUna = false, antes = null) => {
     const q = eqDe(ANFI.equipo); const K = elCamino(); if (!K || S.va) return; if (ESC.cine.quieta) { S.cerca = 1; pintar(); return deCerca(); }
-    const este = {}; PAS = este; S.va = true; S.cerca = null; ESC.andar(true); pintar(); await Promise.race([ESC.cine.prepara(q.id, suMovimiento(q), { ...pideDe(suMovimiento(q)), ...DE_CERCA }), new Promise((r) => { setTimeout(r, 1500); })]); if (PAS === este) este.apaga = 0;
+    const este = { deUna, antes }; PAS = este; S.va = true; S.cerca = null; ESC.andar(true); pintar(); await Promise.race([ESC.cine.prepara(q.id, suMovimiento(q), { ...pideDe(suMovimiento(q)), ...DE_CERCA }), new Promise((r) => { setTimeout(r, 1500); })]); if (PAS === este) este.apaga = deUna ? 1 : 0;
   };
   const arranca = () => {
-    const q = eqDe(ANFI.equipo); S.vista = ''; marcaVista(); PIS.pone({ ya: true }); PIS.pintar(); if (MAN.M.modo !== 'orbita') MAN.modo('orbita'); const toma = ESC.cine.toma(q.id, suMovimiento(q), { ...pideDe(suMovimiento(q)), ...DE_CERCA }); const P = LLEVAR.paseo(elCamino().T, toma, angosto() ? 66 : 60); Object.assign(PAS, { P, t: 0, tapan: LLEVAR.tapan(P, toma, pisoDe(q), q.id) }); ESC.cine.termina(); pon(P.C[0]); ESC.corteYa();
+    const q = eqDe(ANFI.equipo); S.vista = ''; marcaVista(); PIS.pone({ ya: true }); PIS.pintar(); if (MAN.M.modo !== 'orbita') MAN.modo('orbita'); const toma = ESC.cine.toma(q.id, suMovimiento(q), { ...pideDe(suMovimiento(q)), ...DE_CERCA }); const P = LLEVAR.paseo(elCamino().T, toma, angosto() ? 66 : 60); performance.mark('be camino'); Object.assign(PAS, { P, t: 0, ensayo: true, tapan: LLEVAR.tapan(P, toma, pisoDe(q), q.id) }); ESC.cine.termina(); pon(P.C[0]); ESC.corteYa(); void ensaya(PAS);
   };
   /** Llegó: la cámara de cine sigue desde ahí. */
   const llego = () => { const q = eqDe(ANFI.equipo); PAS = null; S.va = false; S.cerca = 1; ESC.velo(0); pintar(); ESC.ir({ ...ESC.cine.toma(q.id, suMovimiento(q), { ...pideDe(suMovimiento(q)), ...DE_CERCA }), lento: 1.6 }); ANFI.dice('llego'); };
@@ -386,8 +396,8 @@ const GA = (() => {
   const corta = () => { if (!PAS) return; const { P, t } = PAS; PAS = null; S.va = false; ESC.velo(0); if (!P) { S.cerca = 0; pintar(); return vista('arriba'); } S.cerca = null; if (t < P.desde + 0.2) { S.camina = MAN.quedar(...LLEVAR.cuando(P, t)); S.vista = 'caminar'; marcaVista(); } else ESC.cine.toca(); pintar(); PIS.pintar(); };
   /** Un cuadro. Devuelve si hay que dibujar. */
   const pasea = (dt) => {
-    if (!PAS) return false; const A = PAS; if (A.apaga !== undefined && !A.P) { A.apaga += dt; ESC.velo(Math.min(1, A.apaga / 0.3)); if (A.apaga > 0.34) arranca(); return true; } if (!A.P) return true;
-    A.t += dt; ESC.velo(Math.max(0, 1 - A.t / 0.5)); if (A.t >= A.P.dura) { pon(A.P.C.at(-1)); llego(); return true; }
+    if (!PAS) return false; const A = PAS; if (A.apaga !== undefined && !A.P) { A.apaga += dt; ESC.velo(Math.min(1, A.apaga / 0.3)); if (A.apaga > 0.34) arranca(); return true; } if (!A.P || A.ensayo) return true;
+    A.t += dt; ESC.velo(A.deUna ? 0 : Math.max(0, 1 - A.t / 0.5)); if (A.t >= A.P.dura) { pon(A.P.C.at(-1)); llego(); return true; }
     if (A.t > A.P.desde && !A.cine) { A.cine = true; const q = eqDe(ANFI.equipo); ESC.ir({ ...ESC.cine.toma(q.id, suMovimiento(q), { ...pideDe(suMovimiento(q)), ...DE_CERCA }), lento: 1.6 }); } if (A.cine) ESC.cine.deja(A.tapan); pon(LLEVAR.cuando(A.P, A.t)); return true;
   };
   if (soloMira) { for (const k of ['pointerdown', 'wheel']) raiz.addEventListener(k, (ev) => { if (PAS && !ev.target.closest?.('[data-be-saltea]')) corta(); }, { capture: true, passive: true }); addEventListener('keydown', (ev) => { if (PAS && /^(Escape|Arrow.*)$/.test(ev.key)) corta(); }, true); }
@@ -429,7 +439,7 @@ const GA = (() => {
     marca('máquinas'); await listo; if (!abierto) await abre(); pone();
     // Ya se ve y se puede usar. Ahora, la gente.
     ANFI?.oye(pideBE); ANFI?.dice('listo', { clases: Object.fromEntries(EQUIPOS.filter((m) => !esMueble(m.k)).map((m) => [m.k, { nombre: m.n, ejercicios: enEste(m.k).map((x) => x[0]) }])) });
-    await llega(() => window.CUERPOS); for (const k of ['hombre', 'mujer']) { CUERPO3D.cuerpo(k); await dice('', 1); } pintar(); const fino = ESC.afinar(); if (soloMira && deBe.lleva && sePuedeLlevar() && !S.cerca) { await Promise.race([fino, new Promise((r) => { setTimeout(r, 2200); })]); if (!S.va && S.vista === 'arriba') void llevame(); } if (matchMedia('(prefers-reduced-motion: reduce)').matches && ESC.anda) { ESC.andar(false); pintar(); } marca('todo');
+    await llega(() => window.CUERPOS); for (const k of ['hombre', 'mujer']) { CUERPO3D.cuerpo(k); await dice('', 1); } pintar(); const fino = ESC.afinar(soloMira && deBe.lleva ? 40 : 8); if (soloMira && deBe.lleva && sePuedeLlevar()) void llevame(true, Promise.race([fino, new Promise((r) => { setTimeout(r, 2200); })])); else if (soloMira) ANFI.dice('se-ve'); if (matchMedia('(prefers-reduced-motion: reduce)').matches && ESC.anda) { ESC.andar(false); pintar(); } marca('todo');
   };
   /** No llegó algo, o la placa de video se cayó: lo dice la página de BE, con su «Reintentar»; suelta, lo dice acá. */
   let fallo = false; const falla = () => { if (fallo) return; fallo = true; try { if (parent !== window && parent.location.origin === self.origin) return parent.postMessage('be-gimnasio-falla', self.origin); } catch {} const c = document.createElement('div'); c.className = 'gy-falla'; c.setAttribute('role', 'alert'); c.innerHTML = '<p>No se pudo mostrar el gimnasio. Lo que armaste sigue guardado.</p><button type="button" class="bo bo--si">Reintentar</button>'; $('button', c).addEventListener('click', () => location.reload()); raiz.append(c); };

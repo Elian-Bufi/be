@@ -7,16 +7,17 @@
  */
 import { codigoALaVista, LARGO_DEL_CODIGO_DE_MAQUINA, RUTA_DE_LA_MAQUINA, type MaquinaPublica } from '@be/domain';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { adelantarElCuerpo, CREDITO_DEL_CUERPO, CuerpoEnMovimiento, type Cual } from '../../../components/portada/cuerpo-en-movimiento';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { CREDITO_DEL_CUERPO, CuerpoEnMovimiento, type Cual } from '../../../components/portada/cuerpo-en-movimiento';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { api } from '../../../lib/api';
-import { useALaVista, useImagenDeRutaFirmada } from '../../../lib/medios';
+import { useALaVista, usarLaQueViene, useImagenDeRutaFirmada } from '../../../lib/medios';
 import { Campo } from '../../nuevo/piezas/campo';
 import { Segmento, useLoQueSigue } from '../../nuevo/piezas/segmento';
 import { DondeEsta } from './donde-esta';
 import { hayQueNombrarlo, loPedido, porQueNoAbre, SIN_CONTAR, susMusculos, type EjercicioDeLaMaquina } from './lectura';
+import { laQueViene, laQueYaEsta, lasFotosQueVienen, losCuerposQueYaEstan, porDondeIba, type PorDondeIba } from './ya';
 
 type Lectura = { readonly tipo: 'cargando' } | { readonly tipo: 'lista'; readonly maquina: MaquinaPublica } | { readonly tipo: 'no-esta' } | { readonly tipo: 'falla'; readonly texto: string };
 
@@ -37,28 +38,34 @@ export function LaMaquina() {
   const codigo = pedido.tipo === 'codigo' ? pedido.codigo : null;
   const mirando = parametros.has(SIN_CONTAR);
   const [vez, setVez] = useState(0);
-  const [lectura, setLectura] = useState<Lectura>({ tipo: 'cargando' });
+  // Casi siempre ya está: la pidió la primera hoja, mientras bajaba todo esto.
+  const [lectura, setLectura] = useState<Lectura>(() => {
+    const maquina = laQueYaEsta(codigo);
+    return maquina ? { tipo: 'lista', maquina } : { tipo: 'cargando' };
+  });
   /** Al reintentar, el aviso se queda hasta que hay respuesta: si se fuera, quien usa teclado perdería el lugar. */
   const [probando, setProbando] = useState(false);
-
-  // Casi todos los ejercicios tienen su movimiento: empieza a bajar junto con la máquina, no después.
-  useEffect(() => {
-    if (codigo) void adelantarElCuerpo('mujer');
-  }, [codigo]);
 
   useEffect(() => {
     if (!codigo) return;
     let vigente = true;
-    setLectura((l) => (vez > 0 && l.tipo === 'falla' ? l : { tipo: 'cargando' }));
-    void api.consultarMaquina(codigo).then((r) => {
+    setLectura((l) => ((vez > 0 && l.tipo === 'falla') || (l.tipo === 'lista' && l.maquina.code === codigo) ? l : { tipo: 'cargando' }));
+    void (async () => {
+      let maquina = vez === 0 ? await laQueViene(codigo) : null;
       if (!vigente) return;
-      setProbando(false);
-      if (!r.ok) return setLectura(r.tipo === 'API' && r.status === 404 ? { tipo: 'no-esta' } : { tipo: 'falla', texto: porQueNoAbre(r) });
-      setLectura({ tipo: 'lista', maquina: r.datos.data });
+      if (!maquina) {
+        const r = await api.consultarMaquina(codigo);
+        if (!vigente) return;
+        setProbando(false);
+        if (!r.ok) return setLectura(r.tipo === 'API' && r.status === 404 ? { tipo: 'no-esta' } : { tipo: 'falla', texto: porQueNoAbre(r) });
+        maquina = r.datos.data;
+      }
+      const llego = maquina;
+      setLectura((l) => (l.tipo === 'lista' && l.maquina.code === llego.code ? l : { tipo: 'lista', maquina: llego }));
       if (mirando || contadas.has(codigo)) return;
       contadas.add(codigo);
       void api.contarAperturaDeMaquina(codigo);
-    });
+    })();
     return () => {
       vigente = false;
     };
@@ -103,15 +110,30 @@ export function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: b
   useEffect(() => {
     if (enfocar) titulo.current?.focus();
   }, [enfocar]);
-  const [elegido, setElegido] = useState(0);
+  // Lo que la primera hoja ya bajó, y por dónde iba quien la estaba mirando. Se mira una vez, antes de ocupar su lugar.
+  const [antes] = useState(() => {
+    const fotos = lasFotosQueVienen(maquina.code);
+    for (const e of maquina.exercises)
+      for (const [cual, ruta] of [[e.exerciseId, e.image?.large], [`${e.exerciseId}|chica`, e.image?.thumbnail]] as const) {
+        const viene = fotos.get(cual);
+        if (viene && ruta) usarLaQueViene(`${maquina.code}|${cual}`, viene, ruta);
+      }
+    return porDondeIba();
+  });
+  const [elegido, setElegido] = useState(antes?.elegido ?? 0);
   const [quien, setQuien] = useState<Cual>('mujer');
   const ejercicio = maquina.exercises[elegido] ?? maquina.exercises[0];
-  const seMueven = useLosQueSeMueven();
+  const seMueven = useLosQueSeMueven(maquina.code);
+  /** La figura pesa mucho más que la foto: empieza a bajar cuando la foto ya está. */
+  const [hayFoto, setHayFoto] = useState(false);
+  const alLlegar = useCallback(() => setHayFoto(true), []);
   if (!ejercicio) return null;
   const { principales, acompanan, encendidos } = susMusculos(ejercicio.muscleZones);
   const varios = maquina.exercises.length > 1;
-  const seMueve = seMueven?.has(ejercicio.name) ?? false;
-  const foto = <Foto key={ejercicio.exerciseId} clave={claveDe(maquina, ejercicio)} ejercicio={ejercicio} />;
+  // Mientras no se sabe, se le guarda el lugar: casi todos se mueven.
+  const noSeMueve = seMueven !== null && !seMueven.has(ejercicio.name);
+  const seMueve = seMueven !== null && !noSeMueve;
+  const foto = <Foto key={ejercicio.exerciseId} clave={claveDe(maquina, ejercicio)} ejercicio={ejercicio} alLlegar={alLlegar} />;
   return (
     <article className="maq-hoja">
       <header>
@@ -125,16 +147,18 @@ export function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: b
       </header>
       <div className="maq-ver">
         <div className="maq-escenario">
-          {seMueve ? <Segmento className="maq-quien" etiqueta="Qué cuerpo lo hace" valor={quien} opciones={CUERPOS} alElegir={setQuien} /> : null}
-          {seMueve ? (
-            <CuerpoEnMovimiento ejercicio={ejercicio.name} quien={quien} musculos={encendidos} lleva={null}>
-              {foto}
-            </CuerpoEnMovimiento>
-          ) : (
+          {noSeMueve ? (
             <div className="maq-quieta">{foto}</div>
+          ) : (
+            <>
+              <Segmento className={`maq-quien ${seMueve ? '' : 'maq-por-venir'}`} etiqueta="Qué cuerpo lo hace" valor={quien} opciones={CUERPOS} alElegir={setQuien} />
+              <CuerpoEnMovimiento ejercicio={ejercicio.name} quien={quien} musculos={encendidos} lleva={null} espera={!seMueve || !hayFoto}>
+                {foto}
+              </CuerpoEnMovimiento>
+            </>
           )}
         </div>
-        {varios ? <LosEjercicios maquina={maquina} elegido={elegido} alElegir={setElegido} /> : null}
+        {varios ? <LosEjercicios maquina={maquina} elegido={elegido} alElegir={setElegido} antes={antes} /> : null}
       </div>
       <div className="maq-dice">
         {varios || hayQueNombrarlo(maquina, ejercicio) ? <h2>{ejercicio.name}</h2> : null}
@@ -160,7 +184,7 @@ export function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: b
           <a className="be-boton" href={paraAbrirLaApp(maquina.code)} data-abrir-be>
             Abrir BE
           </a>
-          <Enlace className="be-boton be-boton--secundario" href="/#la-app">
+          <Enlace className="be-boton be-boton--secundario" href="/#la-app" prefetch={false}>
             Todavía no la tengo
           </Enlace>
         </section>
@@ -174,9 +198,16 @@ export function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: b
 }
 
 /** Lo que se hace en esta máquina, en fotos: se elige una sola, así que con teclado es una sola parada y se recorre con las flechas. */
-function LosEjercicios({ maquina, elegido, alElegir }: { maquina: MaquinaPublica; elegido: number; alElegir: (i: number) => void }) {
+function LosEjercicios({ maquina, elegido, alElegir, antes }: { maquina: MaquinaPublica; elegido: number; alElegir: (i: number) => void; antes: PorDondeIba | null }) {
   const nombre = useId();
   const sigue = useLoQueSigue<HTMLFieldSetElement>(String(elegido), maquina.code);
+  const tira = sigue.ref;
+  // Después del ajuste de `useLoQueSigue`: la tira queda donde la persona la había dejado.
+  useLayoutEffect(() => {
+    if (!antes || !tira.current) return;
+    tira.current.scrollTo({ left: antes.corrida, behavior: 'instant' });
+    if (antes.enfocada) tira.current.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
+  }, [antes, tira]);
   return (
     <fieldset {...sigue} className="maq-tira">
       <legend className="visualmente-oculto">Qué se hace en esta máquina</legend>
@@ -206,20 +237,29 @@ function Miniatura({ clave, ejercicio }: { clave: string; ejercicio: EjercicioDe
 }
 
 /** La foto grande y, hasta que llega, la chica: pesa poco y suele estar ya en la tira. */
-function Foto({ clave, ejercicio }: { clave: string; ejercicio: EjercicioDeLaMaquina }) {
+function Foto({ clave, ejercicio, alLlegar }: { clave: string; ejercicio: EjercicioDeLaMaquina; alLlegar: () => void }) {
   const grande = useImagenDeRutaFirmada(ejercicio.image ? clave : null, ejercicio.image?.large);
   const chica = useImagenDeRutaFirmada(ejercicio.image ? `${clave}|chica` : null, ejercicio.image?.thumbnail);
   const estado = grande.tipo === 'lista' ? grande : chica.tipo === 'lista' ? chica : grande;
+  const yaNoBaja = grande.tipo !== 'cargando';
+  useEffect(() => {
+    if (yaNoBaja) alLlegar();
+  }, [yaNoBaja, alLlegar]);
   if (estado.tipo === 'cargando') return <span className="be-espera maq-espera-foto" aria-hidden="true" />;
   if (estado.tipo !== 'lista') return <Icono nombre="entrenamiento" tamano={20} />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={estado.dataUrl} alt={ejercicio.image?.altText ?? ''} decoding="async" />;
+  return <img src={estado.dataUrl} alt={ejercicio.image?.altText ?? ''} decoding="sync" />;
 }
 
 /** Los ejercicios que el cuerpo sabe hacer: sin mirarlo antes se bajaría el cuerpo para nada. `null`: todavía no se sabe. */
-function useLosQueSeMueven(): ReadonlySet<string> | null {
-  const [cuales, setCuales] = useState<ReadonlySet<string> | null>(null);
+function useLosQueSeMueven(codigo: string): ReadonlySet<string> | null {
+  const [cuales, setCuales] = useState<ReadonlySet<string> | null>(() => {
+    const ya = losCuerposQueYaEstan(codigo);
+    return ya ? new Set(ya) : null;
+  });
+  const faltan = cuales === null;
   useEffect(() => {
+    if (!faltan) return;
     let vigente = true;
     void fetch('/cuerpo-3d/indice.json')
       .then(async (r) => (r.ok ? ((await r.json()) as { ejercicios: readonly string[] }).ejercicios : []))
@@ -228,7 +268,7 @@ function useLosQueSeMueven(): ReadonlySet<string> | null {
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [faltan]);
   return cuales;
 }
 
