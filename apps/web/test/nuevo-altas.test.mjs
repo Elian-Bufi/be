@@ -76,6 +76,39 @@ test('si lo de antes no se aceptó, el motivo que se muestra es de lo que está 
   assert.deepEqual(mandadas, ['vieja', 'vieja', 'vieja', 'nueva']);
 });
 
+test('dos toques en el mismo instante son un envío; cuando volvió, otro igual ya es a propósito', async () => {
+  const altas = deUnaPersona();
+  const claves = [];
+  const manda = (que, ventana = {}) =>
+    mandarElAlta(altas, { que }, ventana, { mandar: async (a) => (claves.push(a.clave), await null, `quedó ${a.clave}`), yaSeVe: nunca, esElMismo: (x, y) => x.que === y.que, salio: () => true, esIncierto: nunca, noAclara: nunca }, async () => {});
+  const ventana = {};
+  const [a, b, otraVentana] = await Promise.all([manda('39 máquinas', ventana), manda('39 máquinas', ventana), manda('39 máquinas')]);
+  assert.deepEqual(claves, ['clave-1'], 'la clave se decide antes de mandar, y los tres llevan la misma');
+  assert.deepEqual([a.r, b.r, otraVentana.r], ['quedó clave-1', 'quedó clave-1', 'quedó clave-1'], 'a los tres les contesta el mismo');
+  await manda('39 máquinas', ventana);
+  assert.deepEqual(claves, ['clave-1', 'clave-2'], 'sumar las mismas después es querer otras');
+  await Promise.all([manda('A', ventana), manda('B', ventana)]);
+  assert.equal(claves.length, 4, 'dos cosas distintas son dos');
+});
+
+test('un segundo toque mientras se reintenta tampoco sale aparte, y la sesión que entra no recibe lo de la que se fue', async () => {
+  const altas = deUnaPersona();
+  const claves = [];
+  const sueltan = [];
+  const manda = () => mandarElAlta(altas, { que: 'A' }, {}, { mandar: (a) => (claves.push(a.clave), new Promise((r) => sueltan.push(r))), yaSeVe: nunca, esElMismo: () => true, salio: (r) => r === 201, esIncierto: (r) => r === 'corte', noAclara: nunca }, async () => {});
+  const unTurno = () => new Promise((r) => setImmediate(r));
+  const primera = manda();
+  sueltan.shift()('corte');
+  await unTurno();
+  const segunda = manda();
+  assert.deepEqual(claves, ['clave-1', 'clave-1'], 'la de siempre y su reintento, ninguna más');
+  altas.olvidar();
+  const deOtra = manda();
+  assert.equal(claves.at(-1), 'clave-2');
+  for (const suelta of sueltan) suelta(201);
+  assert.deepEqual((await Promise.all([primera, segunda, deOtra])).map((x) => x.r), [201, 201, 201]);
+});
+
 test('después de un corte, si salió lo de antes no se cierra la ventana: se dice y lo escrito sigue', () => {
   const lee = (f) => readFileSync(new URL(`../src/app/nuevo/personas/ficha/${f}`, import.meta.url), 'utf8');
   for (const f of ['nota/ventana.tsx', 'general/la-vista.tsx', 'entrenamiento/evaluacion/evaluacion.tsx', 'entrenamiento/objetivo/objetivo.tsx', 'nutricion/evaluacion/evaluacion.tsx', 'nutricion/objetivo/objetivo.tsx']) {

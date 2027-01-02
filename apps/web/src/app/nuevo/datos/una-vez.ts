@@ -4,6 +4,9 @@
  * La duda vive en la pestaña y no en la ventana: cerrarla, o cambiar algo antes de reintentar, no puede crear otro. El reintento
  * manda lo mismo que la primera vez, con la misma clave: BE no lo hace dos veces y contesta cuál es. Lo que se cambió mientras
  * tanto se corrige después.
+ *
+ * Con dos toques en el mismo instante pasa lo mismo: mientras algo viaja, mandarlo otra vez es esperar ese envío, con su clave. Cuando
+ * volvió, crear otro igual es a propósito.
  */
 export interface Alta<L> {
   readonly lo: L;
@@ -15,18 +18,30 @@ export interface Alta<L> {
 export function altasSinRepetir<L>(nuevaClave: () => string, seLlamanIgual: (a: L, b: L) => boolean) {
   /** Por clave: con dos ventanas cortadas, aclarar una no borra la otra. */
   const dudas = new Map<string, Alta<L>>();
+  /** Lo que está viajando, por clave. */
+  const viajan = new Map<string, { readonly alta: Alta<L>; readonly respuesta: Promise<unknown> }>();
   const deLaVentana = (ventana: object): Alta<L> | undefined => [...dudas.values()].find((d) => d.ventana === ventana);
   return {
     /** Lo que quedó en duda en esa ventana o, sin decir cuál, en cualquiera. */
     enDuda: (ventana?: object): Alta<L> | null => (ventana ? deLaVentana(ventana) : [...dudas.values()].at(-1)) ?? null,
     estaEnDuda: (clave: string): boolean => dudas.has(clave),
     /**
-     * Lo que hay que mandar: lo que quedó en duda, si es de esta ventana o se llama igual; si no, lo nuevo. `yaSeVe`: lo que había
+     * Lo que hay que mandar: lo que está viajando, si se llama igual; lo que quedó en duda, si es de esta ventana o se llama igual; si no, lo nuevo. `yaSeVe`: lo que había
      * quedado en duda ya está a la vista. Entonces, en otra ventana, uno que se llama igual es otro.
      */
     paraMandar: (lo: L, ventana: object, yaSeVe: (enDuda: L) => boolean): Alta<L> => {
+      const viaja = [...viajan.values()].find((v) => seLlamanIgual(v.alta.lo, lo));
+      if (viaja) return viaja.alta;
       const duda = deLaVentana(ventana) ?? [...dudas.values()].find((d) => seLlamanIgual(d.lo, lo) && !yaSeVe(d.lo));
       return duda ? { ...duda, ventana } : { lo, clave: nuevaClave(), ventana };
+    },
+    /** Un envío por clave: si ya está viajando, es ese. */
+    enviar: <T>(alta: Alta<L>, mandar: () => Promise<T>): Promise<T> => {
+      const ya = viajan.get(alta.clave);
+      if (ya) return ya.respuesta as Promise<T>;
+      const respuesta = mandar().finally(() => viajan.delete(alta.clave));
+      viajan.set(alta.clave, { alta, respuesta });
+      return respuesta;
     },
     /** Después de cada respuesta: con una definitiva ya no hay duda. */
     registrar: (alta: Alta<L>, seSabe: boolean): void => {
@@ -35,8 +50,10 @@ export function altasSinRepetir<L>(nuevaClave: () => string, seLlamanIgual: (a: 
     },
     /** Una sola o, sin decir cuál, todas. */
     olvidar: (clave?: string): void => {
-      if (clave === undefined) dudas.clear();
-      else dudas.delete(clave);
+      if (clave !== undefined) return void dudas.delete(clave);
+      dudas.clear();
+      // Lo que todavía viaja es de la sesión que se fue: a la que entra no le contesta.
+      viajan.clear();
     },
   };
 }
@@ -83,22 +100,24 @@ export function enviosSinRepetir<R>(nuevaClave: () => string, que: { readonly es
 }
 
 /** Manda esa alta, con su clave, y anota si quedó en duda. Después de un corte, un «no se pudo» del servicio no aclara nada: la clave se conserva. */
-export async function mandarEsaAlta<L, R>(
+export function mandarEsaAlta<L, R>(
   altas: ReturnType<typeof altasSinRepetir<L>>,
   alta: Alta<L>,
   que: { readonly mandar: (alta: Alta<L>) => Promise<R>; readonly esIncierto: (r: R) => boolean; readonly noAclara: (r: R) => boolean },
   esperar?: (ms: number) => Promise<unknown>,
 ): Promise<{ readonly r: R; readonly enDuda: boolean }> {
-  let huboCorte = altas.estaEnDuda(alta.clave);
-  const esCorte = (x: R): boolean => {
-    const corte = que.esIncierto(x);
-    huboCorte ||= corte;
-    return corte;
-  };
-  const r = await insistirSi(() => que.mandar(alta), esCorte, esperar);
-  const enDuda = esCorte(r) || (huboCorte && que.noAclara(r));
-  altas.registrar(alta, !enDuda);
-  return { r, enDuda };
+  return altas.enviar(alta, async () => {
+    let huboCorte = altas.estaEnDuda(alta.clave);
+    const esCorte = (x: R): boolean => {
+      const corte = que.esIncierto(x);
+      huboCorte ||= corte;
+      return corte;
+    };
+    const r = await insistirSi(() => que.mandar(alta), esCorte, esperar);
+    const enDuda = esCorte(r) || (huboCorte && que.noAclara(r));
+    altas.registrar(alta, !enDuda);
+    return { r, enDuda };
+  });
 }
 
 /**

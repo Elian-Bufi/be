@@ -66,9 +66,9 @@ const noSePudo = (r: Resultado<unknown>, enDuda: boolean, sinSaber = SIN_SABER_S
   enDuda,
 });
 
-/** Todo lo que se cambia. Cada una devuelve lo que quedó, por qué no se pudo, o `null` si la sesión se perdió. */
+/** Todo lo que se cambia, de a uno. Cada una devuelve lo que quedó, por qué no se pudo, o `null`: la sesión se perdió, o ya había un cambio viajando. */
 export function useCambiarGimnasios(token: string, sesionPerdida: SesionPerdida) {
-  const { guardando, guardar } = useGuardar();
+  const { guardando, deAUno: guardar } = useGuardar();
   const [ventana] = useState<object>(() => ({}));
 
   const crear = useCallback(

@@ -1,7 +1,7 @@
 'use client';
 
 /** Lo que comparten los cambios que se guardan en BE: uno por vez, qué se devuelve si quedó y qué se hace si no se sabe. */
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { Resultado } from '../../../lib/api';
 import { esIncierto } from '../../../lib/intento';
 import type { NoSePudo } from './habituales';
@@ -20,7 +20,24 @@ export function useGuardar() {
       setGuardando(false);
     }
   }, []);
-  return { guardando, guardar };
+  const ocupado = useRef(false);
+  /**
+   * El freno es inmediato: un segundo toque en el mismo instante no hace nada y devuelve `null`, que es «no hay nada que decir». `guardando`
+   * llega recién con el dibujo siguiente: sirve para mostrarlo, y no alcanza para frenar.
+   */
+  const deAUno = useCallback(
+    async <R>(hacer: () => Promise<R>): Promise<R | null> => {
+      if (ocupado.current) return null;
+      ocupado.current = true;
+      try {
+        return await guardar(hacer);
+      } finally {
+        ocupado.current = false;
+      }
+    },
+    [guardar],
+  );
+  return { guardando, guardar, deAUno };
 }
 
 /**

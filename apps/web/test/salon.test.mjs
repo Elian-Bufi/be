@@ -562,6 +562,45 @@ test('crear las máquinas desde el salón: con su nombre, sus ejercicios del cat
   assert.deepEqual(S.enTandas(Array.from({ length: 130 }, (_, i) => i)).map((t) => t.length), [60, 60, 10]);
 });
 
+test('dos toques en el mismo instante crean una vez: las máquinas, el gimnasio y los cambios', async () => {
+  const { useCambiarGimnasios } = await import('../src/app/nuevo/datos/maquinas.ts');
+  const tomar = () => {
+    let hace = null;
+    html(() => ((hace = useCambiarGimnasios('t', () => false)), null), {});
+    return hace;
+  };
+  const antes = globalThis.fetch;
+  const pedidos = [];
+  globalThis.fetch = async (url, { method, headers, body }) => {
+    pedidos.push({ que: `${method} ${new URL(url, 'http://be').pathname.replace(/^.*\/gyms/, '/gyms')}`, clave: new Headers(headers).get('Idempotency-Key'), body });
+    await unRato();
+    return new Response(JSON.stringify({ error: { code: 'VALIDATION_FAILED', message: 'No.' } }), { status: 422, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const tanda = Array.from({ length: 39 }, (_, i) => ({ name: `Máquina ${i}`, exerciseIds: [id(i + 1)] }));
+    const hace = tomar();
+    const [, segundo] = await Promise.all([hace.sumar(id(1), tanda), hace.sumar(id(1), tanda)]);
+    assert.equal(segundo, null, 'el segundo toque no hace nada, ni dice nada');
+    assert.deepEqual(pedidos.map((p) => p.que), [`POST /gyms/${id(1)}/machines`]);
+    assert.ok(pedidos[0].clave);
+    for (const [que, hacer] of [['crear', (h) => h.crear('Mitre')], ['nombrar', (h) => h.nombrar(id(1), 'Mitre')], ['cambiar', (h) => h.cambiar(id(1), id(2), { state: 'RETIRED' })]]) {
+      pedidos.length = 0;
+      const uno = tomar();
+      await Promise.all([hacer(uno), hacer(uno)]);
+      assert.equal(pedidos.length, 1, que);
+    }
+    // Aunque el freno de la pantalla no estuviera —dos ventanas—, la misma tanda viaja una vez.
+    pedidos.length = 0;
+    await Promise.all([tomar().sumar(id(1), tanda), tomar().sumar(id(1), tanda)]);
+    assert.equal(pedidos.length, 1, 'la misma tanda, desde dos ventanas');
+    pedidos.length = 0;
+    await tomar().sumar(id(1), tanda);
+    assert.equal(pedidos.length, 1, 'y después se puede volver a probar');
+  } finally {
+    globalThis.fetch = antes;
+  }
+});
+
 test('para unir un equipo se ofrecen primero las que hacen lo mismo', () => {
   const r = S.primeroLasParecidas([maquina(1, 'Remo'), maquina(2, 'La del fondo', { exercises: [{ exerciseId: id(3), name: 'Prensa de piernas' }] }), maquina(3, 'Prensa 45° 2')], CLASES.prensa);
   assert.deepEqual(r.parecidas.map((m) => m.name), ['La del fondo', 'Prensa 45° 2']);
