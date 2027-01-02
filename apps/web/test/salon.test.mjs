@@ -1083,6 +1083,49 @@ test('al armar se llega a cada equipo sin mouse: se pasa de uno en uno, el botó
   assert.deepEqual(m.fallas, []);
 });
 
+test('girar un equipo dice que no entra solo cuando de verdad no entra al lado, y nunca lo deja encima de otro', async () => {
+  const m = await abrirElMotor({ modo: 'armar', salon: salon([eq(1, 'banco')]) });
+  let giran = 0;
+  const mal = [];
+  for (const k of m.ve('MODELOS.map((q) => q.k)')) {
+    m.corre(`ponerModelo(${JSON.stringify(k)})`);
+    for (const id of m.ve('GYM.eq.map((q) => q.id)')) {
+      const antes = m.ve(`GYM.eq.find((q) => q.id === ${id})`);
+      m.corre(`GA.S.sel = ${id}`);
+      m.toca({ hace: 'girar' });
+      const despues = m.ve(`GYM.eq.find((q) => q.id === ${id})`);
+      if (despues.r !== antes.r) {
+        giran++;
+        assert.ok(m.ve(`libre(GYM.eq.find((q) => q.id === ${id}))`), `${k}: ${antes.k} quedó encima de algo`);
+        assert.ok(Math.hypot(despues.x - antes.x, despues.z - antes.z) <= 2.01, `${k}: ${antes.k} se fue lejos`);
+        m.toca({ hace: 'deshacer' });
+      } else if (m.ve(`(() => { const q = GYM.eq.find((x) => x.id === ${id}); for (let x = -1.3; x <= 1.3; x += 0.1) for (let z = -1.3; z <= 1.3; z += 0.1) if (libre({ ...q, x: q.x + x, z: q.z + z, r: (q.r + 90) % 360 })) return true; return false; })()`)) mal.push(`${k}: ${antes.k}`);
+    }
+  }
+  assert.ok(giran > 30, `giraron ${giran}`);
+  assert.deepEqual(mal, [], `${mal.length} decían que no y había lugar; ${giran} giraron`);
+  assert.deepEqual(m.fallas, []);
+});
+
+test('al armar, con el teclado, hay un atajo del principio del panel a la ficha de una máquina del salón', async () => {
+  const laLista = (m) => m.raiz.querySelector('.gy-izq').innerHTML;
+  const m = await abierto([eq(1, 'cinta', { x: -3 }), eq(2, 'prensa', { x: 0 })], { modo: 'armar' });
+  assert.match(laLista(m), /^<div class="cab"><button[^>]*data-hace="a-los-puestos"/, 'va antes que todo lo que se puede sumar');
+  let foco = null;
+  const ficha = m.raiz.querySelector('.gy-dere');
+  const busca = ficha.querySelector;
+  ficha.querySelector = (s) => { const n = busca(s); return n && Object.assign(n, { focus: () => void (foco = s) }); };
+  m.toca({ hace: 'a-los-puestos' });
+  const primero = m.ve('GA.S.sel');
+  assert.ok(primero);
+  assert.equal(foco, '[data-hace="otro"]');
+  m.toca({ hace: 'a-los-puestos' });
+  assert.equal(m.ve('GA.S.sel'), primero, 'con una elegida, vuelve a esa');
+  const vacio = await abierto([], { modo: 'armar' });
+  assert.doesNotMatch(laLista(vacio), /a-los-puestos/, 'sin máquinas no hay adónde ir');
+  assert.deepEqual([...m.fallas, ...vacio.fallas], []);
+});
+
 test('con el teclado, el foco nunca queda en la nada: al abrir una máquina pasa a su ficha, y al cerrarla, a su grupo', async () => {
   const m = await abierto([eq(1, 'prensa', { x: -3 }), eq(2, 'cinta', { x: 3 })], { modo: 'recorrer' });
   const pagina = m.ventana.document;

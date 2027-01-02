@@ -199,6 +199,8 @@ const buscarLugar = (k, x0 = 0, z0 = 0, r0 = 0, p = 0) => {
   for (const aire of [0.55, 0.25, 0]) for (const [d, x, z, r] of l) { const q = { id: -1, k, x, z, r, p }; if (!PLANTA.dentro(P, x, z) || !adentro(q) || O.some((o) => pisa(q, o, aire))) continue; const F = puntasDe(q); if (E.some((f) => PLANTA.sePisan(F, f, aire * 0.5)) || aMedias(q)) continue; return { ...q, d }; }
   return null;
 };
+/** Uno que ya está, al girarlo o soltarlo: el lugar libre más cerca, hasta `tope` metros. No se estorba a sí mismo, y no se busca lejos. */
+const lugarCerca = (q, tope) => { const n = Math.round(tope * 10), l = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const d = Math.hypot(i, j) / 10; if (d <= tope) l.push([d, i / 10, j / 10]); } l.sort((a, b) => a[0] - b[0]); for (const [, x, z] of l) { const v = { ...q, x: Math.round((q.x + x) * 100) / 100, z: Math.round((q.z + z) * 100) / 100 }; if (libre(v)) return v; } return null; };
 /** Dónde va uno nuevo: en el lugar pedido o cerca; si no se pidió ninguno, al lado de los que ya hay de su tipo. Si en ese piso no entra, prueba en los otros. */
 const dondeVa = (k, x = null, z = null, r = null, p = null) => { const ya = GYM.eq.filter((q) => q.k === k).at(-1); const n = p ?? (ya ? pisoDe(ya) : 0); const c = PLANTA.centro(contornoDe(n)); const q = { id: -1, k, x: x ?? ya?.x ?? c.x, z: z ?? ya?.z ?? c.z, r: r ?? ya?.r ?? 0, p: n }; if (libre(q)) return q; for (const i of [n, ...GYM.pisos.map((_, j) => j).filter((j) => j !== n)]) { const l = buscarLugar(k, q.x, q.z, q.r, i); if (l) return l; } return null; };
 /** Los que quedaron mal parados después de cambiar el edificio. */

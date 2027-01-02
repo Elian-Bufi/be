@@ -748,6 +748,8 @@ details .nota { margin-top: 10px !important; }
 
 /* ─── La ficha de una máquina: fotos que se tocan ─── */
 :root { --qr-fondo: #ffffff; --qr-modulo: #000000; }
+/* Aparece solo al llegar con el teclado. */
+.gy .saltar:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .solo-voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .gy .fi__c--eq { align-items: start; } .gy .fi__c--eq h2 { font-weight: 300; font-size: 24px; line-height: 29px; letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: balance; } .gy .fi__c--eq > div { display: grid; gap: 3px; min-width: 0; padding-top: 4px; }
 .maq__c { font: 500 13px/18px "IBM Plex Mono", monospace; letter-spacing: .04em; color: var(--tinta); }
