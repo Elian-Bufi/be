@@ -185,7 +185,7 @@ function UnSistema({ sistema: s, cosas, quien, elegido, apagado, alTocar }: { si
         {cosas.length > 1 ? (
           <>
             {' '}
-            <small>y {cosas.length - 1} más</small>
+            <small>{cosas.length === 2 ? 'Y una cosa más' : `Y ${cosas.length - 1} cosas más`}</small>
           </>
         ) : null}
       </span>

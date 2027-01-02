@@ -62,7 +62,7 @@ export function Kinesiologia({ alVolver }: { alVolver: () => void }) {
                 <Icono nombre="aviso" tamano={18} /> Pasa la altura del hombro. Desde el 5 oct, y hasta el {cuando(hasta)}, la indicación llega ahí y sin peso.
               </p>
             ) : null}
-            <p>Arrastrá el punto del dibujo hasta donde llega hoy, sin ayuda.</p>
+            <p>Hasta dónde llega hoy, sin ayuda: arrastrá el punto del dibujo o tocá los botones.</p>
             <div className="be-mesa__acciones">
               {[-PASO, PASO].map((p) => (
                 <button key={p} type="button" className="be-boton be-boton--secundario be-boton--compacto" disabled={entran(mide + p) === mide} aria-label={`${Math.abs(p)} grados ${p < 0 ? 'menos' : 'más'}`} onClick={() => setMide(entran(mide + p))}>

@@ -44,6 +44,7 @@ const Seguimiento = await import('../src/app/nuevo/clinica/caso-seguimiento.ts')
 const Permisos = await import('../src/app/nuevo/clinica/permisos-de-nora.ts');
 const DeBe = await de('lo-de-be.ts');
 const { Historia } = await import('../src/app/nuevo/clinica/historia.tsx');
+const { SeguirPresion } = await import('../src/app/nuevo/clinica/seguir-presion.tsx');
 const Cardio = await de('cardiologia.tsx');
 const Nutri = await de('nutricion.tsx');
 const Clinica = await de('clinica-medica.tsx');
@@ -105,6 +106,20 @@ describe('una presión muy alta, de hoy', () => {
       assert.ok(t.indexOf(QUE_HACER) < 700, `${id}: va antes que lo demás`);
     }
     for (const otra of [Nutri.Nutricion, Entre.Entrenamiento]) assert.doesNotMatch(texto(mesa(otra)), /185|107/);
+  });
+  it('el seguimiento nombra la de hoy, con permiso de ver las de casa y sin él', () => {
+    const sigue = () => texto(pintar(SeguirPresion));
+    assert.doesNotMatch(sigue(), /Hoy, en el consultorio/);
+    tomar(p(138, 84), p(136, 82));
+    assert.match(sigue(), /Hoy, en el consultorio 137\/83 La tomó Enfermería hoy\./);
+    M.empezarDeNuevo();
+    tomar(p(190, 125), p(192, 126));
+    for (const apagada of [false, true]) {
+      if (apagada) Permisos.tocarElPermiso('presion');
+      const t = sigue();
+      assert.match(t, /Hoy, en el consultorio Presión 192\/126, muy alta\. Hoy en Enfermería le dio 190\/125 y 192\/126\./);
+      assert.ok(t.includes(QUE_HACER) && t.indexOf(QUE_HACER) < t.indexOf(apagada ? 'no se ve' : 'Semana del'), 'antes que lo demás');
+    }
   });
   it('sin una toma muy alta no aparece en ningún lado', () => {
     tomar(p(180, 120), p(178, 118));

@@ -3,7 +3,10 @@
 /** La presión en casa: cada semana que se midió, con su promedio y los dos cortes. Cada raya va de la baja a la alta. */
 import { consultorioYCasa, esMuyAlta, losQueCruzan, SI_ES_MUY_ALTA, tandasDePresion, type DondeEstaAlta, type Tanda } from '@be/domain/dist/clinica';
 import { useState } from 'react';
+import { Icono } from '../../../components/icono';
 import { Segmento } from '../piezas/segmento';
+import { laPresion, laPresionDeHoy } from './areas/lectura-areas';
+import { lasMuyAltas, useLoDeHoy } from './areas/memoria';
 import { HOY, PERSONA } from './caso';
 import { EN_EL_CONSULTORIO, PRESION_EN_CASA } from './caso-seguimiento';
 import { Fecha, Fuentes } from './comunes';
@@ -31,6 +34,23 @@ const DONDE_ESTA: Readonly<Record<DondeEstaAlta, string>> = {
   'en-ninguno': 'No llega al corte en ninguno de los dos.',
 };
 
+/** La que se tomó hoy en Enfermería. No entra en las semanas de casa: se midió en otro lugar y tiene otro corte. */
+function LaDeHoy() {
+  const hoy = useLoDeHoy();
+  const esta = laPresionDeHoy(hoy);
+  if (!esta) return null;
+  const muyAlta = lasMuyAltas(hoy).length > 0;
+  return (
+    <section className={muyAlta ? 'be-mesa__urgente' : undefined} aria-labelledby="seguir-hoy">
+      <h2 id="seguir-hoy">Hoy, en el consultorio</h2>
+      <p>
+        {muyAlta ? <Icono nombre="aviso" tamano={18} /> : null} <strong>{muyAlta ? `${esta.dato.titulo}.` : laPresion(hoy.control!.presion)}</strong> {esta.dato.detalle}
+      </p>
+      {muyAlta ? <p>{SI_ES_MUY_ALTA}</p> : null}
+    </section>
+  );
+}
+
 export function SeguirPresion() {
   const permisos = usePermisosDeNora();
   const tandas = tandasDePresion(losQueCruzan(permisos, 'presion', PRESION_EN_CASA, HOY));
@@ -38,9 +58,10 @@ export function SeguirPresion() {
   if (tandas.length) return <LaDeCasa tandas={tandas} />;
   return (
     <section className="be-seguir__lee" aria-labelledby="seguir-presion">
+      <LaDeHoy />
       <h2 id="seguir-presion">La presión de casa no se ve</h2>
       <p>{apago ? `${PERSONA.nombre} dejó de compartirla el ${cuando(apago)}. Lo elige ella, en «Con BE».` : `${PERSONA.nombre} no la comparte. Lo elige ella, en «Con BE».`}</p>
-      <h3>La última del consultorio</h3>
+      <h3>La del {cuando(EN_EL_CONSULTORIO.fecha)}, en el consultorio</h3>
       <p className="be-seguir__grande">
         <strong>
           {EN_EL_CONSULTORIO.alta}
@@ -48,9 +69,7 @@ export function SeguirPresion() {
           {EN_EL_CONSULTORIO.baja}
         </strong>
         <span>
-          La tomó {EN_EL_CONSULTORIO.quien},
-          <br />
-          el <Fecha fecha={EN_EL_CONSULTORIO.fecha} />.
+          La tomó {EN_EL_CONSULTORIO.quien}.
         </span>
       </p>
     </section>
@@ -143,6 +162,7 @@ function LaDeCasa({ tandas }: { tandas: readonly Tanda[] }) {
         />
       </div>
       <div className="be-seguir__lee">
+        <LaDeHoy />
         {mira === 'como' ? (
           <section aria-labelledby="seguir-como">
             <h2 id="seguir-como">Cómo se la toma en casa</h2>
