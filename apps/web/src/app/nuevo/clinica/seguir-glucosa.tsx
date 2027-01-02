@@ -317,7 +317,7 @@ function PorDedo({ children }: { children: React.ReactNode }) {
               )}
               {fechas.map((f, i) =>
                 i % (caja.w < 460 ? 4 : 2) ? null : (
-                  <text key={f} className="be-seguir__eje" x={escala(0, fechas.length, IZQ + 6, caja.w - DER)(i + 0.35)} y={caja.h - 10} textAnchor="middle">
+                  <text key={f} className="be-seguir__eje" x={Math.min(escala(0, fechas.length, IZQ + 6, caja.w - DER)(i + 0.35), caja.w - 2 * Math.min(caja.rem * 0.75, 15))} y={caja.h - 10} textAnchor="middle">
                     {sinAnio(f)}
                   </text>
                 ),

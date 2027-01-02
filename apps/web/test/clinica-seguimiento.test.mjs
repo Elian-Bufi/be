@@ -104,6 +104,12 @@ describe('lo que se lee', () => {
     assert.match(texto(pintar('electro')), /No es el papel original/);
     assert.match(readFileSync(new URL('../src/app/nuevo/clinica/seguir-electro.tsx', import.meta.url), 'utf8'), /\{PERSONA\.nombre\} no tiene esto:/);
   });
+  it('lo que se mira va suelto, como en las otras pantallas: ni el cuerpo ni un gráfico viven adentro de una tarjeta', () => {
+    const css = readFileSync(new URL('../src/app/nuevo/clinica/seguimiento.css', import.meta.url), 'utf8');
+    for (const c of ['grafico', 'latido', 'tira']) assert.doesNotMatch(css.match(new RegExp(`\\n\\.be-seguir__${c} \\{[^}]*\\}`))[0], /border|--superficie/, c);
+    assert.match(readFileSync(new URL('../src/app/nuevo/clinica/seguir-presion.tsx', import.meta.url), 'utf8'), /mira === 'como' \? 'be-seguir__mira be-clinica__suelto'/);
+    assert.match(readFileSync(new URL('../src/app/nuevo/clinica/clinica.css', import.meta.url), 'utf8'), /:is\(\.be-clinica__queda, \.be-clinica__suelto\) \.be-clinica__lamina \{[^}]*border: 0;/);
+  });
   it('la presión: el promedio es el del dominio, y qué hacer si sale muy alta está siempre a la vista', () => {
     const t = texto(pintar('presion'));
     const c = D.tandasDePresion(C.PRESION_EN_CASA).at(-1).cuenta;

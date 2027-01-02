@@ -85,7 +85,8 @@
   min-height: 0;
 }
 
-.be-clinica__queda .be-clinica__lamina {
+/* El cuerpo suelto, sin recuadro: en Historia, Explicar y Equipo, y en el seguimiento cuando lo que se mira es el cuerpo. */
+:is(.be-clinica__queda, .be-clinica__suelto) .be-clinica__lamina {
   height: 100%;
   border: 0;
   border-radius: 0;
@@ -103,7 +104,7 @@
 }
 
 /* De cerca, lo que no entra se va de a poco: no hay un borde que lo corte. */
-.be-clinica__queda .be-clinica__lamina > .be-clinica__lienzo {
+:is(.be-clinica__queda, .be-clinica__suelto) .be-clinica__lamina > .be-clinica__lienzo {
   mask-image: linear-gradient(90deg, transparent, black 16%, black 84%, transparent), linear-gradient(transparent, black 9%, black 84%, transparent);
   mask-composite: intersect;
 }
@@ -182,7 +183,7 @@
   pointer-events: none;
 }
 
-.be-clinica__queda > .be-clinica__lamina > .be-clinica__donde {
+:is(.be-clinica__queda, .be-clinica__suelto) > .be-clinica__lamina > .be-clinica__donde {
   inset: 0.25rem auto auto var(--al-borde);
   max-width: calc(100% - var(--al-borde) * 2);
   padding: 0;
@@ -230,7 +231,7 @@
 }
 
 /* De a dos en la esquina, que el aro deja libre: así el cuerpo usa todo el alto. */
-.be-clinica__queda > .be-clinica__lamina > .be-clinica__manejo {
+:is(.be-clinica__queda, .be-clinica__suelto) > .be-clinica__lamina > .be-clinica__manejo {
   inset: auto auto 12px 12px;
   display: grid;
   grid-template-columns: repeat(2, auto);
