@@ -3,6 +3,7 @@
  * tiene diabetes, y ponérsela para mostrar un gráfico sería mentirle a su historia. El día que haya servidor, este archivo se borra.
  */
 import { sumarDias, type LecturaDelSensor, type MetaDelDedo, type MetaDelSensor, type MomentoDelDedo, type PermisoDeCruce, type PresionConFecha, type TomaDelDedo, type TomaEnCasa } from '@be/domain/dist/clinica';
+import { HECHOS } from './caso';
 
 // ─── La presión de Nora ───
 type Dia = readonly [manana: readonly [number, number][], noche: readonly [number, number][]];
@@ -16,7 +17,9 @@ export const PRESION_EN_CASA: readonly TomaEnCasa[] = [
   ...semana('2026-08-10', [[[[141, 87], [138, 85]], [[136, 83], [133, 82]]], [[[136, 84], [134, 83]], [[132, 81], [130, 80]]], [[[135, 83], [133, 82]], [[131, 82], [129, 80]]], [[[137, 85], [134, 83]], [[133, 82], [131, 81]]], [[[134, 83], [132, 82]], [[130, 80], [131, 79]]]]),
   ...semana('2026-12-14', [[[[149, 91], [145, 90]], [[142, 88], [140, 87]]], [[[143, 88], [141, 87]], [[138, 85], [136, 84]]], [[[142, 88], [139, 87]], [[137, 85], [135, 84]]], [[[144, 89], [141, 87]], [[139, 86], [137, 85]]], [[[141, 88], [140, 86]], [[138, 85], [136, 84]]]]),
 ];
-export const EN_EL_CONSULTORIO: PresionConFecha & { readonly quien: string } = { fecha: '2026-12-03', alta: 136, baja: 84, quien: 'Alma Ríos, de Cardiología' };
+/** La última que se tomó en una consulta: se lee de su papel. */
+const LA_DEL_CONSULTORIO = HECHOS.findLast((h) => h.presion)!;
+export const EN_EL_CONSULTORIO: PresionConFecha & { readonly quien: string } = { fecha: LA_DEL_CONSULTORIO.fecha, ...LA_DEL_CONSULTORIO.presion!, quien: `${LA_DEL_CONSULTORIO.autor.nombre}, de Cardiología` };
 
 // ─── El electrocardiograma de Nora: los mismos números que su papel del 26 de noviembre ───
 export const ELECTRO = { fecha: '2026-11-26', hecho: 'electro', latidos: 72, pr: 160, qrs: 90, qt: 390 } as const;

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Falla } from '../piezas/falla';
 import { HECHOS, HOY, PERSONA, TOMA } from './caso';
 import { PRESION_EN_CASA } from './caso-seguimiento';
-import { cuando, escrito, LOS_VALORES, loQueTomaba, VALORES } from './lectura';
+import { comoEstaba, cuando, escrito, LOS_VALORES, NO_SE_SABE, VALORES } from './lectura';
 import { Grafico, Punto, type Caja } from './seguir-grafico';
 
 interface UnPunto {
@@ -56,8 +56,7 @@ export function SeguirJuntos() {
   const anios = Array.from({ length: Number(HOY.slice(0, 4)) - Number(desde.slice(0, 4)) }, (_, i) => `${Number(desde.slice(0, 4)) + 1 + i}-01-01`);
   const esEseDia = renglones.filter((r) => r.puntos.some((p) => p.fecha === fecha));
   const dice = `${cuando(fecha)}: ${esEseDia.map((r) => `${r.nombre} ${loQueSeSabia(r, fecha)!.dice}`).join(', ')}`;
-  const antes = fechas[0] === fecha ? null : loQueTomaba(fechas[cual - 1]!).map((t) => `${t.nombre} ${t.dosis}`);
-  const toma = loQueTomaba(fecha);
+  const antes = fechas[0] === fecha ? null : fechas[cual - 1]!;
   return (
     <section className="be-seguir__juntos" aria-labelledby="seguir-juntos">
       <header>
@@ -127,11 +126,11 @@ export function SeguirJuntos() {
           <h3>Lo que tomaba ese día</h3>
           <ul className="be-seguir__tomaba">
             {TOMA.map((t) => {
-              const ya = toma.find((x) => x.nombre === t.nombre);
-              const nuevo = ya && antes && !antes.includes(`${ya.nombre} ${ya.dosis}`);
+              const ese = comoEstaba(t, fecha);
+              const nuevo = ese.dosis !== null && antes !== null && comoEstaba(t, antes).dosis !== ese.dosis;
               return (
-                <li key={t.nombre} data-va={ya ? '' : undefined}>
-                  <strong>{t.nombre}</strong> {ya ? ya.dosis : 'todavía no'}
+                <li key={t.nombre} data-va={ese.dosis ? '' : undefined}>
+                  <strong>{t.nombre}</strong> {ese.dosis ?? (ese.estaba === 'todavia-no' ? 'todavía no' : NO_SE_SABE.toLowerCase())}
                   {nuevo ? <small>Cambió desde la fecha anterior</small> : null}
                 </li>
               );

@@ -673,6 +673,7 @@ button.be-clinica__renglon:hover,
 
 .be-clinica__barra > i {
   inset-inline-end: 0;
+  min-width: 0.25rem;
   border-radius: 999px;
   background: var(--be-calor-2);
 }

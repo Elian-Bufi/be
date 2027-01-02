@@ -644,7 +644,40 @@ describe('cada pantalla entera, como abre', () => {
   });
   it('el día que empieza un remedio, y el que cambia la dosis, ya cuentan', () => {
     for (const r of C.TOMA) assert.ok(L.loQueTomaba(r.desde).some((x) => x.nombre === r.nombre), r.nombre);
+    assert.equal(L.loQueTomaba('2026-03-08').at(-1).dosis, '600 mg cada 8 horas, por 7 días', 'el último día también cuenta');
+    for (const dia of ['2026-03-09', '2026-06-15', '2026-09-27']) {
+      assert.ok(!L.loQueTomaba(dia).some((x) => x.nombre === 'Ibuprofeno'), `${dia}: no se dice que lo tomaba`);
+      assert.deepEqual(L.loQueNoSeSabe(dia), ['No se sabe si tomaba ibuprofeno: entre el 8 mar 2026 y el 28 sept 2026 ningún papel lo dice.']);
+      assert.equal(L.tomabaEseDia(historia, dia).find((x) => x.nombre === 'Ibuprofeno').dosis, L.NO_SE_SABE);
+    }
+    for (const dia of ['2026-03-01', '2026-03-02', '2026-09-28', C.HOY]) assert.deepEqual(L.loQueNoSeSabe(dia), [], dia);
     for (const r of C.TOMA.filter((x) => x.cambia)) assert.equal(L.loQueTomaba(r.cambia.fecha).find((x) => x.nombre === r.nombre).dosis, r.cambia.dosis);
+  });
+  it('cada dosis está en un papel de ese remedio, y la que no está se dice que no está', () => {
+    for (const r of C.TOMA) {
+      const papeles = r.de.map((id) => C.HECHOS.find((h) => h.id === id));
+      assert.equal(papeles.map((h) => h.fecha).sort()[0], r.desde, `${r.nombre} empieza con su primer papel`);
+      for (const d of [r.dosis, r.cambia?.dosis].filter(Boolean)) {
+        const cuanto = /^(\d+) (mg|µg)/.exec(d);
+        if (!cuanto) assert.match(d, /sin dosis anotada/);
+        // «Pasa de 50 a 75 µg»: la unidad va una sola vez.
+        else assert.ok(papeles.some((h) => new RegExp(`\\b${cuanto[1]}\\b[^.;]*${cuanto[2]}`).test(h.texto)), `${r.nombre}: ningún papel dice ${cuanto[0]}`);
+      }
+    }
+    const i = C.TOMA.find((r) => r.nombre === 'Ibuprofeno');
+    assert.equal(D.diasEntre(i.desde, i.hasta) + 1, Number(/por (\d+) días/.exec(i.dosis)[1]), 'siete días, con el primero');
+    assert.ok(C.HECHOS.find((h) => h.id === 'guardia').texto.includes(i.dosis.replace(',', '')));
+  });
+  it('la hoja, el tiempo, los cruces y los días leen la misma lista', () => {
+    const nombres = C.TOMA.map((r) => r.nombre);
+    assert.deepEqual(C.HOJA.find((b) => b.titulo === 'Lo que toma').renglones.map((r) => r.nombre), nombres);
+    const t = enElTiempo(historia, 'creatinina');
+    assert.deepEqual([...t.matchAll(/<li><span>([^<]+)<\/span><span class="be-clinica__barra"/g)].map((m) => m[1]), nombres);
+    assert.deepEqual(L.tomabaEseDia(historia, C.HOY).map((x) => x.nombre), nombres);
+    const barra = (n) => t.split(`<span>${n}</span><span class="be-clinica__barra"`)[1].split('</li>')[0];
+    assert.equal(barra('Ibuprofeno').split('<i ').length - 1, 2, 'la barra se corta: en el medio no se sabe');
+    assert.match(barra('Ibuprofeno'), /right:\d/);
+    assert.match(barra('Levotiroxina'), /<b /);
   });
   it('un pedido que no está en la lista le toca a quien lo hizo; si lo anotó la persona, a clínica médica', () => {
     const toca = (area) => {

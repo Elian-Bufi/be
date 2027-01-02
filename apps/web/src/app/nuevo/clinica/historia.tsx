@@ -193,7 +193,7 @@ export function ElDia({ dia, papeles, alAbrir, alIr }: { dia: string; papeles: L
 
 /** La hoja de hoy. Con un día elegido, los mismos valores y lo que tomaba, según los papeles que había hasta ahí. */
 export function LaHoja({ historia, dia = null, senalados = [], alVerElValor, alAbrir, senalar, alMirar, alVerLoAbierto }: { historia: LaHistoria; dia?: string | null; senalados?: readonly string[]; alVerElValor: (v: ValorQueSeMira) => void; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alMirar?: (id: string) => void; alVerLoAbierto: (id: string) => void }) {
-  const toma = useMemo(() => crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']), []);
+  const toma = useMemo(() => crucesDeRemedios(TOMA.map((t) => t.nombre)), []);
   return (
     <>
       <section aria-labelledby="clinica-ultimos">
@@ -431,8 +431,16 @@ export function Papel({ historia, id }: { historia: LaHistoria; id: string }) {
 
 const Numeros = ({ hecho }: { hecho: Hecho }) => {
   const van = LOS_VALORES.flatMap((v) => (hecho.valores?.[v] ? [[v, hecho.valores[v]] as const] : []));
-  return van.length ? (
+  return van.length || hecho.presion ? (
     <dl className="be-datos">
+      {hecho.presion ? (
+        <div>
+          <dt>Presión en el consultorio</dt>
+          <dd>
+            {hecho.presion.alta}/{hecho.presion.baja}
+          </dd>
+        </div>
+      ) : null}
       {van.map(([v, n]) => (
         <div key={v}>
           <dt>{VALORES[v].nombre}</dt>

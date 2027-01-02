@@ -4,7 +4,7 @@
  */
 import { ANALISIS, cambioDelFiltrado, cambioDePeso, cambioReal, conComa, DICHO_DEL_CAMBIO_REAL, diasEntre, edadEn, esViejo, filtrado, filtradoHabitual, FUENTES_CLINICAS, loQueQuedoAbierto, NOMBRE_DE_LA_FORMULA, serieDe, SIGNO_DEL_COMPARADOR, type AreaMedica, type Hecho, type Historia, type IdDeValor, type IdFuenteClinica, type Medida, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
 import { diaCivil } from '../../../lib/formato';
-import { ANOTADO, COMO_SE_CUENTA, EN_QUE_PARTE, HOJA, HOY, PERSONA, TOMA } from './caso';
+import { ANOTADO, COMO_SE_CUENTA, EN_QUE_PARTE, HOJA, HOY, PERSONA, TOMA, type Remedio } from './caso';
 
 export const NOMBRE_DEL_AREA: Readonly<Record<AreaMedica | 'persona', string>> = {
   clinica: 'Clínica médica',
@@ -115,8 +115,30 @@ export function comoCambio(historia: Historia, id: ValorQueSeMira): readonly Una
 }
 export const ERROR_SUPUESTO = 'El informe no trae el error del laboratorio: se supuso la mitad de lo que varía la persona.';
 
+/** Un tramo en el que los papeles dicen que lo tomaba. `hasta`: el último día, si lo tiene. */
+export interface Tramo {
+  readonly desde: string;
+  readonly hasta: string | null;
+  readonly dosis: string;
+}
+/** Los tramos de un remedio. Un cambio de dosis sin un final antes no lo corta: siguió, con otra. */
+export const tramosDe = (r: Remedio): readonly Tramo[] => [{ desde: r.desde, hasta: r.hasta ?? r.cambia?.fecha ?? null, dosis: r.dosis }, ...(r.cambia ? [{ desde: r.cambia.fecha, hasta: null, dosis: r.cambia.dosis }] : [])];
+/** Qué dicen los papeles de ese remedio, ese día. Entre un final y lo que se supo después, no dicen nada: no es «no tomaba» ni «tomaba». */
+export function comoEstaba(r: Remedio, fecha: string): { readonly estaba: 'todavia-no' | 'si' | 'no-se-sabe'; readonly dosis: string | null } {
+  if (fecha < r.desde) return { estaba: 'todavia-no', dosis: null };
+  const t = tramosDe(r).findLast((x) => x.desde <= fecha)!;
+  return r.hasta && t.hasta && fecha > t.hasta ? { estaba: 'no-se-sabe', dosis: null } : { estaba: 'si', dosis: t.dosis };
+}
+export const NO_SE_SABE = 'No se sabe si lo tomaba';
 /** Lo que tomaba un día, según los papeles. */
-export const loQueTomaba = (fecha: string) => TOMA.filter((t) => t.desde <= fecha).map((t) => ({ nombre: t.nombre, dosis: t.cambia && t.cambia.fecha <= fecha ? t.cambia.dosis : t.dosis }));
+export const loQueTomaba = (fecha: string): readonly { readonly nombre: string; readonly dosis: string }[] =>
+  TOMA.flatMap((r) => {
+    const { dosis } = comoEstaba(r, fecha);
+    return dosis === null ? [] : [{ nombre: r.nombre, dosis }];
+  });
+/** De los que ese día no se sabe, dicho entero. */
+export const loQueNoSeSabe = (fecha: string): readonly string[] =>
+  TOMA.filter((r) => comoEstaba(r, fecha).estaba === 'no-se-sabe').map((r) => `No se sabe si tomaba ${r.nombre.toLowerCase()}: entre el ${cuando(r.hasta!)} y el ${cuando(r.cambia!.fecha)} ningún papel lo dice.`);
 
 /** Lo que se sabía de un valor ese día: el resultado de ese día o el último de antes. Entre dos análisis no hay ninguno. */
 export const loQueDecia = (serie: readonly PuntoDeLaSerie[], dia: string): PuntoDeLaSerie | null => serie.findLast((p) => p.fecha <= dia) ?? null;
@@ -126,13 +148,12 @@ const fechasDe = (historia: Historia, papeles: readonly string[]): readonly stri
 export const desdeCuando = (historia: Historia, id: string): string | null => (LOS_VALORES.some((v) => v === id) ? serieDe(historia, id as ValorQueSeMira)[0]?.fecha : fechasDe(historia, renglon(id)?.de ?? [])[0]) ?? null;
 /** Cada remedio de la hoja y cuánto tomaba ese día según los papeles que ya había; `null`: todavía no estaba. */
 export function tomabaEseDia(historia: Historia, dia: string): readonly { readonly nombre: string; readonly dosis: string | null }[] {
-  const con = loQueTomaba(dia);
-  return (HOJA.find((b) => b.titulo === 'Lo que toma')?.renglones ?? []).map((r) => {
+  return TOMA.map((r) => {
     const fechas = fechasDe(historia, r.de);
-    if (!fechas[0] || fechas[0] > dia) return { nombre: r.nombre, dosis: null };
-    // Si nunca cambió, o con todos sus papeles a la vista, se sabe lo mismo que hoy.
-    const cambia = TOMA.some((t) => t.nombre === r.nombre && t.cambia);
-    return { nombre: r.nombre, dosis: !cambia || fechas.at(-1)! <= dia ? r.dice : (con.find((t) => t.nombre === r.nombre)?.dosis ?? r.dice) };
+    const { estaba, dosis } = comoEstaba(r, dia);
+    if (!fechas[0] || fechas[0] > dia || estaba === 'todavia-no') return { nombre: r.nombre, dosis: null };
+    // Con todos sus papeles a la vista, se sabe lo mismo que hoy.
+    return { nombre: r.nombre, dosis: fechas.at(-1)! <= dia ? renglon(r.nombre)!.dice : (dosis ?? NO_SE_SABE) };
   });
 }
 

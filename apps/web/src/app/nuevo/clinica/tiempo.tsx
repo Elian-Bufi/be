@@ -10,7 +10,7 @@ import { Icono } from '../../../components/icono';
 import { Segmento } from '../piezas/segmento';
 import { HOY, TOMA } from './caso';
 import { Fecha, Fuentes } from './comunes';
-import { comoCambio, cuando, escrito, filtradoDe, fuentesDe, LOS_VALORES, loQueTomaba, NOMBRE_DEL_AREA, trazado, VALORES, type Trazado, type ValorQueSeMira } from './lectura';
+import { comoCambio, cuando, escrito, filtradoDe, fuentesDe, LOS_VALORES, loQueNoSeSabe, loQueTomaba, NOMBRE_DEL_AREA, tramosDe, trazado, VALORES, type Trazado, type ValorQueSeMira } from './lectura';
 
 /** Cuántos días antes y después se mira. */
 const ALREDEDOR = 60;
@@ -115,12 +115,15 @@ export function Trazo({ t, serie, valor, punto, alElegir }: { t: Trazado; serie:
           <li key={r.nombre}>
             <span>{r.nombre}</span>
             <span className="be-clinica__barra" aria-hidden="true">
-              <i style={{ left: `${deCien(t.x(r.desde))}%` }} />
-              {r.cambia ? <b style={{ left: `${deCien(t.x(r.cambia.fecha))}%` }} /> : null}
+              {tramosDe(r).map((x) => (
+                <i key={x.desde} style={{ left: `${deCien(t.x(x.desde))}%`, right: x.hasta ? `${deCien(1 - t.x(x.hasta))}%` : undefined }} />
+              ))}
+              {r.cambia && !r.hasta ? <b style={{ left: `${deCien(t.x(r.cambia.fecha))}%` }} /> : null}
               <em style={{ left: `${deCien(t.x(punto.fecha))}%` }} />
             </span>
             <span className="visualmente-oculto">
               Desde el {cuando(r.desde)}, {r.dosis}
+              {r.hasta ? `. Esa indicación terminaba el ${cuando(r.hasta)}, y de ahí no se sabe si lo tomaba` : ''}
               {r.cambia ? `. Desde el ${cuando(r.cambia.fecha)}, ${r.cambia.dosis}` : ''}
             </span>
           </li>
@@ -129,7 +132,8 @@ export function Trazo({ t, serie, valor, punto, alElegir }: { t: Trazado; serie:
       <p className="be-nota">
         {limites.length ? 'La franja es el rango que trajo cada informe. Un punto vacío quedó afuera. ' : `El eje va en ${VALORES[valor].unidad} y no arranca en cero. `}
         {conLimite ? 'Un rombo es un resultado sin número exacto: el aparato solo dijo que es menos, o más, que ese límite. ' : ''}
-        {TOMA.some((r) => r.cambia) ? 'La marca en una barra es un cambio de dosis.' : ''}
+        {TOMA.some((r) => r.cambia && !r.hasta) ? 'La marca en una barra es un cambio de dosis. ' : ''}
+        {TOMA.some((r) => r.hasta) ? 'Donde la barra se corta, no se sabe si lo tomaba.' : ''}
       </p>
     </div>
   );
@@ -174,6 +178,9 @@ function ElPunto({ historia, punto, valor, alAbrir, serie, alElegir }: { histori
         {COINCIDE_NO_ES_CAUSA} Se miran {ALREDEDOR} días antes y {ALREDEDOR} después{(sumarDias(punto.fecha, ALREDEDOR) ?? '') > HOY ? `, hasta el ${cuando(HOY)}` : ''}.
       </p>
       {toma.length ? <p>Tomaba {toma.map((r) => `${r.nombre.toLowerCase()} (${r.dosis})`).join('; ')}.</p> : null}
+      {loQueNoSeSabe(punto.fecha).map((x) => (
+        <p key={x}>{x}</p>
+      ))}
       <ul className="be-clinica__cerca">
         {cerca.map((h) => (
           <li key={h.id}>

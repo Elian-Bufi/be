@@ -35,6 +35,7 @@ const D = await import('../../../packages/domain/dist/clinica/index.js');
 const [C, N, S, G, J, P, Permisos, A] = await Promise.all(['caso-seguimiento.ts', 'caso.ts', 'seguir.ts', 'seguir-glucosa.tsx', 'seguir-juntos.tsx', 'seguimiento.tsx', 'permisos-de-nora.ts', 'areas/caso-areas.ts'].map(de));
 const { Clinica } = await de('clinica.tsx');
 const De = await de('seguir-glucosa-de-nora.tsx');
+const Historia = await de('historia.tsx');
 /** Lo que Nora anotó en BE, con el permiso que le corresponde a cada cosa. */
 const EN_BE = { presion: C.PRESION_EN_CASA, peso: C.PESOS_EN_BE, entrenamiento: C.ENTRENO_EN_BE, comidas: C.COMIO_EN_BE, descanso: C.DURMIO_EN_BE };
 const { createElement } = await import('react');
@@ -70,6 +71,17 @@ describe('el caso de ejemplo', () => {
     assert.ok(t.includes(papeles[0].texto) && t.includes('24 nov 2026'));
     assert.match(t, /no figura diabetes/);
     assert.doesNotMatch(t, /\d+ mg\/dl|insulina/i);
+  });
+  it('la presión del consultorio sale de su papel, que la muestra, y el seguimiento dice la misma', () => {
+    const papel = N.HECHOS.find((h) => h.id === 'antes-de-operar');
+    assert.deepEqual(papel.presion, { alta: 136, baja: 84 });
+    const { fecha, alta, baja, quien } = C.EN_EL_CONSULTORIO;
+    assert.deepEqual({ fecha, alta, baja }, { fecha: papel.fecha, ...papel.presion });
+    assert.ok(quien.startsWith(papel.autor.nombre));
+    const r = D.historiaDesde(N.HECHOS, N.PERSONA.nacimiento);
+    assert.match(texto(renderToStaticMarkup(createElement(Historia.Papel, { historia: r.historia, id: papel.id }))).replace(/ ?\/ ?/g, '/'), /Presión en el consultorio 136\/84/);
+    assert.match(texto(pintar('presion')), /136\/84 la tomó Alma Ríos, de Cardiología, el 3 dic 2026/);
+    assert.doesNotMatch(readFileSync(new URL('../src/app/nuevo/clinica/caso-seguimiento.ts', import.meta.url), 'utf8'), /\b136\b[^\n]*\b84\b[^\n]*quien/, 'escrita una sola vez');
   });
   it('nada está fechado después de hoy', () => {
     for (const l of [C.PRESION_EN_CASA, C.SENSOR_DE_ERNESTO, C.DEDO_DE_ERNESTO, C.PESOS_EN_BE, C.ENTRENO_EN_BE, C.DURMIO_EN_BE, C.COMIO_EN_BE]) for (const x of l) assert.ok(x.fecha <= N.HOY, x.fecha);
