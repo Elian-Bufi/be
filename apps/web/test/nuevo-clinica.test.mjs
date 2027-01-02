@@ -57,6 +57,14 @@ describe('la historia', () => {
     assert.match(abiertos.find((a) => a.id === 'repetir-tsh').dice, /la fecha ya pasó/);
     assert.match(abiertos.find((a) => a.id === 'repetir-densitometria').dice, /sin decir para cuándo/);
   });
+  it('dice lo que consta, no lo que alguien hizo o dejó de hacer: en lo que se lee nadie «no miró» ni «no anotó»', () => {
+    const carpeta = new URL('../src/app/nuevo/clinica/', import.meta.url);
+    for (const a of readdirSync(carpeta).filter((x) => /\.tsx?$/.test(x))) {
+      const fuente = readFileSync(new URL(a, carpeta), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, '');
+      assert.doesNotMatch(fuente, /nadie (lo |la |los |las )?(ley|mir|anot|junt|nombr|vio|firm|revis|cont)|sin (mirar|leer)\b|no (se|le) (volvió a medir|repitió|midieron)/i, a);
+    }
+    for (const a of L.loAbierto(historia)) assert.doesNotMatch(`${a.titulo} ${a.dice}`, /nadie|sin mirar/i, a.id);
+  });
   it('si una consulta mira la creatinina, deja de estar abierta sin que nadie toque una lista', () => {
     const mira = (reviso) => D.agregarHecho(historia, { id: 'mirada', fecha: '2026-12-30', cargado: '2026-12-30', autor: { nombre: 'Irene Sosa', area: 'clinica' }, origen: 'consulta', clase: 'consulta', titulo: 'Control', reviso });
     const r = mira([{ hecho: 'l6', valor: 'creatinina' }, { hecho: 'l7', valor: 'creatinina' }]);
@@ -254,13 +262,30 @@ describe('explicar', () => {
     for (const p of ['rinones', 'corazon_d', 'estomago']) assert.ok(e.partes[0].cuerpo.luz.includes(p));
     assert.match(e.cuenta.at(-1), /de 0,78 a 1,24 entre 2023 y 2026.*desde 2019.*desde 2026/);
     assert.ok(e.cuenta.at(-1).endsWith('Que coincida no quiere decir que una cosa venga de la otra.'));
-    assert.match(e.elDibujo, /no hay ninguna toma de presión/);
+    assert.ok(e.elDibujo.includes('La última presión de casa es un promedio de 139/86: la anotó ella en BE, del 14 dic al 18 dic 2026. En el consultorio fue 136/84, el 3 dic 2026.'), e.elDibujo);
+    assert.doesNotMatch(e.elDibujo, /porque|por eso|a causa|ninguna toma/i);
+    const sin = E.elConjunto(historia, []).elDibujo;
+    assert.ok(sin.includes('La presión que se toma en casa no la comparte. En el consultorio fue 136/84'), sin);
+    assert.doesNotMatch(sin, /139/);
+  });
+});
+
+describe('el filtrado, como lo pide la norma citada', () => {
+  it('con creatinina trazable va el número hasta 90; sin ella, «mayor o igual a 60». La cita dice las dos cosas', () => {
+    const con = (trazable) => D.filtrado({ creatinina: 0.78, edad: 56, sexo: 'mujer', trazable });
+    assert.deepEqual([con(true).formula, con(true).texto], ['ckd-epi-2021', '89']);
+    assert.deepEqual([con(false).formula, con(false).texto], ['mdrd-4', 'mayor o igual a 60']);
+    assert.match(D.FUENTES_CLINICAS.ckdarTope.cita, /mayor o igual a 60.*CKD-EPI \(2021\), se podrá informar hasta 90/);
+    for (const h of C.HECHOS) if (h.valores?.creatinina) assert.equal(h.valores.creatinina.trazable, true, h.id);
   });
 });
 
 describe('el equipo', () => {
   const ve = (u, d) => D.queVe(u.quien, d, C.HOY);
   const uno = (id) => Q.losDelEquipo().find((u) => u.id === id);
+  it('una indicación no lleva un corte que no tenga fuente', () => {
+    for (const f of Object.values(D.FRASES)) assert.doesNotMatch(f.dice, /sobre 10|\d+ ?(kg|kilos|minutos)/, f.dice);
+  });
   it('el entrenador y la nutricionista nunca reciben el dato: solo frases de la lista, firmadas', () => {
     const frases = new Set(Object.values(D.FRASES).map((f) => f.dice));
     for (const id of ['entrenador', 'nutricion'])
@@ -584,7 +609,7 @@ describe('cada pantalla entera, como abre', () => {
     assert.match(de('animo', 'otra'), /el título no alcanza/);
     assert.match(de('creatinina', 'hija'), /le dio permiso para ver sus operaciones y lo que toma/);
     assert.match(de('creatinina', 'kinesiologia'), /no es del movimiento/);
-    assert.match(de('creatinina', 'entrenador'), /nadie firmó nada/);
+    assert.match(de('creatinina', 'entrenador'), /no hay ninguna indicación firmada/);
   });
   it('el dibujo del tendón no llega a los renglones de abajo', () => {
     const tendon = E.lasEscenas(historia).find((e) => e.id === 'tendon');
@@ -644,7 +669,40 @@ describe('cada pantalla entera, como abre', () => {
   });
   it('el día que empieza un remedio, y el que cambia la dosis, ya cuentan', () => {
     for (const r of C.TOMA) assert.ok(L.loQueTomaba(r.desde).some((x) => x.nombre === r.nombre), r.nombre);
+    assert.equal(L.loQueTomaba('2026-03-08').at(-1).dosis, '600 mg cada 8 horas, por 7 días', 'el último día también cuenta');
+    for (const dia of ['2026-03-09', '2026-06-15', '2026-09-27']) {
+      assert.ok(!L.loQueTomaba(dia).some((x) => x.nombre === 'Ibuprofeno'), `${dia}: no se dice que lo tomaba`);
+      assert.deepEqual(L.loQueNoSeSabe(dia), ['No se sabe si tomaba ibuprofeno: entre el 8 mar 2026 y el 28 sept 2026 ningún papel lo dice.']);
+      assert.equal(L.tomabaEseDia(historia, dia).find((x) => x.nombre === 'Ibuprofeno').dosis, L.NO_SE_SABE);
+    }
+    for (const dia of ['2026-03-01', '2026-03-02', '2026-09-28', C.HOY]) assert.deepEqual(L.loQueNoSeSabe(dia), [], dia);
     for (const r of C.TOMA.filter((x) => x.cambia)) assert.equal(L.loQueTomaba(r.cambia.fecha).find((x) => x.nombre === r.nombre).dosis, r.cambia.dosis);
+  });
+  it('cada dosis está en un papel de ese remedio, y la que no está se dice que no está', () => {
+    for (const r of C.TOMA) {
+      const papeles = r.de.map((id) => C.HECHOS.find((h) => h.id === id));
+      assert.equal(papeles.map((h) => h.fecha).sort()[0], r.desde, `${r.nombre} empieza con su primer papel`);
+      for (const d of [r.dosis, r.cambia?.dosis].filter(Boolean)) {
+        const cuanto = /^(\d+) (mg|µg)/.exec(d);
+        if (!cuanto) assert.match(d, /sin dosis anotada/);
+        // «Pasa de 50 a 75 µg»: la unidad va una sola vez.
+        else assert.ok(papeles.some((h) => new RegExp(`\\b${cuanto[1]}\\b[^.;]*${cuanto[2]}`).test(h.texto)), `${r.nombre}: ningún papel dice ${cuanto[0]}`);
+      }
+    }
+    const i = C.TOMA.find((r) => r.nombre === 'Ibuprofeno');
+    assert.equal(D.diasEntre(i.desde, i.hasta) + 1, Number(/por (\d+) días/.exec(i.dosis)[1]), 'siete días, con el primero');
+    assert.ok(C.HECHOS.find((h) => h.id === 'guardia').texto.includes(i.dosis.replace(',', '')));
+  });
+  it('la hoja, el tiempo, los cruces y los días leen la misma lista', () => {
+    const nombres = C.TOMA.map((r) => r.nombre);
+    assert.deepEqual(C.HOJA.find((b) => b.titulo === 'Lo que toma').renglones.map((r) => r.nombre), nombres);
+    const t = enElTiempo(historia, 'creatinina');
+    assert.deepEqual([...t.matchAll(/<li><span>([^<]+)<\/span><span class="be-clinica__barra"/g)].map((m) => m[1]), nombres);
+    assert.deepEqual(L.tomabaEseDia(historia, C.HOY).map((x) => x.nombre), nombres);
+    const barra = (n) => t.split(`<span>${n}</span><span class="be-clinica__barra"`)[1].split('</li>')[0];
+    assert.equal(barra('Ibuprofeno').split('<i ').length - 1, 2, 'la barra se corta: en el medio no se sabe');
+    assert.match(barra('Ibuprofeno'), /right:\d/);
+    assert.match(barra('Levotiroxina'), /<b /);
   });
   it('un pedido que no está en la lista le toca a quien lo hizo; si lo anotó la persona, a clínica médica', () => {
     const toca = (area) => {

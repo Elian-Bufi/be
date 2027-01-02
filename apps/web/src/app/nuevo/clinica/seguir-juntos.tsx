@@ -4,12 +4,13 @@
  * Todos los análisis en la misma línea de tiempo, uno debajo del otro: cada uno con su escala y con el rango de su propio informe. Una
  * sola marca los recorre a todos y dice qué se sabía ese día: si no hubo un resultado, el último de antes, con su fecha.
  */
-import { COINCIDE_NO_ES_CAUSA, diasEntre, historiaDesde, serieDe, tandasDePresion, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
+import { COINCIDE_NO_ES_CAUSA, diasEntre, historiaDesde, losQueCruzan, serieDe, tandasDePresion, type PermisoDeCruce, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
 import { useEffect, useMemo, useState } from 'react';
 import { Falla } from '../piezas/falla';
 import { HECHOS, HOY, PERSONA, TOMA } from './caso';
 import { PRESION_EN_CASA } from './caso-seguimiento';
-import { cuando, escrito, LOS_VALORES, loQueTomaba, VALORES } from './lectura';
+import { comoEstaba, cuando, escrito, LOS_VALORES, NO_SE_SABE, VALORES } from './lectura';
+import { permisosDeNora, usePermisosDeNora } from './permisos-de-nora';
 import { Grafico, Punto, type Caja } from './seguir-grafico';
 
 interface UnPunto {
@@ -29,11 +30,11 @@ export interface Renglon {
 const delAnalisis = (p: PuntoDeLaSerie, dice: string): UnPunto => ({ fecha: p.fecha, valor: p.valor, dice, fuera: p.lugar === 'por-encima' || p.lugar === 'por-debajo', rango: p.rango && p.rango.desde !== null && p.rango.hasta !== null ? [p.rango.desde, p.rango.hasta] : null, exacto: !p.comparador });
 
 /** Los valores de la historia y, al final, la presión de casa: una por semana medida. */
-export function losRenglones(): readonly Renglon[] | null {
+export function losRenglones(permisos: readonly PermisoDeCruce[] = permisosDeNora()): readonly Renglon[] | null {
   const h = historiaDesde(HECHOS, PERSONA.nacimiento);
   if (!h.ok) return null;
   const van = LOS_VALORES.map((v): Renglon => ({ id: v, nombre: VALORES[v].nombre, unidad: VALORES[v].unidad, puntos: serieDe(h.historia, v).map((p) => delAnalisis(p, escrito(v, p))) }));
-  const presion = tandasDePresion(PRESION_EN_CASA).flatMap((t): readonly UnPunto[] => (t.cuenta.ok ? [{ fecha: t.hasta, valor: t.cuenta.promedio.alta, dice: `${t.cuenta.promedio.alta}/${t.cuenta.promedio.baja}`, fuera: t.cuenta.llegaAlCorte, rango: null, exacto: true }] : []));
+  const presion = tandasDePresion(losQueCruzan(permisos, 'presion', PRESION_EN_CASA, HOY)).flatMap((t): readonly UnPunto[] => (t.cuenta.ok ? [{ fecha: t.hasta, valor: t.cuenta.promedio.alta, dice: `${t.cuenta.promedio.alta}/${t.cuenta.promedio.baja}`, fuera: t.cuenta.llegaAlCorte, rango: null, exacto: true }] : []));
   return [...van, { id: 'presion', nombre: 'Presión en casa', unidad: 'la alta', puntos: presion }].filter((r) => r.puntos.length);
 }
 /** Lo que se sabía de un valor ese día: el de ese día o el último de antes. */
@@ -42,7 +43,8 @@ export const loQueSeSabia = (r: Renglon, fecha: string): UnPunto | null => r.pun
 const [IZQ, DER, CIELO] = [8, 12, 6];
 
 export function SeguirJuntos() {
-  const renglones = useMemo(losRenglones, []);
+  const permisos = usePermisosDeNora();
+  const renglones = useMemo(() => losRenglones(permisos), [permisos]);
   const fechas = useMemo(() => [...new Set((renglones ?? []).flatMap((r) => r.puntos.map((p) => p.fecha)))].sort(), [renglones]);
   const [cual, setCual] = useState(fechas.length - 1);
   // El renglón de los años mide lo mismo que el hueco de la lista (1.5rem), también con la letra grande.
@@ -56,8 +58,7 @@ export function SeguirJuntos() {
   const anios = Array.from({ length: Number(HOY.slice(0, 4)) - Number(desde.slice(0, 4)) }, (_, i) => `${Number(desde.slice(0, 4)) + 1 + i}-01-01`);
   const esEseDia = renglones.filter((r) => r.puntos.some((p) => p.fecha === fecha));
   const dice = `${cuando(fecha)}: ${esEseDia.map((r) => `${r.nombre} ${loQueSeSabia(r, fecha)!.dice}`).join(', ')}`;
-  const antes = fechas[0] === fecha ? null : loQueTomaba(fechas[cual - 1]!).map((t) => `${t.nombre} ${t.dosis}`);
-  const toma = loQueTomaba(fecha);
+  const antes = fechas[0] === fecha ? null : fechas[cual - 1]!;
   return (
     <section className="be-seguir__juntos" aria-labelledby="seguir-juntos">
       <header>
@@ -127,11 +128,11 @@ export function SeguirJuntos() {
           <h3>Lo que tomaba ese día</h3>
           <ul className="be-seguir__tomaba">
             {TOMA.map((t) => {
-              const ya = toma.find((x) => x.nombre === t.nombre);
-              const nuevo = ya && antes && !antes.includes(`${ya.nombre} ${ya.dosis}`);
+              const ese = comoEstaba(t, fecha);
+              const nuevo = ese.dosis !== null && antes !== null && comoEstaba(t, antes).dosis !== ese.dosis;
               return (
-                <li key={t.nombre} data-va={ya ? '' : undefined}>
-                  <strong>{t.nombre}</strong> {ya ? ya.dosis : 'todavía no'}
+                <li key={t.nombre} data-va={ese.dosis ? '' : undefined}>
+                  <strong>{t.nombre}</strong> {ese.dosis ?? (ese.estaba === 'todavia-no' ? 'todavía no' : NO_SE_SABE.toLowerCase())}
                   {nuevo ? <small>Cambió desde la fecha anterior</small> : null}
                 </li>
               );

@@ -141,6 +141,35 @@
   font-size: 1rem;
 }
 
+/* ─── La glucosa, cuando no se la sigue en casa ─── */
+.be-seguir__de-ella {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  align-items: start;
+  gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
+  max-width: 64rem;
+  padding-block: 1rem;
+}
+
+.be-seguir__de-ella > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.875rem;
+}
+
+.be-seguir__de-ella > section:last-child {
+  padding: 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.be-seguir__de-ella blockquote {
+  margin: 0;
+  font: 300 1.5rem/2rem var(--be-titulo);
+}
+
 /* ─── Presión ─── */
 .be-seguir__tanda > rect {
   fill: transparent;

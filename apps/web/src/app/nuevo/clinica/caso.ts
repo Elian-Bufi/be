@@ -45,7 +45,7 @@ const CONTROL_DE_NOVIEMBRE = 'Muñecas y dedos inflamados otra vez. Empieza pred
 
 export const HECHOS: readonly Hecho[] = [
   hecho('vesicula', '1994', 'persona', 'cirugia', 'Operación de vesícula', { texto: 'Lo contó Nora en la guardia. No hay papel de esa operación.', origen: 'lo-conto' }),
-  hecho('hipo', '2011-06-07', 'endocrinologia', 'consulta', 'Hipotiroidismo: empieza el tratamiento', { texto: 'Empieza levotiroxina.' }),
+  hecho('hipo', '2011-06-07', 'endocrinologia', 'consulta', 'Hipotiroidismo: empieza el tratamiento', { texto: 'Empieza levotiroxina, 50 µg por día.' }),
   hecho('ar', '2016-09-05', 'reumatologia', 'consulta', 'Artritis reumatoidea: empieza el tratamiento', { texto: 'Manos y muñecas inflamadas de los dos lados. Factor reumatoideo y anti-CCP positivos. Empieza metotrexato 15 mg y ácido fólico 5 mg, una vez por semana.' }),
   hecho('dipirona', '2018-05-11', 'reumatologia', 'consulta', 'Control de artritis', { texto: 'En la evolución dice: «erupción en la piel después de tomar dipirona».' }),
   hecho('hta', '2019-04-02', 'cardiologia', 'consulta', 'Hipertensión: empieza el tratamiento', { texto: 'Empieza losartán 50 mg por día.' }),
@@ -81,7 +81,7 @@ export const HECHOS: readonly Hecho[] = [
   hecho('hombro-3', '2026-10-05', 'traumatologia', 'consulta', 'Se propone operar', { texto: 'Reparación del tendón por artroscopía, el 11 de febrero. Se piden los estudios de antes de operar.', pide: [{ id: 'antes-de-operar', que: 'Los estudios de antes de operar', antesDe: '2027-02-11', partes: ['Análisis de sangre', 'Electrocardiograma'] }] }),
   hecho('l7', '2026-11-24', 'traumatologia', 'laboratorio', 'Análisis de antes de operar', { texto: 'Coagulación y glucosa dentro del rango.', v: { creatinina: 1.24, hemoglobina: 11.7, potasio: 5 }, contesta: [{ pedido: 'antes-de-operar', partes: ['Análisis de sangre'] }] }),
   hecho('electro', '2026-11-26', 'cardiologia', 'funcion', 'Electrocardiograma', { texto: 'Ritmo sinusal, 72 latidos por minuto. PR 160, QRS 90 y QT 390 milisegundos. Sin alteraciones.', contesta: [{ pedido: 'antes-de-operar', partes: ['Electrocardiograma'] }] }),
-  hecho('antes-de-operar', '2026-12-03', 'cardiologia', 'consulta', 'Consulta antes de operar', { texto: 'Puede operarse, según el electrocardiograma y el ecocardiograma. Anota losartán 50 mg y levotiroxina 50 µg. No nombra los análisis de noviembre.', v: { peso: 62.1 } }),
+  hecho('antes-de-operar', '2026-12-03', 'cardiologia', 'consulta', 'Consulta antes de operar', { texto: 'Puede operarse, según el electrocardiograma y el ecocardiograma. Anota losartán 50 mg y levotiroxina 50 µg. No nombra los análisis de noviembre.', v: { peso: 62.1 }, presion: { alta: 136, baja: 84 } }),
 ];
 
 export const VIENE = [
@@ -97,6 +97,32 @@ export interface Renglon {
   readonly abierto?: string;
   readonly falta?: boolean;
 }
+/** Un remedio, con sus fechas y los papeles que lo nombran. */
+export interface Remedio {
+  readonly nombre: string;
+  readonly desde: string;
+  readonly dosis: string;
+  /** El último día de esa indicación, si tenía uno. De ahí hasta `cambia`, los papeles no dicen si lo tomaba. */
+  readonly hasta?: string;
+  readonly cambia?: { readonly fecha: string; readonly dosis: string };
+  readonly de: readonly string[];
+  readonly abierto?: string;
+  /** Lo que hay que saber al leerlo en la hoja. */
+  readonly ojo?: string;
+}
+/** Lo que toma. **Es la única lista**: de acá salen la hoja, las barras debajo de cada valor, los cruces y lo que tomaba cada día. */
+export const TOMA: readonly Remedio[] = [
+  { nombre: 'Metotrexato', desde: '2016-09-05', dosis: '15 mg, una vez por semana', de: ['ar', 'control-25'] },
+  { nombre: 'Ácido fólico', desde: '2016-09-05', dosis: '5 mg, una vez por semana', de: ['ar', 'control-25'] },
+  { nombre: 'Prednisona', desde: '2025-11-24', dosis: '5 mg por día', de: ['control-25'] },
+  { nombre: 'Losartán', desde: '2019-04-02', dosis: '50 mg por día', de: ['hta', 'antes-de-operar'] },
+  { nombre: 'Levotiroxina', desde: '2011-06-07', dosis: '50 µg por día', cambia: { fecha: '2026-06-29', dosis: '75 µg por día' }, de: ['hipo', 'tiroides-26', 'antes-de-operar'], abierto: 'levotiroxina', ojo: 'Otro papel dice 50.' },
+  { nombre: 'Ibuprofeno', desde: '2026-03-02', dosis: '600 mg cada 8 horas, por 7 días', hasta: '2026-03-08', cambia: { fecha: '2026-09-28', dosis: 'los días de dolor, sin dosis anotada' }, de: ['guardia', 'kine-2'], abierto: 'ibuprofeno', ojo: 'Se había indicado por 7 días.' },
+];
+const enLaHoja = (r: Remedio): Renglon => {
+  const dosis = r.cambia?.dosis ?? r.dosis;
+  return { nombre: r.nombre, dice: r.ojo ? `${dosis[0].toUpperCase()}${dosis.slice(1)}. ${r.ojo}` : dosis, de: r.de, abierto: r.abierto };
+};
 export const HOJA: readonly { readonly titulo: string; readonly renglones: readonly Renglon[] }[] = [
   { titulo: 'Alergias', renglones: [{ nombre: 'Dipirona', dice: 'Erupción en la piel. Otro papel dice que no tiene alergias.', de: ['dipirona', 'guardia'], abierto: 'alergia' }] },
   {
@@ -110,14 +136,7 @@ export const HOJA: readonly { readonly titulo: string; readonly renglones: reado
   },
   {
     titulo: 'Lo que toma',
-    renglones: [
-      { nombre: 'Metotrexato', dice: '15 mg, una vez por semana', de: ['ar', 'control-25'] },
-      { nombre: 'Ácido fólico', dice: '5 mg, una vez por semana', de: ['ar', 'control-25'] },
-      { nombre: 'Prednisona', dice: '5 mg por día', de: ['control-25'] },
-      { nombre: 'Losartán', dice: '50 mg por día', de: ['hta', 'antes-de-operar'] },
-      { nombre: 'Levotiroxina', dice: '75 µg por día. Otro papel dice 50.', de: ['hipo', 'tiroides-26', 'antes-de-operar'], abierto: 'levotiroxina' },
-      { nombre: 'Ibuprofeno', dice: 'Los días de dolor. Se indicó por 7 días.', de: ['guardia', 'kine-2'], abierto: 'ibuprofeno' },
-    ],
+    renglones: TOMA.map(enLaHoja),
   },
   {
     titulo: 'Operaciones',
@@ -135,27 +154,18 @@ export const HOJA: readonly { readonly titulo: string; readonly renglones: reado
   },
 ];
 
-/** Cada remedio con sus fechas: va debajo de cada valor en el tiempo. */
-export const TOMA: readonly { readonly nombre: string; readonly desde: string; readonly dosis: string; readonly cambia?: { readonly fecha: string; readonly dosis: string } }[] = [
-  { nombre: 'Metotrexato', desde: '2016-09-05', dosis: '15 mg por semana' },
-  { nombre: 'Losartán', desde: '2019-04-02', dosis: '50 mg por día' },
-  { nombre: 'Levotiroxina', desde: '2011-06-07', dosis: '50 µg por día', cambia: { fecha: '2026-06-29', dosis: '75 µg por día' } },
-  { nombre: 'Prednisona', desde: '2025-11-24', dosis: '5 mg por día' },
-  { nombre: 'Ibuprofeno', desde: '2026-03-02', dosis: '600 mg cada 8 horas, por 7 días', cambia: { fecha: '2026-09-28', dosis: '600 mg, los días de dolor' } },
-];
-
 /** Cómo se cuenta lo que BE encuentra solo. La clave es el valor sin mirar o el pedido sin respuesta. */
 export const COMO_SE_CUENTA: Readonly<Record<string, { readonly titulo: string; readonly toca: AreaMedica; readonly de: readonly string[] }>> = {
-  creatinina: { titulo: 'La creatinina pasó el rango y nadie lo anotó', toca: 'clinica', de: ['l6', 'l7', 'antes-de-operar'] },
+  creatinina: { titulo: 'La creatinina pasó el rango y ninguna consulta la nombra', toca: 'clinica', de: ['l6', 'l7', 'antes-de-operar'] },
   hemoglobina: { titulo: 'La hemoglobina viene bajando', toca: 'clinica', de: ['l1', 'l5', 'l7'] },
-  'repetir-tsh': { titulo: 'Se cambió la dosis y no se volvió a medir', toca: 'endocrinologia', de: ['l6', 'tiroides-26'] },
-  'repetir-eco': { titulo: 'La ecografía de tiroides no se repitió', toca: 'endocrinologia', de: ['eco-tiroides'] },
+  'repetir-tsh': { titulo: 'Se cambió la dosis y no hay otra TSH cargada', toca: 'endocrinologia', de: ['l6', 'tiroides-26'] },
+  'repetir-eco': { titulo: 'Se sugirió repetir la ecografía de tiroides y no hay otra', toca: 'endocrinologia', de: ['eco-tiroides'] },
   'repetir-densitometria': { titulo: 'Se pidió una densitometría y falta el resultado', toca: 'reumatologia', de: ['dmo', 'control-25'] },
 };
 /** Lo que una máquina no puede saber sola: lo anotó Irene Sosa al armar la hoja. */
 export const ANOTADO: readonly { readonly id: string; readonly titulo: string; readonly dice: string; readonly toca: AreaMedica; readonly de: readonly string[] }[] = [
-  { id: 'ibuprofeno', titulo: 'El ibuprofeno de marzo sigue', dice: 'La guardia lo indicó por 7 días. En septiembre Nora contó que lo toma los días de dolor. Ninguna consulta médica lo anotó entre los remedios.', toca: 'traumatologia', de: ['guardia', 'kine-2'] },
-  { id: 'peso', titulo: 'Bajó 6 kilos y nadie lo juntó', dice: 'De 68,4 a 62,1 en tres años. El peso está en cinco consultas de cuatro áreas, y cada una anotó solo el suyo.', toca: 'clinica', de: ['control-23', 'control-24', 'control-25', 'tiroides-26', 'antes-de-operar'] },
+  { id: 'ibuprofeno', titulo: 'El ibuprofeno de marzo sigue', dice: 'La guardia lo indicó por 7 días. En septiembre Nora contó que lo toma los días de dolor. Ninguna consulta médica lo nombra entre los remedios.', toca: 'traumatologia', de: ['guardia', 'kine-2'] },
+  { id: 'peso', titulo: 'Bajó 6 kilos y ninguna consulta lo nombra', dice: 'De 68,4 a 62,1 en tres años. El peso está en cinco consultas de cuatro áreas, y cada una anotó solo el suyo.', toca: 'clinica', de: ['control-23', 'control-24', 'control-25', 'tiroides-26', 'antes-de-operar'] },
   { id: 'alergia', titulo: 'Dos papeles no coinciden sobre la alergia', dice: 'Reumatología anotó una erupción por dipirona. La hoja de la guardia dice «niega alergias».', toca: 'clinica', de: ['dipirona', 'guardia'] },
   { id: 'levotiroxina', titulo: 'Dos dosis de levotiroxina', dice: 'Endocrinología la pasó a 75 µg en junio. Cardiología anotó 50 en diciembre.', toca: 'endocrinologia', de: ['tiroides-26', 'antes-de-operar'] },
   { id: 'papel-del-94', titulo: 'Falta el papel de la operación de 1994', dice: 'Solo está lo que contó Nora. Se le puede pedir a la institución donde se operó, si todavía lo guarda.', toca: 'cirugia', de: ['vesicula'] },
@@ -214,7 +224,7 @@ export const DATOS: readonly DatoDelEquipo[] = [
     id: 'creatinina',
     clase: 'analisis',
     titulo: 'Llegó una creatinina',
-    detalle: '1,24 mg/dl en el análisis del 24 de noviembre. Rango del informe: de 0,5 a 1,1. Todavía no la miró ninguna consulta.',
+    detalle: '1,24 mg/dl en el análisis del 24 de noviembre. Rango del informe: de 0,5 a 1,1. Ninguna consulta la nombra todavía.',
     parte: { farmacia: { titulo: 'Un resultado para revisar lo que toma', detalle: 'Creatinina 1,24 mg/dl, del 24 de noviembre. Sirve para revisar la lista con quien la indicó.' }, enfermeria: { titulo: 'Hay un análisis para avisar', detalle: 'Es del 24 de noviembre y tiene que verlo Clínica médica.' } },
     indicacion: null,
   },
@@ -242,10 +252,10 @@ export const DATOS: readonly DatoDelEquipo[] = [
   },
 ];
 
-/** Lo que cuenta la dirección: de un mes cerrado, cuántas personas tienen un resultado fuera de rango que nadie miró. */
+/** Lo que cuenta la dirección: de un mes cerrado, cuántas personas tienen un resultado fuera de rango que ninguna consulta nombró. */
 export const TABLERO: { readonly mes: string; readonly que: string; readonly grupos: readonly GrupoContado[]; readonly distintas: { readonly personas: number; readonly casos: number } } = {
   mes: '2026-11',
-  que: 'Resultados fuera de rango que nadie miró en 15 días',
+  que: 'Resultados fuera de rango que ninguna consulta nombró en 15 días',
   grupos: [
     { nombre: 'Clínica médica', personas: 212, casos: 19 },
     { nombre: 'Cardiología', personas: 148, casos: 11 },

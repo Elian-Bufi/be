@@ -1,14 +1,15 @@
 'use client';
 
 /** La presión en casa: cada semana que se midió, con su promedio y los dos cortes. Cada raya va de la baja a la alta. */
-import { consultorioYCasa, esMuyAlta, SI_ES_MUY_ALTA, tandasDePresion, type DondeEstaAlta } from '@be/domain/dist/clinica';
+import { consultorioYCasa, esMuyAlta, losQueCruzan, SI_ES_MUY_ALTA, tandasDePresion, type DondeEstaAlta, type Tanda } from '@be/domain/dist/clinica';
 import { useState } from 'react';
 import { Segmento } from '../piezas/segmento';
-import { PERSONA } from './caso';
+import { HOY, PERSONA } from './caso';
 import { EN_EL_CONSULTORIO, PRESION_EN_CASA } from './caso-seguimiento';
 import { Fecha, Fuentes } from './comunes';
 import { Cuerpo } from './cuerpo';
 import { cuando, fuentesDe, type EnElCuerpo } from './lectura';
+import { loApago, usePermisosDeNora } from './permisos-de-nora';
 import { escala, sinAnio } from './seguir';
 import { Grafico, Punto, type Caja } from './seguir-grafico';
 
@@ -31,7 +32,32 @@ const DONDE_ESTA: Readonly<Record<DondeEstaAlta, string>> = {
 };
 
 export function SeguirPresion() {
-  const tandas = tandasDePresion(PRESION_EN_CASA);
+  const permisos = usePermisosDeNora();
+  const tandas = tandasDePresion(losQueCruzan(permisos, 'presion', PRESION_EN_CASA, HOY));
+  const apago = loApago(permisos, 'presion');
+  if (tandas.length) return <LaDeCasa tandas={tandas} />;
+  return (
+    <section className="be-seguir__lee" aria-labelledby="seguir-presion">
+      <h2 id="seguir-presion">La presión de casa no se ve</h2>
+      <p>{apago ? `${PERSONA.nombre} dejó de compartirla el ${cuando(apago)}. Lo elige ella, en «Con BE».` : `${PERSONA.nombre} no la comparte. Lo elige ella, en «Con BE».`}</p>
+      <h3>La última del consultorio</h3>
+      <p className="be-seguir__grande">
+        <strong>
+          {EN_EL_CONSULTORIO.alta}
+          <i>/</i>
+          {EN_EL_CONSULTORIO.baja}
+        </strong>
+        <span>
+          La tomó {EN_EL_CONSULTORIO.quien},
+          <br />
+          el <Fecha fecha={EN_EL_CONSULTORIO.fecha} />.
+        </span>
+      </p>
+    </section>
+  );
+}
+
+function LaDeCasa({ tandas }: { tandas: readonly Tanda[] }) {
   const tomas = tandas.flatMap((t, tanda) => t.tomas.map((toma) => ({ ...toma, tanda, primerDia: toma.fecha === t.desde })));
   const [cual, setCual] = useState(tomas.length - 1);
   const [mira, setMira] = useState<'tiempo' | 'como'>('tiempo');

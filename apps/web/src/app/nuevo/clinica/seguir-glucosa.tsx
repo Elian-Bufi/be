@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * La glucosa: catorce días de sensor puestos uno encima del otro, cada día con lo que comió y entrenó en BE, y las mediciones por dedo.
+ * La glucosa de Ernesto: catorce días de sensor puestos uno encima del otro, cada día con lo que comió y entrenó en BE, y las mediciones por dedo.
  * Las metas son las que eligió quien lo atiende. Lo que coincide se muestra; que una cosa venga de la otra no se dice.
  */
 import { BAJA_EN_LA_GUIA, COINCIDE_NO_ES_CAUSA, compararDias, FRANJAS_DEL_SENSOR, glucosaDelDedo, METAS_DEL_DEDO, tiempoDelSensor, unDiaPromedio, type FranjaDelSensor, type MetaCumplida, type MomentoDelDia } from '@be/domain/dist/clinica';
@@ -154,7 +154,7 @@ function Juntos({ children }: { children: React.ReactNode }) {
               Promedio de {t.promedio} mg/dl. Se mueve {t.varia} de cada 100 alrededor de ese promedio; el consenso propone hasta 36.
             </p>
             <h3>Para contárselo a {ERNESTO.nombre}</h3>
-            <p>La línea es lo más común a cada hora. La franja oscura es donde estuvo la mitad de los días; la clara, casi todos. Donde la franja es ancha, los días se parecen menos entre sí.</p>
+            <p>La línea es el valor del medio a cada hora: la mitad de las veces estuvo por encima y la otra mitad, por debajo. La franja oscura es donde estuvo la mitad de los días; la clara, casi todos. Donde la franja es ancha, los días se parecen menos entre sí.</p>
             <p className="be-nota">
               Del {sinAnio(t.desde)} al {cuando(t.hasta)}, con datos del {t.datos} por ciento del tiempo. Las metas las eligió {ERNESTO.medica}. {t.noDice}
             </p>
@@ -347,7 +347,7 @@ function PorDedo({ children }: { children: React.ReactNode }) {
               <li data-de="otro">A otra hora: sin meta propia</li>
             </ul>
             <p>
-              {c.bajas.length === 0 ? 'Ninguna de 70 o menos.' : `${c.bajas.length === 1 ? 'Una' : c.bajas.length} de 70 o menos: ${c.bajas.map((b) => `${b.valor} el ${sinAnio(b.fecha)} a las ${b.hora}`).join('; ')}.`} Para la guía nacional, desde 70 ya es baja.
+              {c.bajas.length === 0 ? 'Ninguna de 70 o menos.' : `${c.bajas.length === 1 ? 'Una' : c.bajas.length} de 70 o menos: ${c.bajas.map((b) => `${b.valor} el ${sinAnio(b.fecha)} a las ${b.hora}`).join('; ')}.`} Para la guía nacional, 70 o menos ya es baja.
             </p>
             <h3>Para que el número salga bien</h3>
             <p>Manos lavadas y secas. Un resto de comida en el dedo hace que el número salga más alto de lo que es.</p>

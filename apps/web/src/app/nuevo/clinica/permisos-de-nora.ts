@@ -23,6 +23,8 @@ const cambiar = (van: readonly PermisoDeCruce[]): void => {
 export const permisosDeNora = (): readonly PermisoDeCruce[] => permisos;
 /** La lista vigente. La pantalla que la usa se vuelve a dibujar cuando cambia. */
 export const usePermisosDeNora = (): readonly PermisoDeCruce[] => useSyncExternalStore(escuchar, permisosDeNora, permisosDeNora);
+/** El día que lo apagó, si está apagado y alguna vez lo compartió. */
+export const loApago = (van: readonly PermisoDeCruce[], dato: DatoQueCruza): string | null => (loComparte(van, dato) ? null : (van.findLast((p) => p.dato === dato)?.retirado ?? null));
 export const loComparte = (van: readonly PermisoDeCruce[], dato: DatoQueCruza): boolean => van.some((p) => p.dato === dato && p.retirado === null);
 
 /** Prende o apaga uno, hoy. Si lo apagó hoy y se arrepintió, vuelve el que estaba, con su fecha. */

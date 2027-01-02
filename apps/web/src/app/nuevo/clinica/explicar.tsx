@@ -13,14 +13,16 @@ import { Cuerpo } from './cuerpo';
 import { PorDentro } from './dibujos';
 import { elConjunto, lasEscenas, type Escena, type EscenaDelCuerpo, type IdDeEscena, type Paso, type Vez } from './escenas';
 import { cuando } from './lectura';
+import { usePermisosDeNora } from './permisos-de-nora';
 
 type Cual = IdDeEscena | 'conjunto';
 
 export function Explicar() {
+  const permisos = usePermisosDeNora();
   const todo = useMemo(() => {
     const h = historiaDesde(HECHOS, PERSONA.nacimiento);
-    return h.ok ? { escenas: lasEscenas(h.historia), conjunto: elConjunto(h.historia) } : null;
-  }, []);
+    return h.ok ? { escenas: lasEscenas(h.historia), conjunto: elConjunto(h.historia, permisos) } : null;
+  }, [permisos]);
   const [cual, setCual] = useState<Cual>('filtro');
   const [donde, setDonde] = useState<'cuerpo' | 'dentro'>('cuerpo');
   const escena = todo?.escenas.find((e) => e.id === cual);

@@ -15,7 +15,7 @@ export interface UnoDelEquipo {
 }
 export const NIVEL: Readonly<Record<LoQueVe['nivel'], string>> = { todo: 'Lo ve entero', 'su-parte': 'Ve su parte', indicaciones: 'Recibe qué puede hacer', nada: 'No lo ve' };
 
-const SIN_INDICACION = 'Solo recibe qué puede hacer, firmado por un médico, y de esto nadie firmó nada.';
+const SIN_INDICACION = 'Solo recibe qué puede hacer, firmado por un médico, y de esto no hay ninguna indicación firmada.';
 const MEDICO = 'La atiende y tiene un turno o un pase vigente con ella.';
 export const losDelEquipo = (): readonly UnoDelEquipo[] => [
   { id: 'clinica', nombre: 'Clínica médica', persona: EQUIPO.clinica, quien: { rol: 'clinica', laAtiende: true }, porQue: MEDICO },

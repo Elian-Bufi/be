@@ -5,9 +5,12 @@
  * - **BE no promete un estudio que nadie pidió.** Si hay un pedido en la historia, se cuenta; si no, queda como pregunta.
  * - **Lo que un estudio no midió, el dibujo no lo inventa.**
  */
-import { conComa, edadEn, filtradoHabitual, loQueQuedoAbierto, redondear, serieDe, type Historia, type IdDeValor, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
+import { conComa, edadEn, filtradoHabitual, loQueQuedoAbierto, losQueCruzan, redondear, serieDe, tandasDePresion, vigentes, type Historia, type IdDeValor, type PermisoDeCruce, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
 import { DEL_HOMBRO, DESPUES_DE_LA_TSH, HOY, PERSONA, TOMA } from './caso';
+import { PRESION_EN_CASA } from './caso-seguimiento';
 import { cuando, ENTERO, escrito, filtradoDe, fuentesDe, SANGRE, TENDON, type EnElCuerpo, type FuenteALaVista, type ValorQueSeMira } from './lectura';
+import { permisosDeNora } from './permisos-de-nora';
+import { sinAnio } from './seguir';
 
 export type IdDeEscena = 'filtro' | 'oxigeno' | 'orden' | 'tendon';
 /** Una de las veces que se midió: el número del informe y el que usa el dibujo. */
@@ -252,7 +255,7 @@ export function lasEscenas(historia: Historia): readonly Escena[] {
       cuenta: (esta, primera) => enFrases(pasosDeLaOrden(esta, primera)),
       dicho: (esta, primera) => `La orden es de ${esta.escrito} mUI/l.${esta === primera ? '' : ` La primera vez, el ${cuando(primera.fecha)}, ${primera.escrito}.`} La respuesta de la tiroides está sin medir.`,
       enCasa: EL_TERMOSTATO,
-      elDibujo: `Hay más puntos cuando la orden es más fuerte. La respuesta va cortada porque a ${PERSONA.nombre} no le midieron T4 libre.`,
+      elDibujo: `Hay más puntos cuando la orden es más fuerte. La respuesta va cortada porque en los papeles de ${PERSONA.nombre} no hay T4 libre.`,
       noDecir: 'La tiroides te cambió el peso.',
       porQueNo: 'Este análisis solo no explica un cambio de peso.',
       preguntale: COMO_LA_TOMAS,
@@ -279,7 +282,14 @@ export function lasEscenas(historia: Historia): readonly Escena[] {
 }
 
 /** El riñón, la presión y lo que toma, sobre el mismo cuerpo. Dice qué tienen que ver en general; de ella, solo qué coincidió. */
-export function elConjunto(historia: Historia): EscenaDelCuerpo {
+/** Lo último que hay de la presión: de dónde sale y de cuándo es. No dice qué quiere decir ni de qué viene. */
+function laPresionQueHay(historia: Historia, permisos: readonly PermisoDeCruce[]): string {
+  const t = tandasDePresion(losQueCruzan(permisos, 'presion', PRESION_EN_CASA, HOY)).findLast((x) => x.cuenta.ok);
+  const enCasa = t?.cuenta.ok ? `La última presión de casa es un promedio de ${t.cuenta.promedio.alta}/${t.cuenta.promedio.baja}: la anotó ella en BE, del ${sinAnio(t.desde)} al ${cuando(t.hasta)}.` : 'La presión que se toma en casa no la comparte.';
+  const c = vigentes(historia).findLast((h) => h.presion);
+  return c?.presion ? `${enCasa} En el consultorio fue ${c.presion.alta}/${c.presion.baja}, el ${cuando(c.fecha)}.` : enCasa;
+}
+export function elConjunto(historia: Historia, permisos: readonly PermisoDeCruce[] = permisosDeNora()): EscenaDelCuerpo {
   const corazon = SANGRE.filter((p) => p !== 'art_cabeza');
   const todo: EnElCuerpo = { luz: [...corazon, 'rinones', 'estomago'], foco: ['corazon_d', 'rinones'], alto: 1.05, giro: 0.35, dicho: 'El corazón, las arterias, el estómago y los riñones' };
   const s = serieDe(historia, 'creatinina').filter((p) => !p.comparador);
@@ -333,7 +343,7 @@ export function elConjunto(historia: Historia): EscenaDelCuerpo {
     ],
     cuenta: enFrases(pasos),
     enCasa: MISMA_CANERIA,
-    elDibujo: `Muestra dónde queda cada cosa, no qué le pasa a ${PERSONA.nombre}. En estos papeles no hay ninguna toma de presión: no se puede decir cómo la tiene.`,
+    elDibujo: `Muestra dónde queda cada cosa, no qué le pasa a ${PERSONA.nombre}. ${laPresionQueHay(historia, permisos)}`,
     noDecir: 'El ibuprofeno te dañó los riñones.',
     porQueNo: 'Que dos cosas coincidan en el tiempo no alcanza para decirlo. Tampoco conviene que cambie algo de lo que toma sin hablarlo con quien se lo indicó.',
     preguntale: QUE_TOMAS,

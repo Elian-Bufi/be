@@ -95,6 +95,12 @@ test('una corrección no se lleva un resultado sin decirlo', () => {
   const c = (mas: Partial<Hecho>, x: Historia = h, de = 'a') => agregarHecho(x, hecho('c', '2026-01-01', { cargado: '2026-01-05', ...mas, corrige: { hecho: de, porque: 'Tenía un error', ...mas.corrige } }));
   const sin = c({});
   assert.match(sin.ok ? '' : sin.motivo, /Creatinina/);
+  const conPresion = armar(hecho('p', '2026-01-01', { presion: { alta: 136, baja: 84 } }));
+  const falta = (r: ReturnType<typeof agregarHecho>) => (r.ok ? '' : r.motivo);
+  const corrige = (mas: Partial<Hecho>) => agregarHecho(conPresion, hecho('p2', '2026-01-01', { cargado: '2026-01-02', corrige: { hecho: 'p', porque: 'Estaba mal' }, ...mas }));
+  assert.match(falta(corrige({})), /qué pasa con la presión/);
+  assert.ok(corrige({ presion: { alta: 126, baja: 84 } }).ok && corrige({ corrige: { hecho: 'p', porque: 'Era de otra hoja', quita: ['presion'] } }).ok);
+  assert.match(falta(corrige({ presion: { alta: 84, baja: 136 } })), /baja no puede ser/);
   const quita = c({ corrige: { hecho: 'a', porque: 'Era de otra hoja', quita: ['creatinina'] } });
   assert.ok(quita.ok && dicho(quita.historia).length === 0);
   assert.equal(c({}, AJENO(), 'b').ok, false, 'deshacer un retiro trae de vuelta lo que decía');

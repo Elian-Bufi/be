@@ -8,6 +8,7 @@
  */
 import { COMPARADORES, diasEntre, entreQueDias, esAnteriorSeguro, esFechaCivil, sumarDias, type Comparador } from './comun';
 import { ANALISIS, lugarEnElRango, type IdAnalisis, type Lugar, type RangoDelInforme } from './laboratorio';
+import { presionQueNoEntra, type Presion } from './presion-y-corazon';
 import type { AreaMedica } from './quien-ve';
 
 /** De dónde salió. Lo que contó la persona vale, y se dice que lo contó ella. */
@@ -52,6 +53,8 @@ export interface Hecho {
   readonly titulo: string;
   readonly texto?: string;
   readonly valores?: Partial<Record<IdDeValor, ValorMedido>>;
+  /** La que se tomó en esa consulta. Van los dos números juntos, y el corte no lo trae el papel. */
+  readonly presion?: Presion;
   readonly pide?: readonly Pedido[];
   /** Pedidos que este hecho contesta. Si el pedido tiene partes, cuáles. */
   readonly contesta?: readonly { readonly pedido: string; readonly partes?: readonly string[] }[];
@@ -64,7 +67,7 @@ export interface Hecho {
    * deshace igual: con otro hecho, entero, que corrige al retiro. `quita`: los valores que estaban y no van más. Si la
    * corrección se olvida de uno no entra: un resultado fuera de rango no desaparece por un descuido.
    */
-  readonly corrige?: { readonly hecho: string; readonly porque: string; readonly retira?: boolean; readonly quita?: readonly IdDeValor[] };
+  readonly corrige?: { readonly hecho: string; readonly porque: string; readonly retira?: boolean; readonly quita?: readonly (IdDeValor | 'presion')[] };
   /** La persona no corrige lo que escribió un profesional: deja lo suyo al lado, y se leen los dos. */
   readonly alLadoDe?: string;
 }
@@ -141,6 +144,8 @@ export function agregarHecho(historia: Historia, hecho: Hecho, nacimiento?: stri
     const mal = valorQueNoEntra(k, v);
     if (mal) return no(mal);
   }
+  const malLaPresion = hecho.presion ? presionQueNoEntra(hecho.presion) : null;
+  if (malLaPresion) return no(malLaPresion);
 
   const cadenas = cadenasDe(historia);
   const cadenaDe = (id: string) => cadenas.find((c) => c.some((h) => h.id === id));
@@ -152,7 +157,9 @@ export function agregarHecho(historia: Historia, hecho: Hecho, nacimiento?: stri
     if (corregido.id !== c.hecho) return no('Ese hecho ya tiene una corrección: se corrige la última versión.');
     if (!c.porque.trim()) return no('Una corrección dice por qué.');
     if (corregido.corrige?.retira && c.retira) return no('Ese hecho ya se retiró.');
-    const habia = Object.keys([...suya].reverse().find((h) => !h.corrige?.retira)?.valores ?? {}) as IdDeValor[];
+    const laDeAntes = [...suya].reverse().find((h) => !h.corrige?.retira);
+    const habia = Object.keys(laDeAntes?.valores ?? {}) as IdDeValor[];
+    if (!c.retira && laDeAntes?.presion && !hecho.presion && !c.quita?.includes('presion')) return no('La corrección no dice qué pasa con la presión: va de nuevo, o se dice que se quita.');
     const olvida = c.retira ? undefined : habia.find((v) => !hecho.valores?.[v] && !c.quita?.includes(v));
     if (olvida) return no(`La corrección no dice qué pasa con ${olvida === 'peso' ? 'el peso' : ANALISIS[olvida].nombre}: va de nuevo, o se dice que se quita.`);
     if (esDeLaPersona && suya.some((h) => h.autor.area !== 'persona')) return no('Lo escribió un profesional: no se corrige, se agrega al lado lo que dice la persona.');

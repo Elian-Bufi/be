@@ -126,8 +126,17 @@ export function SeguirElectro() {
             <Regla nombre="Latidos por minuto" es="Cada cuánto late" valor={ELECTRO.latidos} unidad="" min={40} max={130} dentro={[60, 90]} borde={[60, 100]} dice={DICE[e.lugares.latidos]} />
             <Regla nombre="PR" es="Lo que tarda la orden en llegar abajo" valor={ELECTRO.pr} unidad="ms" min={60} max={260} dentro={[120, 200]} borde={[100, 200]} dice={DICE[e.lugares.pr]} />
             <Regla nombre="QRS" es="Lo que dura el latido fuerte" valor={ELECTRO.qrs} unidad="ms" min={40} max={160} dentro={[70, 100]} borde={[60, 119]} dice={DICE[e.lugares.qrs]} />
-            {qt.ok ? <Regla nombre="QT corregido" es="De apretar a recargarse, sin que pese el ritmo" valor={qt.fridericia} unidad="ms" min={320} max={540} dentro={[320, PERSONA.sexo === 'mujer' ? 460 : 450]} borde={[320, 500]} dice={qt.lugar === 'dentro' ? DICE.dentro : qt.lugar === 'largo' ? 'Más largo que el corte' : 'Muy largo'} /> : null}
+            <Regla nombre="QT" es="De apretar a recargarse" valor={ELECTRO.qt} unidad="ms" min={320} max={540} dice="Cambia con los latidos: para compararlo se usa el corregido" />
             <p>El trazo está dibujado con estas cuatro medidas. No es el papel original, y la altura de las ondas es una ayuda.</p>
+            {qt.ok ? (
+              <>
+                <h3>Esto no está en el informe: lo calculó BE</h3>
+                <Regla nombre="QT corregido" es="El mismo QT, sin que pese el ritmo" valor={qt.fridericia} unidad="ms" min={320} max={540} dentro={[320, PERSONA.sexo === 'mujer' ? 460 : 450]} borde={[320, 500]} dice={qt.lugar === 'dentro' ? DICE.dentro : qt.lugar === 'largo' ? 'Más largo que el corte' : 'Muy largo'} />
+                <p className="be-nota">
+                  Sale del QT de {ELECTRO.qt} y los {ELECTRO.latidos} latidos por minuto del informe, con la fórmula de Fridericia.
+                </p>
+              </>
+            ) : null}
             <p className="be-nota">
               Un milisegundo es la milésima parte de un segundo. {e.noDice}
             </p>
@@ -139,8 +148,8 @@ export function SeguirElectro() {
   );
 }
 
-/** Una medida en su recta: la parte llena es donde coinciden las fuentes; la clara, donde no. */
-function Regla({ nombre, es, valor, unidad, min, max, dentro, borde, dice }: { nombre: string; es: string; valor: number; unidad: string; min: number; max: number; dentro: readonly [number, number]; borde: readonly [number, number]; dice: string }) {
+/** Una medida en su recta: la parte llena es donde coinciden las fuentes; la clara, donde no. Sin un corte propio, va sin ninguna. */
+function Regla({ nombre, es, valor, unidad, min, max, dentro, borde, dice }: { nombre: string; es: string; valor: number; unidad: string; min: number; max: number; dentro?: readonly [number, number]; borde?: readonly [number, number]; dice: string }) {
   const p = (n: number) => (((n - min) / (max - min)) * 100).toFixed(1);
   const ancho = ([a, b]: readonly [number, number]) => (((b - a) / (max - min)) * 100).toFixed(1);
   return (
@@ -152,8 +161,8 @@ function Regla({ nombre, es, valor, unidad, min, max, dentro, borde, dice }: { n
         <strong>{valor}</strong> {unidad}
       </p>
       <div aria-hidden="true">
-        <i style={{ insetInlineStart: `${p(borde[0])}%`, width: `${ancho(borde)}%` }} />
-        <b style={{ insetInlineStart: `${p(dentro[0])}%`, width: `${ancho(dentro)}%` }} />
+        {borde ? <i style={{ insetInlineStart: `${p(borde[0])}%`, width: `${ancho(borde)}%` }} /> : null}
+        {dentro ? <b style={{ insetInlineStart: `${p(dentro[0])}%`, width: `${ancho(dentro)}%` }} /> : null}
         <em style={{ insetInlineStart: `${p(valor)}%` }} />
       </div>
       <small>{dice}</small>
