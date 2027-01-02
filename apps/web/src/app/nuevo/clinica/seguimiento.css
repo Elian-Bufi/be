@@ -1,4 +1,4 @@
-/* El seguimiento. El gráfico ocupa lo más que puede; lo que se lee va al lado y, si no entra, debajo. */
+/* El seguimiento. Lo que se mira va sin recuadro y usa todo el alto; lo que se lee va al lado y, si no entra, debajo. */
 .be-seguir {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -23,8 +23,11 @@
   position: sticky;
   top: 0.875rem;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+  /* Lo que queda de la pantalla debajo de las dos barras: el gráfico o el cuerpo se llevan lo que dejan los botones. */
+  height: clamp(26rem, calc(100dvh - 8.625rem), 60rem);
 }
 
 .be-seguir__lee,
@@ -43,11 +46,10 @@
 
 .be-seguir__grafico {
   position: relative;
-  height: clamp(18rem, calc(100dvh - 17rem), 34rem);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--borde);
-  border-radius: var(--be-radio);
-  background: radial-gradient(circle at 50% 40%, var(--be-alta), var(--superficie) 75%);
+  background: radial-gradient(closest-side, var(--be-alta), transparent);
   cursor: crosshair;
   touch-action: pan-y;
   user-select: none;
@@ -62,8 +64,16 @@
   display: block;
 }
 
+/* El cuerpo llega hasta el borde de la página, como en las otras pantallas. */
 .be-seguir__mira > .be-clinica__lamina {
-  height: clamp(18rem, calc(100dvh - 17rem), 34rem);
+  width: calc(100% + var(--al-borde));
+  min-height: 0;
+  margin-inline-start: calc(var(--al-borde) * -1);
+}
+
+/* Al costado del cuello: así no le tapa la cara. */
+.be-seguir .be-seguir__mira > .be-clinica__lamina > .be-clinica__donde {
+  max-width: min(9rem, 32%);
 }
 
 .be-seguir__eje {
@@ -543,11 +553,9 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
-  height: clamp(16rem, calc(100dvh - 27rem), 26rem);
-  padding: 0.75rem 1.25rem;
-  border: 1px solid var(--borde);
-  border-radius: var(--be-radio);
-  background: radial-gradient(circle at 27% 50%, var(--be-alta), var(--superficie) 60%);
+  height: 100%;
+  min-height: 0;
+  background: radial-gradient(closest-side at 27% 50%, var(--be-alta), transparent);
 }
 
 .be-seguir__corazon {
@@ -632,12 +640,14 @@
 .be-seguir__tira {
   height: 9.5rem;
   overflow: hidden;
-  border: 1px solid var(--borde);
-  border-radius: var(--be-radio-control);
-  background: var(--superficie);
   cursor: ew-resize;
   touch-action: pan-y;
   user-select: none;
+}
+
+/* El papel se va de a poco hacia arriba y hacia abajo; a los costados no, que ahí empieza y termina el trazo. */
+.be-seguir__tira > svg {
+  mask-image: linear-gradient(transparent, black 6%, black 88%, transparent);
 }
 
 .be-seguir__papel {
@@ -1031,6 +1041,13 @@
   font-size: 0.875rem;
 }
 
+/* Con el ritmo irregular no hay partes para elegir: el lugar queda, así el trazo no salta al comparar uno con otro. */
+@container (min-width: 60.01rem) {
+  .be-seguir__latido[data-irregular] + .be-seguir__tira {
+    margin-block-end: 3.25rem;
+  }
+}
+
 @container (max-width: 60rem) {
   .be-seguir__dos {
     grid-template-columns: minmax(0, 1fr);
@@ -1038,13 +1055,28 @@
 
   .be-seguir__mira {
     position: static;
+    grid-template-rows: auto;
+    height: auto;
+  }
+
+  .be-seguir__grafico,
+  .be-seguir__mira > .be-clinica__lamina {
+    height: clamp(18rem, calc(100dvh - 17rem), 34rem);
+  }
+
+  .be-seguir__latido {
+    height: clamp(16rem, calc(100dvh - 27rem), 26rem);
   }
 }
 
 @container (max-width: 46rem) {
-  .be-seguir__grafico,
-  .be-seguir__mira > .be-clinica__lamina {
+  .be-seguir__grafico {
     height: clamp(16rem, 46dvh, 24rem);
+  }
+
+  .be-seguir__mira > .be-clinica__lamina {
+    width: calc(100% + var(--al-borde) * 2);
+    height: clamp(17rem, 50dvh, 30rem);
   }
 
   /* En el teléfono, lo que cambia el gráfico va antes que el gráfico. */
@@ -1070,7 +1102,7 @@
   .be-seguir__latido {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
-    padding: 1rem;
+    background: radial-gradient(circle min(9rem, 38vw) at 50% 7.5rem, var(--be-alta), transparent);
   }
 
   .be-seguir__corazon {
@@ -1187,22 +1219,6 @@
   .be-seguir__valores em {
     font-size: 0.5625rem;
     line-height: 0.75rem;
-  }
-
-  .be-seguir .be-clinica__donde {
-    font-size: 0.625rem;
-    line-height: 0.875rem;
-  }
-
-  .be-seguir .be-clinica__manejo {
-    gap: 0.125rem;
-  }
-
-  .be-seguir .be-clinica__manejo > .be-redondo {
-    width: 2.25rem;
-    min-width: 0;
-    height: 2.25rem;
-    min-height: 0;
   }
 }
 

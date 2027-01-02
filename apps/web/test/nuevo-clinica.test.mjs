@@ -769,17 +769,18 @@ describe('contárselo', () => {
   it('no está a la vista ningún número antes de decirlo, y cada uno va con su fecha', () => {
     const lee = (e, p) => `${p.parte}|${pintar(PANTALLA.LoEscrito, { id: e.id, unidad: e.unidad, muestra: p.dibujo, lugares: lugar, w, h, veces: e.veces }).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')}`;
     const va = (id) => conDibujo(escenas[id]).map((p) => lee(escenas[id], p));
-    assert.deepEqual(va('filtro'), ['Por dentro|', 'Por dentro|', '24 nov 2026||49|ml/min/1,73 m²|', '24 nov 2026||49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|', '14 ago 2023||87|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|', '24 nov 2026||49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|14 ago 2023: 87|']);
+    const P60 = 'Promedio de 60 a 69 años: 85|';
+    assert.deepEqual(va('filtro'), ['Por dentro|', 'Por dentro|', ...[['24 nov 2026', 49, '1,24', ''], ['24 nov 2026', 49, '1,24', P60], ['14 ago 2023', 87, '0,78', P60], ['24 nov 2026', 49, '1,24', `${P60}14 ago 2023: 87|`]].map(([f, n, papel, mas]) => `${f}||${n}|ml/min/1,73 m²|Creatinina|${papel} mg/dl|${f}|${mas}`)], 'al lado de lo que se estima, el número de su papel y su fecha');
     assert.deepEqual(va('oxigeno'), ['Por dentro|', 'Por dentro|', ...['24 nov 2026||15,7|', '14 ago 2023||17,6|', ...Array(3).fill('24 nov 2026||15,7|')].map((x, i) => `${x}ml de oxígeno en 100 ml de sangre|Hemoglobina: ${i === 1 ? '13,1' : '11,7'} g/dl|${i > 1 ? '14 ago 2023: 17,6|' : ''}`)], 'al lado de la cuenta, el número que está en su papel');
     assert.deepEqual(va('orden'), ['En el cuerpo|', ...Array(3).fill('En el cuerpo||Respuesta: sin medir|'), '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|', '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|14 ago 2023: 2,6|', '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|']);
     assert.deepEqual(va('tendon'), ['Por dentro|', 'Por dentro|', '9 jun 2026||16|mm|', '9 jun 2026||16|mm|12|mm|']);
     assert.deepEqual(ultima(escenas.filtro).slice(1, 7).map((p) => PANTALLA.loQueMuestra(escenas.filtro, p)), [
       'Cuánta sangre limpian los riñones.',
       'Cuánta sangre limpian los riñones.',
-      '49 ml/min/1,73 m².',
-      '49 ml/min/1,73 m². El promedio de 60 a 69 años es 85.',
-      '87 ml/min/1,73 m². El promedio de 60 a 69 años es 85.',
-      '49 ml/min/1,73 m². El promedio de 60 a 69 años es 85. La primera vez, el 14 ago 2023, 87.',
+      '49 ml/min/1,73 m². Creatinina: 1,24 mg/dl, el 24 nov 2026.',
+      '49 ml/min/1,73 m². Creatinina: 1,24 mg/dl, el 24 nov 2026. El promedio de 60 a 69 años es 85.',
+      '87 ml/min/1,73 m². Creatinina: 0,78 mg/dl, el 14 ago 2023. El promedio de 60 a 69 años es 85.',
+      '49 ml/min/1,73 m². Creatinina: 1,24 mg/dl, el 24 nov 2026. El promedio de 60 a 69 años es 85. La primera vez, el 14 ago 2023, 87.',
     ]);
     const dicho = (id, n = -1) => PANTALLA.loQueMuestra(escenas[id], conDibujo(escenas[id]).at(n));
     assert.equal(dicho('oxigeno'), '15,7 ml de oxígeno en 100 ml de sangre. Hemoglobina: 11,7 g/dl. La primera vez, el 14 ago 2023, 17,6.');

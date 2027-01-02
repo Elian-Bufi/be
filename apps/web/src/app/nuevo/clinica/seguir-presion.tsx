@@ -50,7 +50,7 @@ export function SeguirPresion() {
   };
   return (
     <div className="be-seguir__dos">
-      <div className="be-seguir__mira">
+      <div className={mira === 'como' ? 'be-seguir__mira be-clinica__suelto' : 'be-seguir__mira'}>
         {mira === 'tiempo' ? (
           <Grafico etiqueta="Las tomas de presión" cuantos={tomas.length} cual={cual} alMover={setCual} xDe={X} dice={`${cuando(esta.fecha)}, ${momento}: ${esta.alta} ${esta.baja}`}>
             {(caja) => {

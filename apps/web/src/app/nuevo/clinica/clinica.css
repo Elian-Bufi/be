@@ -85,7 +85,8 @@
   min-height: 0;
 }
 
-.be-clinica__queda .be-clinica__lamina {
+/* El cuerpo suelto, sin recuadro: en Historia, Explicar y Equipo, y en el seguimiento cuando lo que se mira es el cuerpo. */
+:is(.be-clinica__queda, .be-clinica__suelto) .be-clinica__lamina {
   height: 100%;
   border: 0;
   border-radius: 0;
@@ -103,7 +104,7 @@
 }
 
 /* De cerca, lo que no entra se va de a poco: no hay un borde que lo corte. */
-.be-clinica__queda .be-clinica__lamina > .be-clinica__lienzo {
+:is(.be-clinica__queda, .be-clinica__suelto) .be-clinica__lamina > .be-clinica__lienzo {
   mask-image: linear-gradient(90deg, transparent, black 16%, black 84%, transparent), linear-gradient(transparent, black 9%, black 84%, transparent);
   mask-composite: intersect;
 }
@@ -182,7 +183,7 @@
   pointer-events: none;
 }
 
-.be-clinica__queda > .be-clinica__lamina > .be-clinica__donde {
+:is(.be-clinica__queda, .be-clinica__suelto) > .be-clinica__lamina > .be-clinica__donde {
   inset: 0.25rem auto auto var(--al-borde);
   max-width: calc(100% - var(--al-borde) * 2);
   padding: 0;
@@ -230,7 +231,7 @@
 }
 
 /* De a dos en la esquina, que el aro deja libre: así el cuerpo usa todo el alto. */
-.be-clinica__queda > .be-clinica__lamina > .be-clinica__manejo {
+:is(.be-clinica__queda, .be-clinica__suelto) > .be-clinica__lamina > .be-clinica__manejo {
   inset: auto auto 12px 12px;
   display: grid;
   grid-template-columns: repeat(2, auto);
@@ -996,6 +997,22 @@ button.be-clinica__renglon:hover,
   gap: 0.75rem;
 }
 
+/* Lo que puede y lo que todavía no, de a dos, y la tabla con su nota al lado: así el «Por qué», que va abajo, se ve sin bajar. */
+.be-clinica__recibe:is([data-nivel='indicaciones'], :has(> .be-clinica__tablero)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.5rem 1.25rem;
+}
+
+.be-clinica__recibe[data-nivel='indicaciones'] > :is(h3, p, div:nth-of-type(3)),
+.be-clinica__recibe:has(> .be-clinica__tablero) > :is(h3, h3 + p) {
+  grid-column: 1 / -1;
+}
+
+.be-clinica__recibe[data-nivel='indicaciones'] li {
+  font-size: 0.9375rem;
+  line-height: 1.3125rem;
+}
+
 .be-clinica__recibe > h3 > small {
   display: block;
   color: var(--tenue);
@@ -1039,6 +1056,24 @@ button.be-clinica__renglon:hover,
 .be-clinica__tablero thead th {
   color: var(--tenue);
   font-size: 0.8125rem;
+}
+
+/* Con la letra muy grande no entran tres columnas: el área arriba y sus dos números abajo. */
+@container (max-width: 17rem) {
+  .be-clinica__tablero tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block-end: 1px solid var(--borde);
+  }
+
+  .be-clinica__tablero :is(th, td) {
+    border: 0;
+  }
+
+  .be-clinica__tablero tr > :first-child {
+    grid-column: 1 / -1;
+    padding-block-end: 0;
+  }
 }
 
 /* ─── Cuando no entran dos columnas ─── */
