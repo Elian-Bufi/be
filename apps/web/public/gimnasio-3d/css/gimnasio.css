@@ -349,7 +349,8 @@ details .nota { margin-top: 10px !important; }
 /* En el teléfono: las cinco formas van abajo y los paneles suben como hojas. --hoja es cuánto suben; la pone g-app. */
 @media (max-width: 819px) {
   .gy { --abajo: calc(61px + env(safe-area-inset-bottom)); --tirador: 68px; }
-  .gy[data-cual="recorrer"], .gy[data-cual="oferta"] { --tirador: 26px; }
+  /* En la ficha, volver y plegar van en la franja: lo que se desliza pasa por abajo y nunca queda detrás de un botón. */
+  .gy[data-cual="recorrer"], .gy[data-cual="oferta"] { --tirador: 60px; }
   .gy-barra { grid-template-columns: minmax(0, 1fr) auto; height: 56px; padding: 0 12px; }
   .gy-modos { position: fixed; left: 0; right: 0; bottom: 0; border-radius: 0; border-width: 1px 0 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; box-shadow: none; z-index: 8; background: var(--superficie); }
   .gy .gy-modos button { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 3px; min-height: 48px; padding: 4px 0 2px; font-size: 11px; line-height: 13px; border-radius: 12px; }
@@ -377,8 +378,10 @@ details .nota { margin-top: 10px !important; }
   .gy .gy-hoja .seg button { font-size: 13px; padding: 0 4px; }
   .pest, .gy[data-cual="armar"] .cab h2, .gy[data-cual="pico"] .cab h2 { display: none !important; }
   .gy .fq--gr { aspect-ratio: auto; height: 116px; }
-  .gy[data-cual="recorrer"] .gy-hoja .bo--solo, .gy[data-cual="oferta"] .gy-hoja .bo--solo { position: absolute; right: 12px; top: 10px; z-index: 1; background: var(--superficie-alta); }
-  .gy[data-cual="recorrer"] .gy-dere .fi__c { padding-right: 46px; }
+  .gy-hoja [data-hace="hoja"] { margin-left: auto; }
+  .gy[data-cual="recorrer"] .gy-hoja .bo--solo, .gy[data-cual="oferta"] .gy-hoja .bo--solo { background: var(--superficie-alta); }
+  .gy .gy-dere .fi__c--eq { grid-template-columns: minmax(0, 1fr) auto; }
+  .gy .fi__c--eq > [data-hace="cerrar"] { display: none; }
   .gy[data-cual="recorrer"] .gy-hoja, .gy[data-cual="oferta"] .gy-hoja { z-index: 5; }
 
   .gy .gy-pie, .gy[data-cual="recorrer"][data-sel] .gy-pie, .gy[data-cual="oferta"] .gy-pie, .gy[data-cual="pico"] .gy-pie { left: 0; right: 0; bottom: calc(var(--abajo) + var(--hoja, 0px) + 10px); padding: 0 10px; justify-content: center; transition: bottom .34s cubic-bezier(.2, .8, .2, 1); }
@@ -408,7 +411,7 @@ details .nota { margin-top: 10px !important; }
   .gy .gy-aviso { bottom: calc(var(--abajo) + var(--hoja, 0px) + 12px); width: max-content; }
   .gy[data-cual="pico"] .gy-aviso { bottom: calc(var(--abajo) + var(--hoja, 0px) + 84px); }
   .gy[data-cual="oferta"] .gy-aviso, .gy[data-cual="recorrer"] .gy-aviso { bottom: calc(var(--abajo) + var(--hoja, 0px) + 74px); }
-  .gy .pa .ofe h2 { font-size: 26px; line-height: 31px; padding-right: 44px; }
+  .gy .pa .ofe h2 { font-size: 26px; line-height: 31px; }
   .gy .gy-izq .ofe { padding-top: 4px; }
 }
 @media (max-width: 819px) and (max-height: 720px) {

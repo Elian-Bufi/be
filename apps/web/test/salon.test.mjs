@@ -909,6 +909,21 @@ test('la ficha de una máquina: su nombre y su código arriba, y cada ejercicio 
   assert.doesNotMatch(laFicha(m), /maq__qr/);
 });
 
+test('en el teléfono, volver y plegar van en la franja de arriba de la ficha, y nada se desliza por detrás de ellos', async () => {
+  const m = await abierto([eq(1, 'rack', { x: -3 }), eq(2, 'cinta', { x: 3 })], { modo: 'recorrer' });
+  m.manda('mostrar', { equipo: 1 });
+  const franja = () => [...m.raiz.querySelector('.gy-hoja').innerHTML.matchAll(/data-hace="(\w+)"/g)].map((x) => x[1]);
+  assert.deepEqual(franja(), ['cerrar', 'hoja']);
+  m.toca({ hace: 'cerrar' });
+  assert.equal(m.ve('GA.S.sel'), null);
+  assert.deepEqual(franja(), ['hoja']);
+  const css = readFileSync(new URL('../public/gimnasio-3d/css/gimnasio.css', import.meta.url), 'utf8');
+  const [, botones] = /\n {2}\.gy\[data-cual="recorrer"\] \.gy-hoja \.bo--solo[^{]*\{([^}]*)\}/.exec(css);
+  assert.doesNotMatch(botones, /absolute/, 'un botón que flota sobre lo que se desliza tapa lo que pasa');
+  const alto = (q) => Number(q.exec(css)[1]);
+  assert.ok(alto(/\.gy\[data-cual="recorrer"\], \.gy\[data-cual="oferta"\] \{ --tirador: (\d+)px/) >= alto(/\.gy \.gy-hoja \.bo--solo \{[^}]*min-height: (\d+)px/) + 8, 'el botón entra en su franja');
+});
+
 test('el QR de la que se mira lo arma la página: se pide una vez, entra solo si es un QR, y una fuera de uso no lo muestra', async () => {
   const camino = 'M0 0h1v1h-1zM20 20h1v1h-1z';
   const m = await abierto([eq(1, 'prensa', { x: -3, maq: id(1) }), eq(2, 'cinta', { x: 3, maq: id(2) })], { modo: 'recorrer', maquinas: [S.paraElMotor(maquina(1, 'Prensa')), S.paraElMotor(maquina(2, 'Cinta', { state: 'RETIRED' }))] });
