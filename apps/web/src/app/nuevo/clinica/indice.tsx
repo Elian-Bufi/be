@@ -27,7 +27,7 @@ const NOMBRES_ENTRE = [-0.52, 0.76] as const;
 /** El cuerpo entero, adentro del aro. */
 export const METROS_EN_EL_ARO = 1.98;
 /** La altura que va en el centro del aro. */
-const AL_MEDIO = 0.84;
+export const AL_MEDIO = 0.84;
 /** Hasta dónde llega el cuerpo hacia cada costado, desde cada altura hacia abajo, en metros: la cabeza, el hombro, el brazo, la mano y la pierna. */
 const SILUETA = [
   [9, 0.09],

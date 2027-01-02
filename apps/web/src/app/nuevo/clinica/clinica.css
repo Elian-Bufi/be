@@ -117,6 +117,10 @@
   cursor: grabbing;
 }
 
+.be-clinica__lamina[data-fijo] > .be-clinica__lienzo {
+  pointer-events: none;
+}
+
 /* En la hoja, lo que está cerca del borde de abajo se va antes de llegar a los botones. */
 .be-clinica__lamina:has(> .be-indice__aro) > .be-clinica__lienzo {
   mask-image: linear-gradient(black calc(100% - 100px), transparent calc(100% - 66px));
@@ -886,7 +890,6 @@ button.be-clinica__renglon:hover,
 
 .be-clinica__perfil,
 .be-clinica__camino,
-.be-clinica__trazo,
 .be-clinica__fibra {
   fill: none;
   stroke: var(--be-linea-fuerte);
@@ -932,99 +935,6 @@ button.be-clinica__renglon:hover,
 }
 
 /* ─── El equipo ─── */
-.be-clinica__rueda:not([data-enrueda]) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  height: auto;
-  padding: 0.875rem;
-}
-
-.be-clinica__centro {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  font-family: var(--be-titulo);
-  font-size: 0.9375rem;
-  line-height: 1.25rem;
-  text-align: center;
-  text-wrap: balance;
-  transform: translate(-50%, -50%);
-}
-
-.be-clinica__rayo {
-  stroke: var(--be-linea-fuerte);
-}
-
-[data-elegido] > .be-clinica__rayo {
-  stroke: var(--ahora);
-}
-
-.be-clinica__quien {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.5rem;
-  padding: 0 0.75rem 0 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: none;
-  color: var(--texto);
-  font: inherit;
-  font-size: 0.875rem;
-  line-height: 1.125rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.be-clinica__rueda:not([data-enrueda]) > .be-clinica__quien {
-  border-color: var(--be-borde-tocable);
-}
-
-.be-clinica__quien:hover {
-  background: var(--be-velo);
-}
-
-.be-clinica__rueda > .be-clinica__quien[aria-pressed='true'] {
-  border-color: var(--ahora);
-  background: var(--superficie);
-}
-
-/* El círculo queda en su punto del aro y el nombre, para afuera. */
-.be-clinica__rueda[data-enrueda] > .be-clinica__quien {
-  position: absolute;
-  transform: translate(-1.0625rem, -50%);
-}
-
-.be-clinica__rueda[data-enrueda] > .be-clinica__quien[data-lado='izquierda'] {
-  flex-direction: row-reverse;
-  padding: 0 0.5rem 0 0.75rem;
-  transform: translate(calc(-100% + 1.0625rem), -50%);
-}
-
-.be-clinica__quien > i {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid var(--ahora);
-  border-radius: 50%;
-}
-
-.be-clinica__quien[data-nivel='todo'] > i {
-  background: var(--ahora);
-}
-
-.be-clinica__quien[data-nivel='su-parte'] > i {
-  background: linear-gradient(90deg, var(--ahora) 50%, transparent 50%);
-}
-
-.be-clinica__quien[data-nivel='nada'] {
-  color: var(--tenue);
-}
-
-.be-clinica__quien[data-nivel='nada'] > i {
-  border: 1.5px dashed var(--be-borde-control);
-}
-
 .be-clinica__recibe {
   gap: 0.75rem;
 }
@@ -1131,10 +1041,6 @@ button.be-clinica__renglon:hover,
   .be-clinica__vez {
     width: 2.75rem;
     height: 2.75rem;
-  }
-
-  .be-clinica__quien {
-    min-height: 2.75rem;
   }
 
   .be-clinica .be-segmento > .be-segmento__opcion {

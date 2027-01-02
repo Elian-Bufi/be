@@ -39,7 +39,7 @@ const P = await import('../src/app/nuevo/clinica/contar-dibujos.ts');
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const pintar = (pieza, con) => renderToStaticMarkup(createElement(pieza, con));
-const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')), ...(await import('../src/app/nuevo/clinica/contar.tsx')), ...(await import('../src/app/nuevo/clinica/indice.tsx')), ...(await import('../src/app/nuevo/clinica/cuerpo.tsx')) };
+const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')), ...(await import('../src/app/nuevo/clinica/contar.tsx')), ...(await import('../src/app/nuevo/clinica/indice.tsx')), ...(await import('../src/app/nuevo/clinica/cuerpo.tsx')), ...(await import('../src/app/nuevo/clinica/reparte.tsx')) };
 const archivos = readdirSync(CARPETA).map((a) => ({ a, t: readFileSync(new URL(a, CARPETA), 'utf8') }));
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
@@ -528,26 +528,77 @@ describe('cada pantalla entera, como abre', () => {
     assert.equal(medida.indexOf(Math.max(...medida)), 5, 'la del medio es la que más se corrió');
     assert.ok(new Set(medida).size > 2);
   });
-  it('el equipo abre en la operación y el entrenador; el rayo llega solo a quien recibe algo', () => {
-    medir(700, 480);
+  const enElEquipo = (dato) => Q.losDelEquipo().map((uno) => ({ uno, ve: D.queVe(uno.quien, dato, C.HOY) }));
+  const losBotones = (t) => [...t.matchAll(/class="be-reparte__quien" data-nivel="([^"]+)"(?: data-lado="([^"]+)")? aria-pressed="([^"]+)"[^>]*>.*?<span>([^<]+)<small>([^<]+)</g)].map((m) => m.slice(1));
+  it('el equipo abre en la operación y el entrenador; el trazo llega solo a quien recibe algo', () => {
+    medir(600, 560);
     const t = pintar(PANTALLA.Equipo, {});
     assert.ok(t.includes(`id="clinica-equipo">${C.DATOS[0].titulo}<`));
     assert.match(t, /be-clinica__recibe" data-nivel="indicaciones"><h3>Entrenamiento</);
-    const llega = Q.losDelEquipo().filter((u) => D.queVe(u.quien, C.DATOS[0], C.HOY).nivel !== 'nada');
-    assert.ok(llega.length < Q.losDelEquipo().length);
-    assert.equal(veces(t, 'be-clinica__rayo'), llega.length);
-    assert.equal(veces(t, 'be-clinica__fluye'), 1);
-    assert.equal(veces(t, '<g data-elegido=""'), 1);
-    const botones = [...t.matchAll(/class="be-clinica__quien" data-nivel="([^"]+)" data-lado="([^"]+)" aria-pressed="([^"]+)"[^>]*>.*?<span>([^<]+)<span class="visualmente-oculto">\. ([^<]+)</g)].map((m) => m.slice(1));
-    assert.equal(botones.length, Q.losDelEquipo().length);
+    const todos = enElEquipo(C.DATOS[0]);
+    const llega = todos.filter((x) => x.ve.nivel !== 'nada');
+    assert.ok(llega.length < todos.length);
+    assert.equal(veces(t, '<g data-llega=""'), llega.length);
+    assert.equal(veces(t, 'be-reparte__trazo'), todos.length, 'a quien no le toca también sale, y se corta');
+    assert.equal(veces(t, 'be-reparte__corte'), todos.length - llega.length, 'y se marca dónde');
+    assert.equal(veces(t, 'data-elegido=""'), 1);
+    assert.match(t, /Encendido: El supraespinoso derecho/);
+    assert.doesNotMatch(t, /be-clinica__aro|be-clinica__manejo/, 'acá no hay nada que recorrer');
+    const botones = losBotones(t);
+    assert.equal(botones.length, todos.length);
     assert.deepEqual(botones.filter((b) => b[2] === 'true').map((b) => b[3]), ['Entrenamiento']);
-    assert.deepEqual(botones.map((b) => b[1]), botones.map((_, i) => (i < botones.length / 2 ? 'derecha' : 'izquierda')));
-    for (const [nivel, , , nombre, dicho] of botones) assert.equal(dicho, nombre === 'La dirección' ? 'Ve cuántos, nunca quién' : Q.NIVEL[nivel]);
-    // El aro entra desde 27 letras de ancho. Con un punto menos van los botones solos.
-    medir(432, 480);
-    assert.match(pintar(PANTALLA.Equipo, {}), /data-enrueda/);
-    medir(431, 480);
-    assert.doesNotMatch(pintar(PANTALLA.Equipo, {}), /data-enrueda|be-clinica__rayo/);
+    assert.deepEqual(botones.map((b) => b[1]), botones.map((_, i) => (i < botones.length / 2 ? 'izquierda' : 'derecha')));
+    assert.deepEqual(botones.map((b) => b[4]), todos.map((x) => Q.loQueLlega(x.uno, x.ve)));
+    // Un punto antes de que entren los dos lados van los nombres solos, y dicen lo mismo.
+    medir(PANTALLA.ENTRAN_LOS_DOS_LADOS * 16, 560);
+    assert.match(pintar(PANTALLA.Equipo, {}), /be-reparte__trazo/);
+    medir(PANTALLA.ENTRAN_LOS_DOS_LADOS * 16 - 1, 560);
+    const solos = pintar(PANTALLA.Equipo, {});
+    assert.doesNotMatch(solos, /be-reparte__trazo|be-clinica__lamina/);
+    assert.deepEqual(losBotones(solos).map((b) => b[4]), botones.map((b) => b[4]));
+  });
+  it('lo que llega es lo que dio el dominio: a quien ve una parte no se le escribe el dato entero', () => {
+    for (const dato of C.DATOS)
+      for (const { uno, ve } of enElEquipo(dato)) {
+        const dice = Q.loQueLlega(uno, ve);
+        if (ve.nivel === 'su-parte') assert.ok(dice === ve.titulo && dice !== dato.titulo, `${dato.id}, ${uno.id}`);
+        else assert.ok(!dice.includes(dato.titulo));
+        if (ve.nivel === 'nada' && uno.id !== 'direccion') assert.equal(dice, 'No le llega');
+      }
+  });
+  it('a quien no le llega se le dice por qué, en una frase y con su motivo', () => {
+    const de = (id, quien) => Q.porQueNoLeLlega(Q.losDelEquipo().find((u) => u.id === quien), C.DATOS.find((d) => d.id === id));
+    for (const dato of C.DATOS) {
+      const todos = enElEquipo(dato);
+      const no = todos.filter((x) => x.ve.nivel === 'nada');
+      for (const { uno } of no) assert.match(Q.porQueNoLeLlega(uno, dato), /^[A-ZÁÉÍÓÚ][^.]+\.$/, `${dato.id}, ${uno.id}`);
+      const juntos = Q.aQuienNo(todos, dato);
+      assert.deepEqual(juntos.flatMap((s) => s.quienes.toLowerCase().split(/, | y /)).sort(), no.map((x) => x.uno.nombre.toLowerCase()).sort(), 'cada uno una sola vez');
+      assert.equal(new Set(juntos.map((s) => s.porQue)).size, juntos.length);
+    }
+    // Lo que la persona eligió manda sobre atenderla.
+    assert.equal(de('animo', 'cardiologia'), 'Nora eligió que lo vea solo Clínica médica.');
+    assert.equal(de('animo', 'hija'), 'Nora eligió que lo vea solo Clínica médica.');
+    assert.match(de('animo', 'otra'), /el título no alcanza/);
+    assert.match(de('creatinina', 'hija'), /le dio permiso para ver sus operaciones y lo que toma/);
+    assert.match(de('creatinina', 'kinesiologia'), /no es del movimiento/);
+    assert.match(de('creatinina', 'entrenador'), /nadie firmó nada/);
+  });
+  it('el trazo sale del lugar del cuerpo, llega al borde de cada nombre y, si no le toca, se corta antes', () => {
+    for (const [w, h, rem] of [[640, 585, 16], [470, 585, 16], [390, 520, 16], [372, 520, 16]])
+      for (const parte of [...Object.values(Q.DE_QUE_PARTE), null]) {
+        const R = PANTALLA.elReparto(w, h, rem, 14, parte);
+        assert.ok(R.porMetro * 1.74 <= h && R.porMetro * 0.62 <= w - R.ancho * 2, 'el cuerpo entra entre los nombres');
+        for (const l of R.lugares) {
+          assert.deepEqual(l.curva[0], R.sale);
+          assert.equal(l.curva[3][0], l.lado === 'izquierda' ? R.ancho : w - R.ancho);
+          const corta = PANTALLA.hastaAca(l.curva, PANTALLA.SE_CORTA)[3];
+          assert.ok(Math.abs(corta[0] - l.curva[3][0]) > 20, 'se nota que no llegó');
+        }
+        assert.ok(R.lugares[1].fila - R.lugares[0].fila >= 62, 'cada nombre tiene su renglón');
+      }
+    const [x, y] = PANTALLA.elReparto(640, 585, 16, 14, Q.DE_QUE_PARTE.hombro).sale;
+    assert.ok(x < 320 && y < 585 * 0.35, 'el hombro derecho de ella: a la izquierda de quien mira, y arriba');
   });
   it('quién la atiende y quién no', () => {
     assert.deepEqual(Q.losDelEquipo().filter((u) => !u.quien.laAtiende).map((u) => u.id), ['otra', 'hija', 'direccion']);

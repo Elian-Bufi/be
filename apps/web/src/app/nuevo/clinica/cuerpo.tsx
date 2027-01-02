@@ -84,6 +84,7 @@ export function Cuerpo({
   mira,
   avance = null,
   aro,
+  fijo = false,
   alDibujar,
   alPuntero,
   children,
@@ -92,6 +93,8 @@ export function Cuerpo({
   avance?: number | null;
   /** Otro aro en lugar del de siempre. */
   aro?: ReactNode;
+  /** No se gira ni se acerca: va detrás de lo que se lee encima. */
+  fijo?: boolean;
   /** Después de cada cuadro: para lo que se dibuja encima y sigue a una pieza. */
   alDibujar?: (c: CuerpoVivo) => void;
   /** Por dónde anda el puntero, en píxeles de la caja, y si tocó. `null`: se fue. */
@@ -143,7 +146,7 @@ export function Cuerpo({
   };
 
   return (
-    <div className="be-clinica__lamina" data-estado={estado}>
+    <div className="be-clinica__lamina" data-estado={estado} data-fijo={fijo ? '' : undefined}>
       {aro ?? (avance === null ? null : <Aro avance={avance} />)}
       <div
         ref={lugar}
@@ -167,7 +170,7 @@ export function Cuerpo({
           <Falla texto="No pudimos mostrar el cuerpo en 3D. Lo demás se lee igual." reintentar={() => setVez((v) => v + 1)} />
         </div>
       ) : null}
-      {estado === 'listo' ? (
+      {estado === 'listo' && !fijo ? (
         <div className="be-clinica__manejo" role="group" aria-label="Mover el cuerpo">
           <button type="button" className="be-redondo" aria-label="Girar a la izquierda" onClick={() => vivo.current?.girar(-0.5)}>
             <Icono nombre="izquierda" />

@@ -1,0 +1,226 @@
+/* Un dato, visto por todo el equipo: sale de su lugar en el cuerpo y llega a cada uno convertido en lo que puede ver. */
+.be-reparte {
+  --tarda: 1000ms;
+  width: 100%;
+}
+
+.be-reparte__todo {
+  position: absolute;
+  inset: 0;
+}
+
+.be-reparte__todo > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+}
+
+/* ─── El trazo ─── */
+.be-reparte__trazo {
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1.25;
+  stroke-dasharray: 1;
+  animation: be-reparte-sale var(--tarda) var(--be-curva) backwards;
+}
+
+[data-llega] > .be-reparte__trazo {
+  stroke: var(--ahora);
+  stroke-opacity: 0.55;
+}
+
+[data-elegido] > .be-reparte__trazo {
+  stroke-width: 2;
+  stroke-opacity: 1;
+}
+
+@keyframes be-reparte-sale {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* El dato, que va en la punta del trazo. Al llegar se vuelve lo que esa persona ve. */
+.be-reparte__dato {
+  stroke: var(--ahora);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 0 2;
+  stroke-dashoffset: -1;
+  opacity: 0;
+  animation: be-reparte-va var(--tarda) var(--be-curva);
+}
+
+@keyframes be-reparte-va {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+}
+
+/* Donde se cortó. */
+.be-reparte__corte {
+  fill: var(--superficie);
+  stroke: var(--be-borde-control);
+  stroke-width: 1.25;
+}
+
+.be-reparte__sale {
+  fill: var(--ahora);
+}
+
+/* ─── Cada uno ─── */
+.be-reparte__quien {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--be-radio-chico);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-reparte__quien small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  text-wrap: balance;
+}
+
+.be-reparte__quien:hover {
+  background: var(--be-velo);
+}
+
+.be-reparte__quien[aria-pressed='true'] {
+  border-color: var(--ahora);
+}
+
+.be-reparte__quien[data-nivel='nada'] {
+  color: var(--tenue);
+}
+
+.be-reparte__todo > .be-reparte__quien {
+  position: absolute;
+  inset-inline-start: 0;
+  /* El medio del punto, en la altura a la que llega el trazo. */
+  transform: translateY(calc(-0.875rem - 1px));
+}
+
+.be-reparte__todo > .be-reparte__quien[data-lado='izquierda'] {
+  flex-direction: row-reverse;
+  text-align: end;
+}
+
+.be-reparte__todo > .be-reparte__quien[data-lado='derecha'] {
+  inset-inline: auto 0;
+}
+
+.be-reparte__quien > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Entero, una parte, una lista de qué puede hacer, o nada. */
+.be-reparte__quien > i {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-block-start: 0.125rem;
+  border: 2px solid var(--ahora);
+  border-radius: 50%;
+}
+
+.be-reparte__quien[data-nivel='todo'] > i {
+  background: var(--ahora);
+}
+
+.be-reparte__quien[data-nivel='su-parte'] > i {
+  background: linear-gradient(90deg, var(--ahora) 50%, transparent 50%);
+}
+
+.be-reparte__quien[data-nivel='indicaciones'] > i {
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(var(--ahora) 0 2px, transparent 2px 5px);
+}
+
+.be-reparte__quien[data-nivel='nada'] > i {
+  border: 1.5px dashed var(--be-borde-control);
+}
+
+.be-reparte__corte,
+.be-reparte__quien > i,
+.be-reparte__quien small {
+  animation: be-reparte-llega var(--be-lento) calc(var(--tarda) * 0.85) var(--be-curva) backwards;
+}
+
+@keyframes be-reparte-llega {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Sin lugar para el cuerpo, los nombres solos. */
+.be-reparte > .be-reparte__quien {
+  width: 100%;
+}
+
+/* ─── A quién no le llega ─── */
+.be-reparte__no {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.be-reparte__no strong {
+  display: block;
+  font-weight: 600;
+}
+
+@container (max-width: 47.5rem) {
+  .be-reparte > .be-clinica__lamina {
+    height: 30rem;
+  }
+
+  .be-reparte__todo > .be-reparte__quien {
+    gap: 0.3125rem;
+    padding: 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1rem;
+  }
+
+  .be-reparte__todo > .be-reparte__quien small {
+    font-size: 0.75rem;
+    line-height: 0.9375rem;
+  }
+
+  .be-reparte__todo > .be-reparte__quien > i {
+    width: 0.6875rem;
+    height: 0.6875rem;
+    margin-block-start: 0.40625rem;
+  }
+
+  .be-reparte__todo > .be-reparte__quien > span {
+    margin-block-start: 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .be-reparte__trazo,
+  .be-reparte__dato,
+  .be-reparte__corte,
+  .be-reparte__quien > i,
+  .be-reparte__quien small {
+    animation: none;
+  }
+}
