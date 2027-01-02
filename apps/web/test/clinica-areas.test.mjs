@@ -839,6 +839,14 @@ describe('la historia se entera de lo que se hizo hoy en las mesas', () => {
     M.mirarUnResultado('creatinina', true, 'clinica');
     M.mirarUnResultado('hemoglobina', true, 'clinica');
     assert.equal(ofrece(), deLaHoja.filter((id) => !['creatinina', 'hemoglobina'].includes(id)).length);
+    // Hoy ningún renglón de la hoja depende de un análisis: se prueba con uno que sí.
+    const losartan = C.HOJA.flatMap((b) => b.renglones).find((r) => r.nombre === 'Losartán');
+    losartan.abierto = 'creatinina';
+    try {
+      assert.equal(ofrece(), antes, 'la creatinina ya está mirada');
+      M.mirarUnResultado('creatinina', false, 'clinica');
+      assert.equal(ofrece(), antes + 1, 'si se deshace, se vuelve a ofrecer');
+    } finally { delete losartan.abierto; }
   });
 });
 
@@ -886,6 +894,10 @@ describe('lo que Nora anotó en BE', () => {
     const t = texto(mesa(Nutri.Nutricion));
     assert.ok(t.includes(comun.de) && /Promedio de los 28 días que anotó del 2 nov al 29 nov/.test(comun.de), comun.de);
     assert.equal(DeBe.unDiaComun(A.LO_QUE_COMIO.slice(0, 20)), null, 'con menos días no hay promedio');
+    const conHuecos = A.LO_QUE_COMIO.map((d, i) => (i % 5 === 4 ? { ...d, kcal: null } : d));
+    const suyos = conHuecos.filter((d) => d.kcal !== null).slice(0, 28);
+    assert.equal(DeBe.unDiaComun(conHuecos).kcal, Math.round(suyos.reduce((s, d) => s + d.kcal, 0) / 28), 'un día sin anotar no entra en la cuenta');
+    assert.equal(DeBe.unDiaComun(conHuecos.slice(0, 30)), null, 'ni se cuenta como anotado');
   });
   it('si lo apaga, ninguna mesa lo muestra, y el vacío no dice que existe', () => {
     const DE_BE = /128\/79|133\/82|139\/86|En casa (pas|ven)|135\/85/;
