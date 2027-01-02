@@ -4,7 +4,7 @@
  * La mesa de Clínica médica.
  * Lo que se pregunta al abrir: entre tantas áreas, ¿qué quedó suelto, en qué no coinciden, y a quién le toca?
  * Lo contestan los hilos: un carril por área, un punto por papel, y un hilo que une los papeles de cada cosa abierta y termina, hoy, en
- * el carril de quien la tiene que seguir. Vacío si nadie avisó; lleno cuando se le dejó a alguien. Avisar no la cierra: la cierra mirarla.
+ * el carril de quien la tiene que seguir. Vacío si no se avisó; lleno cuando se le dejó a alguien. Avisar no la cierra: la cierra mirarla.
  * - Qué quedó abierto sale de `loAbierto`, la misma lista de la historia: acá no se agrega ni se saca nada.
  * - Los papeles van en orden y no a escala: en el medio pasaron años.
  */

@@ -3,7 +3,7 @@
 /**
  * La mesa de Imágenes.
  * Lo que se pregunta al abrir: ¿qué ya se le miró, dónde, qué contestó cada estudio, y cuál falta?
- * Lo contesta el cuerpo entero con un marco en cada zona que se estudió: la fecha, al lado; con trazos, lo pedido que no se hizo. Al
+ * Lo contesta el cuerpo entero con un marco en cada zona que se estudió: la fecha, al lado; con trazos, lo pedido que no tiene resultado. Al
  * elegir una zona, el estudio nuevo queda al lado del anterior.
  * - Ve los estudios por imágenes y nada más: ni qué tiene, ni qué toma, ni por qué se lo pidieron.
  * - Dos estudios hechos con métodos distintos no se restan.
@@ -91,18 +91,18 @@ export function Imagenes({ alVolver }: { alVolver: () => void }) {
   const hoy = useLoDeHoy();
   const historia = useMemo(() => historiaDeHoy(hoy.mirados), [hoy.mirados]);
   const fecha = useMemo(() => new Map(vigentes(historia).map((h) => [h.id, h.fecha])), [historia]);
-  const sinHacer = useMemo(() => new Map(loQueQuedoAbierto(historia, HOY).flatMap((a) => (a.clase === 'pedido' ? [[a.pedido.id, a.pedido] as const] : []))), [historia]);
+  const sinResultado = useMemo(() => new Map(loQueQuedoAbierto(historia, HOY).flatMap((a) => (a.clase === 'pedido' ? [[a.pedido.id, a.pedido] as const] : []))), [historia]);
   const [cual, setCual] = useState<Zona['id']>('tiroides');
   const [papel, setPapel] = useState<Estudio | null>(null);
   const zona = ZONAS.find((z) => z.id === cual)!;
-  const faltan = ZONAS.filter((z) => z.pide && sinHacer.has(z.pide.id));
+  const faltan = ZONAS.filter((z) => z.pide && sinResultado.has(z.pide.id));
   const van = ZONAS.reduce((n, z) => n + z.estudios.length, 0);
   return (
     <>
       <Mesa
         quien={profesional('imagenes')}
         alVolver={alVolver}
-        dice={`Hay ${van} estudios en ${ZONAS.length} lugares. ${faltan.length === 1 ? 'Falta uno que ya se pidió' : `Faltan ${CUANTOS[faltan.length]} que ya se pidieron`}.`}
+        dice={`Hay ${van} estudios en ${ZONAS.length} lugares. ${faltan.length === 1 ? 'De uno que ya se pidió falta el resultado' : `De ${CUANTOS[faltan.length]} que ya se pidieron falta el resultado`}.`}
         dibujo={<ElCuerpo zona={zona} fecha={fecha} falta={(z) => faltan.includes(z)} alElegir={setCual} />}
         costado={
           <>
@@ -112,7 +112,7 @@ export function Imagenes({ alVolver }: { alVolver: () => void }) {
                 {faltan.includes(zona) ? (
                   <li data-falta="">
                     <strong>{zona.pide!.con}</strong>
-                    <small>Pedida, sin hacer</small>
+                    <small>Pedida, sin resultado</small>
                     <span>El lugar del estudio nuevo</span>
                   </li>
                 ) : null}
@@ -138,7 +138,7 @@ export function Imagenes({ alVolver }: { alVolver: () => void }) {
               <ul className="be-mesa__lista">
                 <LoQueLeDejaronHoy para="imagenes" />
                 {faltan.map((z) => {
-                  const antes = sinHacer.get(z.pide!.id)!.antesDe;
+                  const antes = sinResultado.get(z.pide!.id)!.antesDe;
                   return (
                     <li key={z.id}>
                       <strong>
@@ -190,8 +190,8 @@ export function Imagenes({ alVolver }: { alVolver: () => void }) {
           </dl>
         </Bloque>
         <Bloque titulo="Lo que le pasa al siguiente">
-          <Dejar aviso={{ id: 'imagenes-tiroides', de: 'imagenes', para: 'endocrinologia', dice: `La ecografía de tiroides de 2022 sugería un control en 12 meses. Ese control no se hizo: falta darle un turno a ${NOMBRE_DE_ELLA}.` }} texto="Dejárselo a Endocrinología" />
-          <Dejar aviso={{ id: 'imagenes-densitometria', de: 'imagenes', para: 'reumatologia', dice: 'La densitometría está pedida y no se hizo. La última es del 19 de agosto de 2021.' }} texto="Dejárselo a Reumatología" />
+          <Dejar aviso={{ id: 'imagenes-tiroides', de: 'imagenes', para: 'endocrinologia', dice: `La ecografía de tiroides de 2022 sugería un control en 12 meses. De ese control no hay resultado.` }} texto="Dejárselo a Endocrinología" />
+          <Dejar aviso={{ id: 'imagenes-densitometria', de: 'imagenes', para: 'reumatologia', dice: 'La densitometría está pedida y no hay resultado. La última es del 19 de agosto de 2021.' }} texto="Dejárselo a Reumatología" />
           <Dejar aviso={{ id: 'imagenes-hombro', de: 'imagenes', para: 'traumatologia', dice: 'La resonancia de hombro no dice cuánta grasa hay en el músculo. Si hace falta, pedir que se vuelva a informar.' }} texto="Dejárselo a Traumatología" />
         </Bloque>
       </Mesa>
@@ -249,7 +249,7 @@ function ElCuerpo({ zona, fecha, falta, alElegir }: { zona: Zona; fecha: Readonl
                     {e.con}, <span>{cuando(fecha.get(e.id)!)}</span>
                   </span>
                 ))}
-                {falta(z) ? <em>{z.pide!.con} nueva, sin hacer</em> : null}
+                {falta(z) ? <em>{z.pide!.con} nueva, sin resultado</em> : null}
               </button>
             ))}
           </div>
@@ -257,7 +257,7 @@ function ElCuerpo({ zona, fecha, falta, alElegir }: { zona: Zona; fecha: Readonl
       </div>
       <p className="be-mesa__leyenda">
         <span data-como="lleno">Ya se hizo</span>
-        <span data-como="preguntar">Se pidió otro y falta</span>
+        <span data-como="preguntar">Se pidió otro y falta el resultado</span>
       </p>
     </>
   );

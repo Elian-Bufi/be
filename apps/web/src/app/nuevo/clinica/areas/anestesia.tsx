@@ -210,7 +210,7 @@ export function Anestesia({ alVolver }: { alVolver: () => void }) {
 }
 
 const PIEZAS = ['laringe', 'pulmon_d', 'estomago', 'corazon_i', 'aorta', 'rinones'] as const;
-const DICHO: Readonly<Record<Como, string>> = { esta: 'Hay papel', 'sin-leer': 'Hay papel y nadie lo leyó', falta: 'No hay nada' };
+const DICHO: Readonly<Record<Como, string>> = { esta: 'Hay papel', 'sin-leer': 'Hay papel y ninguna consulta lo nombra', falta: 'No hay nada' };
 function DePerfil({ puntos, elegido, alElegir }: { puntos: readonly Punto[]; elegido: Punto; alElegir: (id: Punto['id']) => void }) {
   const [caja, { ancho: w, alto: h, rem }] = useMedida<HTMLDivElement>(true);
   const [lugares, seguir] = useLugares(PIEZAS);
@@ -251,7 +251,7 @@ function DePerfil({ puntos, elegido, alElegir }: { puntos: readonly Punto[]; ele
       </div>
       <p className="be-mesa__leyenda">
         <span data-como="lleno">Hay papel</span>
-        <span data-como="sin-leer">Hay papel y nadie lo leyó</span>
+        <span data-como="sin-leer">{DICHO['sin-leer']}</span>
         <span data-como="preguntar">No hay nada</span>
       </p>
     </>

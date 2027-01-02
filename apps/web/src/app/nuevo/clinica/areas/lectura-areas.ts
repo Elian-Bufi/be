@@ -51,7 +51,7 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     const titulo = `${numero} ${VALORES[v].unidad}`;
     const area = loMiroHoy(hoy, v);
     const quien = area ? `la miró ${NOMBRE_DEL_AREA[area]} hoy` : mas;
-    return { en, corto: quien ? `${numero}, ${quien}` : numero, dato: v === 'creatinina' ? { ...yaCargado('creatinina'), titulo, detalle: `Del ${cuando(u.fecha)}. ${area ? `La miró ${NOMBRE_DEL_AREA[area]} hoy` : 'Todavía no la miró ninguna consulta'}.` } : { id: v, clase: 'analisis', titulo, detalle: `Del ${cuando(u.fecha)}${quien ? `: ${quien}` : ''}.` } };
+    return { en, corto: quien ? `${numero}, ${quien}` : numero, dato: v === 'creatinina' ? { ...yaCargado('creatinina'), titulo, detalle: `Del ${cuando(u.fecha)}. ${area ? `La miró ${NOMBRE_DEL_AREA[area]} hoy` : 'Ninguna consulta la nombra'}.` } : { id: v, clase: 'analisis', titulo, detalle: `Del ${cuando(u.fecha)}${quien ? `: ${quien}` : ''}.` } };
   };
   const medido = BRAZO_MEDIDO.at(-1)!;
   const presion = laPresionDeHoy(hoy);
@@ -59,22 +59,22 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
   const pesa = peso === null ? escrito('peso', ultimoDe(h, 'peso')) : numero(peso);
   const [grados, dia] = hoy.grados === null ? [medido.grados, medido.fecha] : [hoy.grados, HOY];
   return [
-    analisis('creatinina', 'rinon', sinMirar(h, 'creatinina') ? 'sin mirar' : null),
+    analisis('creatinina', 'rinon', sinMirar(h, 'creatinina') ? 'ninguna consulta la nombra' : null),
     analisis('potasio', 'rinon', null),
     ...(presion ? [presion] : []),
     { en: 'corazon', corto: 'Electro sin alteraciones', dato: { id: 'electro', clase: 'imagen', titulo: 'Electrocardiograma', detalle: 'Del 26 nov 2026. Ritmo sinusal, 72 latidos por minuto, sin alteraciones.' } },
     { en: 'corazon', corto: 'Hipertensión desde 2019', dato: { id: 'hta', clase: 'consulta', titulo: 'Hipertensión', detalle: 'Desde 2019. Toma losartán.' } },
     { en: 'corazon', corto: 'Ecocardiograma de mayo de 2025', dato: { id: 'ecocardio', clase: 'imagen', titulo: 'Ecocardiograma', detalle: 'Del 20 may 2025. Tamaño y movimiento normales.' } },
-    analisis('hemoglobina', 'sangre', sinMirar(h, 'hemoglobina') ? 'sin mirar' : null),
+    analisis('hemoglobina', 'sangre', sinMirar(h, 'hemoglobina') ? 'ninguna consulta la nombra' : null),
     analisis('pcr', 'sangre', null),
-    analisis('tsh', 'hormonas', 'falta repetirla'),
-    { en: 'hormonas', corto: 'Nódulo de 8 mm, sin repetir la ecografía', dato: { id: 'eco-tiroides', clase: 'imagen', titulo: 'Nódulo de tiroides', detalle: '8 mm en la ecografía de 2022. Falta repetirla.' } },
+    analisis('tsh', 'hormonas', 'falta el control'),
+    { en: 'hormonas', corto: 'Nódulo de 8 mm, falta el control', dato: { id: 'eco-tiroides', clase: 'imagen', titulo: 'Nódulo de tiroides', detalle: '8 mm en la ecografía de 2022. Falta la de control.' } },
     { en: 'hormonas', corto: 'Levotiroxina, con dos dosis anotadas', dato: { id: 'levotiroxina', clase: 'remedio', titulo: 'Levotiroxina', detalle: 'En junio se indicaron 75 µg por día. Un papel de diciembre dice 50.' } },
     { en: 'movimiento', corto: 'Hombro: la operan el 11\u00a0feb', dato: yaCargado('hombro') },
     { en: 'movimiento', corto: `Levanta el brazo hasta ${grados}°`, dato: { id: 'brazo', clase: 'movimiento', titulo: `Levanta el brazo derecho hasta ${grados}°`, detalle: `Medido ${hoy.grados === null ? `el ${cuando(dia)}, al cierre de ${SESIONES.hechas} sesiones. ${COMO_CERRO}` : 'hoy en Kinesiología.'}` } },
     { en: 'movimiento', corto: 'Resonancia de hombro de junio', dato: { id: 'resonancia', clase: 'imagen', titulo: 'Resonancia de hombro', detalle: 'Del 9 jun 2026. También hay una ecografía y una radiografía.' } },
     { en: 'movimiento', corto: hoy.articulaciones ? `Artritis: hoy, ${cuantasHinchadas(hoy.articulaciones)}` : 'Artritis reumatoidea desde 2016', dato: { id: 'ar', clase: 'consulta', titulo: 'Artritis reumatoidea', detalle: `Desde 2016, en manos y muñecas.${hoy.articulaciones ? ` Hoy Reumatología encontró ${cuantasHinchadas(hoy.articulaciones)}.` : ''}` } },
-    { en: 'movimiento', corto: 'Falta repetir la densitometría', dato: { id: 'dmo', clase: 'imagen', titulo: 'Densitometría', detalle: 'La última es de 2021. Está pedida y falta el resultado.' } },
+    { en: 'movimiento', corto: 'Densitometría pedida, sin resultado', dato: { id: 'dmo', clase: 'imagen', titulo: 'Densitometría', detalle: 'La última es de 2021. Está pedida y falta el resultado.' } },
     { en: 'digestivo', corto: 'Vesícula operada en 1994', dato: { id: 'vesicula', clase: 'operacion', titulo: 'Operación de vesícula', detalle: 'En 1994. Lo contó ella: falta el papel.' } },
     { en: 'nervios', corto: 'Su ánimo, solo para Clínica médica', dato: yaCargado('animo') },
     { en: 'todo', corto: `Peso ${pesa}`, dato: { id: 'peso', clase: 'medida', titulo: `Peso ${pesa} kg`, detalle: `${peso === null ? `Del ${cuando(ultimoDe(h, 'peso').fecha)}` : 'De hoy, en Enfermería'}. En 2023 pesaba ${escrito('peso', serieDe(h, 'peso')[0])}.` } },

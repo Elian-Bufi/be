@@ -2,8 +2,8 @@
 
 /**
  * La mesa de Laboratorio.
- * Lo que se pregunta al abrir: de todo lo que salió de acá, ¿qué no leyó nadie, y qué muestra falta?
- * Lo contesta la gradilla: un tubo por análisis, con cada resultado a la misma altura. Lleno, lo leyó una consulta; vacío, nadie lo nombra.
+ * Lo que se pregunta al abrir: de todo lo que salió de acá, ¿qué no nombra ninguna consulta, y qué muestra falta?
+ * Lo contesta la gradilla: un tubo por análisis, con cada resultado a la misma altura. Lleno, lo nombra una consulta; vacío, ninguna.
  * - Cada número va contra el rango de **su** informe. Un resultado viejo que después volvió al rango no queda abierto.
  * - No dice qué toma, qué tiene ni que la operan: Laboratorio no lo ve. Tampoco pone un corte propio para «no puede esperar».
  */
@@ -21,6 +21,8 @@ import { Bloque, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
 
 const YO = profesional('laboratorio');
+/** Entero, como lo dice la fuente: la cantidad, que no tenga calorías y la última hora. */
+export const EL_AYUNO = 'Ocho horas sin comer. En ese tiempo puede tomar hasta 300 ml de líquido sin calorías, mejor agua, y nada en la última hora';
 /** Siempre en este orden y a esta altura: así una fila se lee de un tubo al otro. */
 const FILAS = ['creatinina', 'hemoglobina', 'potasio', 'tsh', 'pcr'] as const;
 type Fila = (typeof FILAS)[number];
@@ -52,7 +54,7 @@ export interface Tubo {
   readonly hecho: Hecho;
   readonly resultados: readonly Resultado[];
 }
-/** Un tubo por análisis. `abierto`: fuera de su rango, sin leer y sin otro posterior que haya vuelto: lo mismo que decide el dominio. */
+/** Un tubo por análisis. `abierto`: fuera de su rango, sin que una consulta lo nombre y sin otro posterior que haya vuelto: lo mismo que decide el dominio. */
 export function losTubos(h: Historia): readonly Tubo[] {
   const abiertos = new Map(loQueQuedoAbierto(h, HOY).flatMap((a) => (a.clase === 'sin-revisar' ? [[a.valor, a.punto.fecha] as const] : [])));
   const series = new Map(FILAS.map((v) => [v, serieDe(h, v)]));
@@ -93,7 +95,7 @@ export function Laboratorio({ alVolver }: { alVolver: () => void }) {
     <Mesa
       quien={YO}
       alVolver={alVolver}
-      dice={abiertos.length ? `Salieron ${todos.length} resultados. ${abiertos.length === 1 ? 'Uno sigue' : `${abiertos.length} siguen`} fuera de su rango y nadie ${abiertos.length === 1 ? 'lo' : 'los'} leyó.` : `Salieron ${todos.length} resultados. Ninguno sigue fuera de su rango sin que alguien lo haya leído.`}
+      dice={abiertos.length ? `Salieron ${todos.length} resultados. ${abiertos.length === 1 ? 'Uno sigue' : `${abiertos.length} siguen`} fuera de su rango y ninguna consulta ${abiertos.length === 1 ? 'lo' : 'los'} nombra.` : `Salieron ${todos.length} resultados. Ninguno sigue fuera de su rango sin que una consulta lo nombre.`}
       dibujo={<LaGradilla tubos={tubos} falta={falta ? { mide: falta.pedido.mide as readonly Fila[], antesDe: falta.pedido.antesDe! } : null} cual={cual} alElegir={setCual} />}
       costado={
         <>
@@ -139,7 +141,7 @@ export function Laboratorio({ alVolver }: { alVolver: () => void }) {
       <ElLlamado tubo={ultimo} />
       <Bloque titulo="Antes de la próxima muestra" fuentes={fuentesDeAreas('muestraAyuno', 'muestraHora', 'muestraReposo', 'muestraRemedios')}>
         <ul className="be-mesa__alarmas be-hilos__preguntas">
-          <li>Ocho horas sin comer. Agua, hasta un vaso</li>
+          <li>{EL_AYUNO}</li>
           <li>Sacarla entre las 7 y las 9 de la mañana</li>
           <li>Quince minutos sentada antes</li>
           <li>Preguntarle qué tomó esa mañana, y anotarlo en la muestra</li>
@@ -148,14 +150,14 @@ export function Laboratorio({ alVolver }: { alVolver: () => void }) {
       <Bloque titulo="Sus cuentas, ya cargadas">
         <dl className="be-datos">
           <div>
-            <dt>Lo leyó una consulta</dt>
+            <dt>Los nombra una consulta</dt>
             <dd>
               {leidos.length} de {todos.length}
               <small>Los demás no figuran en ninguna</small>
             </dd>
           </div>
           <div>
-            <dt>Cuánto tardó en leerse</dt>
+            <dt>Cuánto tardó en nombrarse</dt>
             <dd>
               {leidos.length ? `De ${Math.min(...leidos)} a ${Math.max(...leidos)} días` : 'Todavía nada'}
               <small>Desde que salió el informe</small>
@@ -165,19 +167,19 @@ export function Laboratorio({ alVolver }: { alVolver: () => void }) {
       </Bloque>
       <Bloque titulo="Lo que le pasa al siguiente">
         {falta ? <Dejar aviso={{ id: 'laboratorio-falta', de: 'laboratorio', para: 'endocrinologia', dice: `${falta.pedido.que}: no llegó ninguna muestra. Era para antes del ${cuando(falta.pedido.antesDe!)}.` }} texto="Dejárselo a Endocrinología" /> : null}
-        <Dejar aviso={{ id: 'laboratorio-muestra', de: 'laboratorio', para: 'enfermeria', dice: 'Para la próxima muestra de sangre: ocho horas sin comer, entre las 7 y las 9, y quince minutos sentada. Anotar qué tomó esa mañana.' }} texto="Dejárselo a Enfermería" />
+        <Dejar aviso={{ id: 'laboratorio-muestra', de: 'laboratorio', para: 'enfermeria', dice: `Para la próxima muestra de sangre. ${EL_AYUNO}. Entre las 7 y las 9 de la mañana, y quince minutos sentada antes. Anotar qué tomó esa mañana.` }} texto="Dejárselo a Enfermería" />
       </Bloque>
     </Mesa>
   );
 }
 
 function LaGradilla({ tubos, falta, cual, alElegir }: { tubos: readonly Tubo[]; falta: { readonly mide: readonly Fila[]; readonly antesDe: string } | null; cual: string; alElegir: (id: string) => void }) {
-  const DICHO: Readonly<Record<ComoQuedo, string>> = { leido: 'lo leyó una consulta', 'sin-nombrar': 'no lo nombra ninguna consulta', abierto: 'sigue fuera de su rango y nadie lo leyó' };
+  const DICHO: Readonly<Record<ComoQuedo, string>> = { leido: 'lo nombra una consulta', 'sin-nombrar': 'no lo nombra ninguna consulta', abierto: 'sigue fuera de su rango y no lo nombra ninguna consulta' };
   return (
     <>
       <div className="be-tubos" role="group" aria-label="Sus análisis, del más viejo al más nuevo">
         <div className="be-tubos__nombres" aria-hidden="true">
-          <span>Se leyó a los</span>
+          <span>Se nombró a los</span>
           <span>
             {FILAS.map((v) => (
               <b key={v} data-corto={CORTO[v]}>
@@ -198,7 +200,7 @@ function LaGradilla({ tubos, falta, cual, alElegir }: { tubos: readonly Tubo[]; 
               aria-label={`Análisis del ${cuando(hecho.fecha)}. ${resultados.map((r) => `${VALORES[r.valor].nombre} ${numero(r)}, ${DICHO[r.como]}${r.volvio ? `, y volvió a su rango el ${cuando(r.volvio)}` : ''}`).join('. ')}.`}
               onClick={() => alElegir(hecho.id)}
             >
-              <small>{dias.length ? `${Math.min(...dias)} días` : 'Nadie'}</small>
+              <small>{dias.length ? `${Math.min(...dias)} días` : 'Sin nombrar'}</small>
               <span className="be-tubos__vidrio">
                 {FILAS.map((v) => {
                   const r = resultados.find((x) => x.valor === v);
@@ -233,15 +235,15 @@ function LaGradilla({ tubos, falta, cual, alElegir }: { tubos: readonly Tubo[]; 
         ) : null}
       </div>
       <p className="be-mesa__leyenda">
-        <span data-como="leido">Lo leyó una consulta</span>
+        <span data-como="leido">Lo nombra una consulta</span>
         <span data-como="sin-nombrar">No lo nombra ninguna</span>
-        <span data-como="abierto">Sigue fuera de su rango y nadie lo leyó</span>
+        <span data-como="abierto">No lo nombra ninguna, y sigue fuera de su rango</span>
       </p>
     </>
   );
 }
 
-/** El informe del tubo elegido: cada número sobre el rango que trajo, con quién lo leyó. */
+/** El informe del tubo elegido: cada número sobre el rango que trajo, con quién lo nombró. */
 export function ElInforme({ tubo: { hecho, resultados } }: { tubo: Tubo }) {
   return (
     <section className="be-mesa__bloque">
@@ -261,7 +263,7 @@ export function ElInforme({ tubo: { hecho, resultados } }: { tubo: Tubo }) {
               <i aria-hidden="true" style={conVariables({ '--en': en })} />
               <small>
                 Rango: {escrito(r.valor, desde)} a {escrito(r.valor, hasta)}.{' '}
-                {r.leyo ? `${r.leyo.fecha === HOY ? 'Lo leyó hoy' : 'Lo leyó'} ${NOMBRE_DEL_AREA[r.leyo.area]}${r.leyo.fecha === HOY ? '' : `, el ${cuando(r.leyo.fecha)}`}.` : r.como === 'abierto' ? 'Nadie lo leyó.' : 'No lo nombra ninguna consulta.'}
+                {r.leyo ? `${r.leyo.fecha === HOY ? 'Lo miró hoy' : 'Lo nombró'} ${NOMBRE_DEL_AREA[r.leyo.area]}${r.leyo.fecha === HOY ? '' : `, el ${cuando(r.leyo.fecha)}`}.` : 'No lo nombra ninguna consulta.'}
                 {r.volvio ? ` Volvió a su rango el ${cuando(r.volvio)}.` : ''}
               </small>
             </li>

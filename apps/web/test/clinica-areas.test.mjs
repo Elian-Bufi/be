@@ -514,7 +514,7 @@ describe('quién ve qué', () => {
 
 describe('lo que hace una mesa se ve en las otras', () => {
   it('mirar la creatinina la saca de lo que quedó sin mirar, en la entrada y en la historia', () => {
-    assert.match(texto(entrada(null)), /Creatinina 1,24, sin mirar/);
+    assert.match(texto(entrada(null)), /Creatinina 1,24, ninguna consulta la nombra/);
     M.mirarUnResultado('creatinina', true);
     const h = M.historiaDeHoy(M.loDeHoy().mirados);
     assert.ok(!L.sinMirar(h, 'creatinina') && L.sinMirar(h, 'hemoglobina'));
@@ -636,17 +636,17 @@ describe('cada mesa', () => {
     assert.deepEqual(Lab.loQueNoLlego(h).map((a) => a.pedido.id), ['repetir-tsh'], 'un estudio por imágenes no es de esta mesa');
     M.mirarUnResultado('creatinina', true, 'clinica');
     assert.equal(Lab.losTubos(M.historiaDeHoy(M.loDeHoy().mirados)).at(-1).resultados[0].como, 'leido');
-    assert.match(texto(mesa(Lab.Laboratorio)), /Salieron 23 resultados\. Uno sigue fuera de su rango y nadie lo leyó/);
+    assert.match(texto(mesa(Lab.Laboratorio)), /Salieron 23 resultados\. Uno sigue fuera de su rango y ninguna consulta lo nombra/);
   });
-  it('laboratorio: de lo que salió fuera de rango y nadie leyó, o sigue así y se cuenta, o se dice qué día volvió', () => {
+  it('laboratorio: de lo que salió fuera de rango y ninguna consulta nombra, o sigue así y se cuenta, o se dice qué día volvió', () => {
     const tubos = Lab.losTubos(M.historiaDeHoy([]));
     const t = texto(mesa(Lab.Laboratorio));
     const fuera = tubos.flatMap((x) => x.resultados.filter((r) => r.punto.lugar !== 'dentro' && !r.leyo).map((r) => ({ tubo: x, r })));
     const volvieron = fuera.filter(({ r }) => r.volvio);
     assert.deepEqual(volvieron.map(({ tubo, r }) => [tubo.hecho.id, r.valor, r.volvio]), [['l2', 'pcr', '2024-10-21']]);
-    assert.ok(t.includes(`${fuera.length - volvieron.length} siguen fuera de su rango y nadie los leyó`));
+    assert.ok(t.includes(`${fuera.length - volvieron.length} siguen fuera de su rango y ninguna consulta los nombra`));
     assert.doesNotMatch(t, /est[aá]n? fuera de su rango|Fuera de su rango y sin leer/, 'la PCR de 9 también salió fuera: lo que se cuenta es lo que sigue');
-    assert.match(t, /Sigue fuera de su rango y nadie lo leyó/);
+    assert.match(t, /No lo nombra ninguna, y sigue fuera de su rango/);
     assert.match(texto(pintar(Lab.ElInforme, { tubo: tubos.find((x) => x.hecho.id === 'l2') })), /PCR 9 mg\/l Rango: 0 a 5\. No lo nombra ninguna consulta\. Volvió a su rango el 21 oct 2024\./);
     assert.match(mesa(Lab.Laboratorio), /y volvió a su rango el 21 oct 2024/);
   });
@@ -665,7 +665,7 @@ describe('cada mesa', () => {
     assert.equal(M.avisar(Lab.elLlamado(r, 'traumatologia', '10:42')), true);
     assert.match(texto(mesa(Trauma.Traumatologia)), /Laboratorio, hoy\. Creatinina 1,24 mg\/dl, del 24 nov 2026\. Por teléfono a las 10:42: atendió Pablo Rey y repitió el dato/);
     const t = texto(mesa(Lab.Laboratorio));
-    assert.match(t, /3 siguen fuera de su rango y nadie los leyó/);
+    assert.match(t, /3 siguen fuera de su rango y ninguna consulta los nombra/);
     assert.match(t, /A las 10:42/);
   });
   it('farmacia: el semanal no tiene día hasta que ella lo dice, y entonces tiene uno solo', () => {
@@ -745,7 +745,7 @@ describe('cada mesa', () => {
     const abiertos = D.loQueQuedoAbierto(h, C.HOY).flatMap((a) => (a.clase === 'pedido' && !a.pedido.mide ? [a.pedido.id] : []));
     assert.deepEqual([...pide].sort(), [...abiertos].sort());
     const t = texto(mesa(Ima.Imagenes));
-    assert.match(t, /Hay 6 estudios en 4 lugares\. Faltan dos que ya se pidieron/);
+    assert.match(t, /Hay 6 estudios en 4 lugares\. De dos que ya se pidieron falta el resultado\./);
     assert.match(t, /Ecografía de tiroides\. Era para antes del 6 oct 2023: pasaron 3 años y 2 meses/);
     for (const para of ['endocrinologia', 'reumatologia', 'traumatologia']) assert.ok(S.profesional(para).quien.laAtiende, para);
   });
@@ -836,6 +836,24 @@ describe('se dice lo que consta', () => {
     for (const pieza of [Anes.Anestesia, Clinica.ClinicaMedica]) assert.match(texto(mesa(pieza)), /Levotiroxina 75 o 50 µg por día/, pieza.name);
     M.contestar({ caja: 50 });
     assert.match(texto(mesa(Endo.Endocrinologia)), /La caja que usa dice 50: lo vio Farmacia hoy\./);
+  });
+  it('ninguna mesa afirma que nadie leyó, miró o hizo algo: dice que ninguna consulta lo nombra o que no hay resultado', () => {
+    const NO_SE_PUEDE_SABER = /nadie (l[aoe]s? )?(ley|mir|anot|hizo|nombr|pid|avis|explic)|sin (leer|mirar|hacer|medir)\b|no se (hizo|midi[oó]|repiti[oó]|mide)\b/i;
+    // Los títulos de lo que quedó abierto son de `caso.ts` y tienen su propia prueba: acá se mira lo que escriben las mesas.
+    const suyos = [...Lectura.loAbierto(M.historiaDeHoy([])).flatMap((a) => [a.titulo, a.dice]), ...C.DATOS.flatMap((d) => [d.titulo, d.detalle])];
+    const sinLoDeCaso = (t) => suyos.reduce((x, s) => x.replaceAll(s, ''), t);
+    const hay = () => [texto(entrada(null)), ...S.SISTEMAS.map((s) => texto(entrada({ que: 'sistema', id: s.id }))), ...S.PROFESIONALES.map((p) => texto(entrada({ que: 'quien', id: p.id }))), ...TODAS.map((p) => mesa(p))].map(sinLoDeCaso);
+    const mal = (cuando) => hay().forEach((t) => assert.doesNotMatch(t, NO_SE_PUEDE_SABER, `${cuando}: ${NO_SE_PUEDE_SABER.exec(t)?.[0]}, en «${t.slice(Math.max(0, NO_SE_PUEDE_SABER.exec(t)?.index - 60), NO_SE_PUEDE_SABER.exec(t)?.index + 40)}»`));
+    mal('al entrar');
+    // Y lo que se dejan de una mesa a la otra.
+    for (const a of readdirSync(CARPETA).filter((x) => /\.tsx?$/.test(x))) for (const [, dice] of readFileSync(new URL(a, CARPETA), 'utf8').matchAll(/dice: [`']([^`']+)/g)) assert.doesNotMatch(dice, NO_SE_PUEDE_SABER, `${a}: ${dice}`);
+    M.mirarUnResultado('creatinina', true, 'clinica');
+    mal('después de mirar');
+  });
+  it('el ayuno de la muestra va entero, igual en Laboratorio y en lo que le deja a Enfermería', () => {
+    for (const x of [/Ocho horas/, /hasta 300 ml/, /sin calorías/, /nada en la última hora/]) assert.match(Lab.EL_AYUNO, x);
+    assert.ok(texto(mesa(Lab.Laboratorio)).includes(Lab.EL_AYUNO));
+    assert.match(readFileSync(new URL('laboratorio.tsx', CARPETA), 'utf8'), /para: 'enfermeria', dice: `[^`]*\$\{EL_AYUNO\}/);
   });
   it('cada remedio está una sola vez en la lista, lo traiga o no `caso.ts`', () => {
     assert.equal(A.LISTA.length, 6);

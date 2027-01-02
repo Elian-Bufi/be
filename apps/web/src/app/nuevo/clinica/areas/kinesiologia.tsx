@@ -55,7 +55,7 @@ export function Kinesiologia({ alVolver }: { alVolver: () => void }) {
             <p className="be-mesa__numero" aria-live="polite">
               <span>{hoy.grados === mide ? 'Medido hoy' : mide === ULTIMA.grados && hoy.grados === null ? `Medido el ${cuando(ULTIMA.fecha)}` : 'Sin guardar'}</span>
               <strong>{mide}°</strong>
-              <small>{hoy.grados === null && mide === ULTIMA.grados ? `Hace ${diasDesde(ULTIMA.fecha)} días que no se mide` : `${conSigno(mide - ULTIMA.grados) || 'Igual'} contra el cierre`}</small>
+              <small>{hoy.grados === null && mide === ULTIMA.grados ? `La última medida, hace ${diasDesde(ULTIMA.fecha)} días` : `${conSigno(mide - ULTIMA.grados) || 'Igual'} contra el cierre`}</small>
             </p>
             {hasta && mide > ALTURA_DEL_HOMBRO ? (
               <p className="be-mesa__ojo">

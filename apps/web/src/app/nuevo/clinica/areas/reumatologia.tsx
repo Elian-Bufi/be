@@ -309,7 +309,7 @@ function LoQuePideElMetotrexato({ historia }: { historia: Historia }) {
   const medido = (v: 'hemoglobina' | 'creatinina') => {
     const u = ultimoDe(historia, v);
     const quien = loMiroHoy(hoy, v);
-    return { v, abierto: sinMirar(historia, v), mio: quien === 'reumatologia', dice: `${VALORES[v].nombre} ${escrito(v, u)}, del ${diaYMes(u.fecha)}. ${quien ? `La miró ${NOMBRE_DEL_AREA[quien]} hoy.` : sinMirar(historia, v) ? 'Está fuera de su rango y nadie la leyó.' : 'Ya la leyeron.'}` };
+    return { v, abierto: sinMirar(historia, v), mio: quien === 'reumatologia', dice: `${VALORES[v].nombre} ${escrito(v, u)}, del ${diaYMes(u.fecha)}. ${quien ? `La miró ${NOMBRE_DEL_AREA[quien]} hoy.` : sinMirar(historia, v) ? 'Está fuera de su rango y ninguna consulta la nombra.' : 'No quedó abierta.'}` };
   };
   const filas = [
     { que: 'Sangre', ...medido('hemoglobina') },

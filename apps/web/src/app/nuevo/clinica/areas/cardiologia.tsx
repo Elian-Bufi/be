@@ -83,7 +83,7 @@ export function Cardiologia({ alVolver }: { alVolver: () => void }) {
       <Mesa
         quien={profesional('cardiologia')}
         alVolver={alVolver}
-        dice={faltan.length ? `El ${cuando(consulta.fecha)} dijo que puede operarse. ${NUMERO[faltan.length]} ${faltan.length === 1 ? 'cosa quedó' : 'cosas quedaron'} sin nombrar.` : 'Ya no queda nada sin mirar antes de la operación.'}
+        dice={faltan.length ? `El ${cuando(consulta.fecha)} dijo que puede operarse. ${NUMERO[faltan.length]} ${faltan.length === 1 ? 'cosa quedó' : 'cosas quedaron'} sin nombrar.` : 'Ya no queda nada sin nombrar antes de la operación.'}
         dibujo={<Circuito estaciones={estaciones} como={(e) => comoEsta(e, texto, hoy)} elegida={elegida} alElegir={setCual} />}
         costado={
           <>
