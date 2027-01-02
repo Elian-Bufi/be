@@ -218,6 +218,19 @@ test('el cuerpo que hace los ejercicios va con su licencia y con el crédito a l
   assert.match(PIEZAS.find(([n]) => n === 'lo-que-escribis.tsx')[1], /\{CREDITO_DEL_CUERPO\}/);
 });
 
+test('con «menos movimiento» la figura arranca quieta con el botón en «empezar», y si la persona lo toca se mueve', () => {
+  const pieza = PIEZAS.find(([n]) => n === 'cuerpo-en-movimiento.tsx')[1];
+  const segun = /const segunPrefiere = \(\) => \{([\s\S]*?)\n {4}\};/.exec(pieza)[1];
+  assert.match(segun, /if \(!prefiere\.matches \|\| !este\) return;[\s\S]*este\.pausa\(true\);\s*setPausado\(true\);/, 'queda en pausa de verdad, y el botón lo dice');
+  assert.match(pieza, /segunPrefiere\(\);\s*setMontado\(este\);/, 'antes de mostrarse');
+  assert.match(pieza, /prefiere\.addEventListener\('change', segunPrefiere\)/);
+  assert.match(pieza, /prefiere\.removeEventListener\('change', segunPrefiere\)/);
+  assert.match(pieza, /if \(!quieta && menosMovimiento\(\)\.matches\) montado\?\.ajustar\(\{ quieto: false \}\);/, 'sin esto, «empezar» no haría nada');
+  for (const q of [/onKeyUp=\{ponerseAlDia\}/, /montado\.pausa\(!montado\.estado\.pausado\);\s*ponerseAlDia\(\);/]) assert.match(pieza, q);
+  // Lo que se le pide a la escena existe: queda quieta según la preferencia, salvo que se le diga otra cosa.
+  assert.match(readFileSync(join(WEB, 'public/cuerpo-3d/escena.js'), 'utf8'), /const quieto = \(\) => I\.op\.quieto \?\? reducido\.matches;/);
+});
+
 test('dónde trabaja el profesional: cuatro pantallas de verdad, cada una con lo que muestra y tres cosas que resuelve', () => {
   const pieza = PIEZAS.find(([n]) => n === 'donde-trabajas.tsx')[1];
   const alt = [...pieza.matchAll(/alt="([^"]+)"/g)].map((m) => m[1]);

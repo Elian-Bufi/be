@@ -3,7 +3,8 @@
 /**
  * El cuerpo de BE haciendo un ejercicio: el mismo de la app (`public/cuerpo-3d`, ya armado; sus obras, en `LICENCIAS.txt`).
  * - Pesa cerca de un mega y medio comprimido: se pide una sola vez, cuando la persona se acerca, y no con el ahorro de datos.
- * - Hasta que está dibujado, o si algo no llega, se ve la foto. Con «reducir movimiento» queda quieto en el punto del ejercicio.
+ * - Hasta que está dibujado, o si algo no llega, se ve la foto. Con «reducir movimiento» arranca quieto en el punto del ejercicio, y el botón
+ *   lo pone en marcha: ahí lo pidió la persona.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -19,6 +20,7 @@ interface Montado {
   poner(ejercicio: string, opciones: object): void;
   carga(lleva: LoQueLleva): void;
   pausa(si: boolean): void;
+  ajustar(opciones: { readonly quieto: boolean | undefined }): void;
   soltar(): void;
   readonly estado: { readonly hay: boolean; readonly pausado: boolean };
 }
@@ -65,6 +67,8 @@ async function cargar(quien: Cual): Promise<Escenario> {
   return escenario;
 }
 
+const menosMovimiento = (): MediaQueryList => matchMedia('(prefers-reduced-motion: reduce)');
+
 /** Con `espera`, se ve la foto y no baja nada: la página todavía tiene algo más urgente que traer. */
 export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, espera = false, children }: { ejercicio: string; quien: Cual; musculos: Readonly<Record<string, number>>; lleva: LoQueLleva; espera?: boolean; children: ReactNode }) {
   const lugar = useRef<HTMLDivElement>(null);
@@ -88,10 +92,19 @@ export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, espera =
     let vigente = true;
     let este: Montado | null = null;
     let cuadro = 0;
+    const prefiere = menosMovimiento();
+    const segunPrefiere = () => {
+      if (!prefiere.matches || !este) return;
+      este.ajustar({ quieto: undefined });
+      este.pausa(true);
+      setPausado(true);
+    };
+    prefiere.addEventListener('change', segunPrefiere);
     cargar(quien)
       .then((escenario) => {
         if (!vigente || !lugar.current) return;
         este = escenario.montar(lugar.current, { ...inicial.current, quien, tema: 'azul-noche', vista: 'musculo', prendidos: true, instrumento: true, rotulo: true });
+        segunPrefiere();
         setMontado(este);
         const mirar = () => {
           if (!vigente || !este) return;
@@ -105,6 +118,7 @@ export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, espera =
     return () => {
       vigente = false;
       cancelAnimationFrame(cuadro);
+      prefiere.removeEventListener('change', segunPrefiere);
       este?.soltar();
       setMontado(null);
       setSeVe(false);
@@ -122,11 +136,18 @@ export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, espera =
     montado?.carga(JSON.parse(carga) as LoQueLleva);
   }, [montado, carga, ejercicio]);
 
+  /** El botón dice lo que pasa de verdad; y si la persona lo puso en marcha, se mueve aunque prefiera menos movimiento. */
+  const ponerseAlDia = () => {
+    const quieta = montado?.estado.pausado ?? false;
+    if (!quieta && menosMovimiento().matches) montado?.ajustar({ quieto: false });
+    setPausado(quieta);
+  };
+
   return (
     <div className="po-cuerpo3d" data-se-ve={seVe ? '' : undefined}>
       <div className="po-cuerpo3d__foto">{children}</div>
       {/* También se pausa con la barra espaciadora, desde adentro: el botón se entera. */}
-      <div ref={lugar} className="po-cuerpo3d__lugar" onKeyUp={() => setPausado(montado?.estado.pausado ?? false)} />
+      <div ref={lugar} className="po-cuerpo3d__lugar" onKeyUp={ponerseAlDia} />
       {montado && seVe ? (
         <button
           type="button"
@@ -134,7 +155,7 @@ export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, espera =
           aria-label={pausado ? 'Ver el movimiento' : 'Pausar el movimiento'}
           onClick={() => {
             montado.pausa(!montado.estado.pausado);
-            setPausado(montado.estado.pausado);
+            ponerseAlDia();
           }}
         >
           <svg viewBox="0 0 20 20" width={18} height={18} aria-hidden="true">
