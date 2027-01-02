@@ -2424,7 +2424,7 @@
 /* ─── Los controles, de Enfermería ─── */
 .be-controles {
   display: grid;
-  grid-template-columns: 9.5rem repeat(5, minmax(0, 1fr));
+  grid-template-columns: 9.5rem repeat(var(--cuantos), minmax(0, 1fr));
   height: clamp(20rem, calc(100dvh - 19rem), 30rem);
 }
 
@@ -3733,7 +3733,7 @@
   }
 
   .be-controles {
-    grid-template-columns: 5.5rem repeat(5, minmax(0, 1fr));
+    grid-template-columns: 5.5rem repeat(var(--cuantos), minmax(0, 1fr));
     height: 27rem;
   }
 
@@ -3929,7 +3929,7 @@
 
 @container (max-width: 18rem) {
   .be-controles {
-    grid-template-columns: 4.5rem repeat(5, minmax(0, 1fr));
+    grid-template-columns: 4.5rem repeat(var(--cuantos), minmax(0, 1fr));
   }
 
   .be-controles > * {

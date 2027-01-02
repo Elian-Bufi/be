@@ -4,9 +4,9 @@
  *
  * Nada de acá contradice los papeles de `caso.ts`: cada número dice de qué hecho es.
  */
-import { tandasDePresion, type DiaDeComidas, type IdDeFrase } from '@be/domain/dist/clinica';
+import { sumarDias, type DiaDeComidas, type IdDeFrase } from '@be/domain/dist/clinica';
 import { TOMA } from '../caso';
-import { ENTRENO_EN_BE, PRESION_EN_CASA } from '../caso-seguimiento';
+import { COMIO_EN_BE, ENTRENO_EN_BE } from '../caso-seguimiento';
 
 /** Los que no firman como médicos y también la atienden. */
 export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega', enfermeria: 'Rosa Medina', anestesia: 'Elena Prado', imagenes: 'Diego Luján', entrenador: 'Gonzalo Ruiz' } as const;
@@ -38,11 +38,6 @@ export const LISTA: readonly RemedioDeLaLista[] = [
   deLaToma('prednisona', 'Prednisona', 'dia'),
   deLaToma('levotiroxina', 'Levotiroxina', 'dia', 'Endocrinología la pasó a 75 µg en junio; un papel de diciembre dice 50.'),
 ];
-
-// ─── La presión ───
-
-/** Las mismas tomas del seguimiento, partidas en las semanas en que se midió. */
-export const EN_CASA = tandasDePresion(PRESION_EN_CASA);
 
 // ─── Kinesiología ───
 
@@ -109,7 +104,10 @@ export const PLAN: readonly ComidaDelPlan[] = [
   { id: 'merienda', nombre: 'Merienda', hora: '17:00', platos: [plato('R063', 'Scones integrales de queso', [244, 9, 31, 10]), plato('R065', 'Galletas caseras de avena y maní con yogur natural', [294, 14, 37, 11])] },
   { id: 'cena', nombre: 'Cena', hora: '20:30', platos: [plato('R052', 'Guiso de garbanzos, pollo y calabaza', [442, 35, 57, 10]), plato('R145', 'Pollo con puré de calabaza', [337, 34, 25, 12]), plato('R018', 'Tarta de zapallitos y ricota', [568, 26, 54, 28])] },
 ];
-/** Lo que come en un día común: el promedio de los 28 días que anotó en octubre. */
-export const HABITUAL = { kcal: 1550, de: 'Promedio de los 28 días que anotó en octubre' } as const;
-/** Los últimos catorce días, como los anotó ella en su app. */
-export const LO_QUE_COMIO: readonly DiaDeComidas[] = [1510, 1620, 1480, 1590, 720, 690, 1350, 1540, 1890, 1760, null, 1490, 1560, 1530].map((kcal, i) => ({ fecha: `2026-12-${17 + i}`, kcal }));
+/** Una semana cualquiera, de lunes a domingo, y cuánto se corre de una a la otra. */
+const EN_UNA_SEMANA = [1480, 1560, 1610, 1500, 1530, 1640, 1530];
+const DE_UNA_A_LA_OTRA = [20, -10, -30, 20];
+const LOS_ULTIMOS = [1510, 1620, 1480, 1590, 720, 690, 1350, 1540, 1890, 1760, null, 1490, 1560, 1530];
+const DESDE = COMIO_EN_BE[0].fecha;
+/** Lo que comió cada día desde que empezó a anotarlo en BE. Las fechas son las del seguimiento; `null`, el día que no anotó. */
+export const LO_QUE_COMIO: readonly DiaDeComidas[] = Array.from({ length: 59 }, (_, i) => ({ fecha: sumarDias(DESDE, i)!, kcal: i < 59 - LOS_ULTIMOS.length ? EN_UNA_SEMANA[i % 7] + DE_UNA_A_LA_OTRA[Math.floor(i / 7) % 4] : LOS_ULTIMOS[i - 59 + LOS_ULTIMOS.length] }));

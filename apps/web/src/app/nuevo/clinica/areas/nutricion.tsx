@@ -7,6 +7,7 @@
  * - **No recibe qué tiene, ni un análisis, ni un remedio, ni que la operan.** Recibe frases firmadas, que salen de `queVe`, y lo que ya es
  *   suyo en BE: el plan y lo que ella anota que come.
  * - Un día sin anotar no es un día sin comer.
+ * - Lo que comió llega por `useLoDeBe`: si ella lo apaga, queda el plan, sin nada con qué compararlo.
  */
 import { diasComiendoMenosDeLaMitad, DIAS_PARA_AVISAR, FRASES, ratoSinComer } from '@be/domain/dist/clinica';
 import { useMemo, useState } from 'react';
@@ -14,8 +15,9 @@ import { Icono } from '../../../../components/icono';
 import { useMedida } from '../../piezas/usar-medida';
 import { conVariables } from '../../piezas/variables';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
-import { HABITUAL, LO_QUE_COMIO, PLAN, type Plato } from './caso-areas';
+import { PLAN, type Plato } from './caso-areas';
 import { conSigno, diaYMes, enHoras, lasFrasesDe } from './lectura-areas';
+import { unDiaComun, useLoDeBe, type LoDeBe } from './lo-de-be';
 import { useLoDeHoy } from './memoria';
 import { arco, Bloque, Dejar, enElAro, Firmas, Frases, LoQueLeDejaronHoy, marcasDelAro, Mesa } from './mesa';
 
@@ -43,15 +45,18 @@ export function Nutricion({ alVolver }: { alVolver: () => void }) {
   const van = PLAN.map((c) => ({ comida: c, plato: c.platos[elegidos[c.id] ?? 0] }));
   const suma = loQueSuma(van.map((v) => v.plato));
   const comida = PLAN.find((c) => c.id === cual)!;
-  const corta = suma.kcal < HABITUAL.kcal && frases.todaviaNo.some((f) => f.dice === FRASES.dietaCorta.dice);
+  const { comio } = useLoDeBe();
+  const comun = useMemo(() => unDiaComun(comio), [comio]);
+  const ultimos = comio.slice(-14);
+  const corta = comun !== null && suma.kcal < comun.kcal && frases.todaviaNo.some((f) => f.dice === FRASES.dietaCorta.dice);
   const rato = ratoSinComer(PLAN.map((c) => c.hora));
-  const menos = diasComiendoMenosDeLaMitad({ dias: LO_QUE_COMIO, habitual: HABITUAL.kcal });
-  const pocos = LO_QUE_COMIO.filter((d) => d.kcal !== null && d.kcal < HABITUAL.kcal / 2);
+  const menos = comun ? diasComiendoMenosDeLaMitad({ dias: ultimos, habitual: comun.kcal }) : null;
+  const pocos = comun ? ultimos.filter((d) => d.kcal !== null && d.kcal < comun.kcal / 2) : [];
   return (
     <Mesa
       quien={YO}
       alVolver={alVolver}
-      dice={corta ? `Este plan queda ${HABITUAL.kcal - suma.kcal} kcal por debajo de lo que come en un día común.` : `El plan de hoy: ${PLAN.length} comidas, y no menos de lo que come en un día común.`}
+      dice={corta ? `Este plan queda ${comun.kcal - suma.kcal} kcal por debajo de lo que come en un día común.` : `El plan de hoy: ${PLAN.length} comidas${comun ? ', y no menos de lo que come en un día común' : ` y ${suma.kcal} kcal`}.`}
       dibujo={<LaMesaDelDia van={van} suma={suma} corta={corta} cual={cual} alElegir={setCual} noche={rato.ok ? rato : null} />}
       costado={
         <>
@@ -79,20 +84,25 @@ export function Nutricion({ alVolver }: { alVolver: () => void }) {
               </p>
             ) : null}
           </section>
-          <Bloque titulo="Los últimos 14 días">
-            <LosDias />
+          <Bloque titulo={comun ? 'Los últimos 14 días' : 'Para hoy'}>
+            {comun ? <LosDias dias={ultimos} comun={comun.kcal} /> : null}
             <ul className="be-mesa__lista">
               <LoQueLeDejaronHoy para="nutricion" />
-              {menos.ok && pocos.length ? (
+              {menos?.ok && pocos.length ? (
                 <li>
                   <strong>Comió menos de la mitad el {pocos.map((d) => diaYMes(d.fecha)).join(' y el ')}.</strong> {menos.avisar ? 'Ya hay que avisar.' : `Se avisa si pasa de ${DIAS_PARA_AVISAR} días seguidos.`}
                 </li>
               ) : null}
-              {menos.ok && menos.sinAnotar ? (
+              {menos?.ok && menos.sinAnotar ? (
                 <li>
-                  <strong>El {LO_QUE_COMIO.filter((d) => d.kcal === null).map((d) => diaYMes(d.fecha)).join(', ')} no anotó.</strong> No es un día sin comer: falta preguntarle.
+                  <strong>El {ultimos.filter((d) => d.kcal === null).map((d) => diaYMes(d.fecha)).join(', ')} no anotó.</strong> No es un día sin comer: falta preguntarle.
                 </li>
               ) : null}
+              {comun ? null : (
+                <li>
+                  <strong>Preguntarle qué come en un día común.</strong> Con eso se compara el plan.
+                </li>
+              )}
             </ul>
           </Bloque>
         </>
@@ -106,25 +116,29 @@ export function Nutricion({ alVolver }: { alVolver: () => void }) {
         </div>
         <Firmas frases={[...frases.puede, ...frases.todaviaNo, ...frases.avisar]} />
       </Bloque>
-      <Bloque titulo="Sus cuentas, ya cargadas" cuidado="Un día común es un promedio de lo que ella anotó. No es lo que necesita: eso lo define quien la atiende.">
+      <Bloque titulo="Sus cuentas, ya cargadas" cuidado={comun ? 'Un día común es un promedio de lo que ella anotó. No es lo que necesita: eso lo define quien la atiende.' : undefined}>
         <dl className="be-datos">
+          {comun ? (
+            <>
+              <div>
+                <dt>Un día común</dt>
+                <dd>
+                  {comun.kcal} kcal
+                  <small>{comun.de}</small>
+                </dd>
+              </div>
+              <div>
+                <dt>La mitad de un día común</dt>
+                <dd>{comun.kcal / 2} kcal</dd>
+              </div>
+            </>
+          ) : null}
           <div>
-            <dt>Un día común</dt>
+            <dt>{comun ? 'El plan contra un día común' : 'El plan'}</dt>
             <dd>
-              {HABITUAL.kcal} kcal
-              <small>{HABITUAL.de}</small>
-            </dd>
-          </div>
-          <div>
-            <dt>El plan contra un día común</dt>
-            <dd>
-              {conSigno(suma.kcal - HABITUAL.kcal) || 'Igual'} kcal
+              {comun ? conSigno(suma.kcal - comun.kcal) || 'Igual' : suma.kcal} kcal
               <small>{losTres(suma)} gramos</small>
             </dd>
-          </div>
-          <div>
-            <dt>La mitad de un día común</dt>
-            <dd>{HABITUAL.kcal / 2} kcal</dd>
           </div>
           <div>
             <dt>Lo más largo sin comer</dt>
@@ -139,9 +153,11 @@ export function Nutricion({ alVolver }: { alVolver: () => void }) {
           </div>
         </dl>
       </Bloque>
-      <Bloque titulo="Lo que le pasa al siguiente">
-        <Dejar aviso={{ id: 'nutricion-comio-menos', de: 'nutricion', para: 'clinica', dice: `${NOMBRE_DE_ELLA} comió menos de la mitad el ${pocos.map((d) => diaYMes(d.fecha)).join(' y el ')}. Después volvió a comer como siempre.` }} texto="Dejárselo a Clínica médica" />
-      </Bloque>
+      {pocos.length ? (
+        <Bloque titulo="Lo que le pasa al siguiente">
+          <Dejar aviso={{ id: 'nutricion-comio-menos', de: 'nutricion', para: 'clinica', dice: `${NOMBRE_DE_ELLA} comió menos de la mitad el ${pocos.map((d) => diaYMes(d.fecha)).join(' y el ')}. Después volvió a comer como siempre.` }} texto="Dejárselo a Clínica médica" />
+        </Bloque>
+      ) : null}
     </Mesa>
   );
 }
@@ -206,12 +222,12 @@ function LaMesaDelDia({ van, suma, corta, cual, alElegir, noche }: { van: readon
 }
 
 /** Catorce días, con la línea de la mitad. El que no anotó queda vacío, con borde de puntos. */
-function LosDias() {
-  const tope = Math.max(HABITUAL.kcal, ...LO_QUE_COMIO.map((d) => d.kcal ?? 0));
+function LosDias({ dias, comun }: { dias: LoDeBe['comio']; comun: number }) {
+  const tope = Math.max(comun, ...dias.map((d) => d.kcal ?? 0));
   return (
-    <div className="be-catorce" role="img" aria-label={`Lo que comió por día, del ${diaYMes(LO_QUE_COMIO[0].fecha)} al ${diaYMes(LO_QUE_COMIO.at(-1)!.fecha)}: ${LO_QUE_COMIO.map((d) => d.kcal ?? 'sin anotar').join(', ')}.`} style={conVariables({ '--mitad': HABITUAL.kcal / 2 / tope, '--comun': HABITUAL.kcal / tope })}>
-      {LO_QUE_COMIO.map((d) => (
-        <span key={d.fecha} data-sin={d.kcal === null ? '' : undefined} data-poco={d.kcal !== null && d.kcal < HABITUAL.kcal / 2 ? '' : undefined}>
+    <div className="be-catorce" role="img" aria-label={`Lo que comió por día, del ${diaYMes(dias[0].fecha)} al ${diaYMes(dias.at(-1)!.fecha)}: ${dias.map((d) => d.kcal ?? 'sin anotar').join(', ')}.`} style={conVariables({ '--mitad': comun / 2 / tope, '--comun': comun / tope })}>
+      {dias.map((d) => (
+        <span key={d.fecha} data-sin={d.kcal === null ? '' : undefined} data-poco={d.kcal !== null && d.kcal < comun / 2 ? '' : undefined}>
           <i style={conVariables({ '--alto': (d.kcal ?? tope * 0.5) / tope })} />
           <small>{Number(d.fecha.slice(8))}</small>
         </span>

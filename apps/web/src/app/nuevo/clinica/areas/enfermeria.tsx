@@ -9,7 +9,7 @@
  * - Dice contra qué corte se compara y no dice qué tiene: eso lo decide quien la atiende.
  * - Del análisis ve que hay uno para avisar, y nada más. Los estudios por imágenes no los ve.
  */
-import { consultorioYCasa, esMuyAlta, presionEnCasa, presionQueNoEntra, queVe, serieDe, SI_ES_MUY_ALTA, tomaDeHoy, type Presion } from '@be/domain/dist/clinica';
+import { consultorioYCasa, esMuyAlta, presionEnCasa, presionQueNoEntra, queVe, serieDe, SI_ES_MUY_ALTA, tomaDeHoy, type Presion, type Tanda } from '@be/domain/dist/clinica';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
 import { Campo, Casilla } from '../../piezas/campo';
@@ -19,8 +19,8 @@ import { DATOS, HOY, VIENE } from '../caso';
 import { Fuentes } from '../comunes';
 import { cuando, escrito, fuentesDe } from '../lectura';
 import { EN_EL_CONSULTORIO as CONSULTORIO } from '../caso-seguimiento';
-import { EN_CASA } from './caso-areas';
 import { conSigno, diasDesde, diaYMes, enAniosYMeses, enLista, fuentesDeAreas, laPresion, numero } from './lectura-areas';
+import { useLoDeBe } from './lo-de-be';
 import { corregirElControl, escribirElControl, guardarElControl, historiaDeHoy, lasMuyAltas, tenerListo, tomarlaDeNuevo, useLoDeHoy, type Aviso, type LoDeHoy, type LoQueSeEscribe } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
@@ -48,8 +48,8 @@ export interface Control {
 }
 const CORTE_EN_CASA: Presion = { alta: 135, baja: 85 };
 const CORTE_ACA: Presion = { alta: 140, baja: 90 };
-export function losControles({ control }: Pick<LoDeHoy, 'control'>): readonly Control[] {
-  const casa = EN_CASA.map((s): Control => {
+export function losControles({ control }: Pick<LoDeHoy, 'control'>, enCasa: readonly Tanda[]): readonly Control[] {
+  const casa = enCasa.map((s): Control => {
     const p = presionEnCasa(s.tomas);
     return { id: s.desde, cuando: s.desde, donde: 'En casa', corte: CORTE_EN_CASA, vale: p.ok ? p.promedio : null, sabe: p.ok && p.diasCompletos === p.dias ? ['dos'] : [] };
   });
@@ -94,13 +94,14 @@ export const loMuyAltoEscrito = (van: LoQueSeEscribe['van']): readonly string[] 
 export function Enfermeria({ alVolver }: { alVolver: () => void }) {
   const hoy = useLoDeHoy();
   const historia = useMemo(() => historiaDeHoy(hoy.mirados), [hoy.mirados]);
-  const controles = losControles(hoy);
+  const { enCasa } = useLoDeBe();
+  const controles = losControles(hoy, enCasa);
   const [cual, setCual] = useState('hoy');
-  const elegido = controles.find((c) => c.id === cual)!;
-  const casa = controles.filter((c) => c.donde === 'En casa');
-  const [primera, ultima] = [casa[0].vale!, casa.at(-1)!.vale!];
+  const elegido = controles.find((c) => c.id === cual) ?? controles.at(-1)!;
+  const casa = controles.flatMap((c) => (c.donde === 'En casa' && c.vale ? [{ cuando: c.cuando, vale: c.vale }] : []));
+  const [primera, ultima] = [casa[0], casa.at(-1)];
   const enElConsultorio = hoy.control?.presion ?? CONSULTORIO;
-  const contra = consultorioYCasa({ consultorio: enElConsultorio, casa: ultima });
+  const contra = ultima ? consultorioYCasa({ consultorio: enElConsultorio, casa: ultima.vale }) : null;
   const escritas = hoy.control ? [] : loMuyAltoEscrito(hoy.escribe.van);
   const muyAltas = [...lasMuyAltas(hoy).map(laPresion), ...escritas];
   const alEscribir = cual === 'hoy' && escritas.length > 0;
@@ -118,12 +119,12 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
     <Mesa
       quien={YO}
       alVolver={alVolver}
-      dice={muyAltas.length ? `Hoy le dio ${enLista(muyAltas)}: es muy alta. ${avisados.length ? `Ya le avisaste a ${enLista(avisados.map((a) => profesional(a.para).nombre))}.` : 'Se avisa hoy.'}` : hoy.control ? `Hoy, ${laPresion(hoy.control.presion)}. En casa venía de ${laPresion(primera)} a ${laPresion(ultima)}.` : `En casa pasó de ${laPresion(primera)} a ${laPresion(ultima)} en ocho meses. Hoy falta tomarla.`}
+      dice={muyAltas.length ? `Hoy le dio ${enLista(muyAltas)}: es muy alta. ${avisados.length ? `Ya le avisaste a ${enLista(avisados.map((a) => profesional(a.para).nombre))}.` : 'Se avisa hoy.'}` : hoy.control ? `Hoy, ${laPresion(hoy.control.presion)}. ${primera && ultima ? `En casa venía de ${laPresion(primera.vale)} a ${laPresion(ultima.vale)}` : `En el consultorio, ${laPresion(CONSULTORIO)} el ${cuando(CONSULTORIO.fecha)}`}.` : `${primera && ultima ? `En casa pasó de ${laPresion(primera.vale)} a ${laPresion(ultima.vale)} en ${enAniosYMeses(primera.cuando, ultima.cuando)}` : `En el consultorio dio ${laPresion(CONSULTORIO)} el ${cuando(CONSULTORIO.fecha)}`}. Hoy falta tomarla.`}
       dibujo={<LaPresion controles={controles} cual={cual} alElegir={setCual} />}
       costado={
         <>
           {alEscribir ? null : alerta}
-          {elegido.id === 'hoy' ? <TomarLaPresion alerta={alEscribir ? alerta : null} pesoDeAntes={pesos.at(-1)!} /> : <UnControl c={elegido} />}
+          {elegido.id === 'hoy' ? <TomarLaPresion alerta={alEscribir ? alerta : null} pesoDeAntes={pesos.at(-1)!} /> : <UnControl c={elegido} semana={enCasa.find((s) => s.desde === elegido.id)} />}
           <Bloque titulo="Para hoy">
             <ul className="be-mesa__lista">
               <LoQueLeDejaronHoy para="enfermeria" />
@@ -163,7 +164,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
           ))}
         </ul>
       </Bloque>
-      <Bloque titulo="Sus cuentas, ya cargadas" cuidado={contra.ok ? contra.noDice : undefined} fuentes={contra.ok ? fuentesDe(...contra.fuentes) : undefined}>
+      <Bloque titulo="Sus cuentas, ya cargadas" cuidado={contra?.ok ? contra.noDice : undefined} fuentes={contra?.ok ? fuentesDe(...contra.fuentes) : undefined}>
         <dl className="be-datos">
           <div>
             <dt>Peso</dt>
@@ -175,15 +176,17 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
               </small>
             </dd>
           </div>
-          <div>
-            <dt>Dónde está alta</dt>
-            <dd>
-              {contra.ok ? { 'en-los-dos': 'En los dos lados', 'solo-en-el-consultorio': 'Solo en el consultorio', 'solo-en-casa': 'Solo en casa', 'en-ninguno': 'En ninguno' }[contra.donde] : contra.motivo}
-              <small>
-                Consultorio, {laPresion(enElConsultorio)}, {hoy.control ? 'hoy' : `el ${cuando(CONSULTORIO.fecha)}`}. Casa, {laPresion(ultima)}, la semana del {cuando(casa.at(-1)!.cuando)}
-              </small>
-            </dd>
-          </div>
+          {contra && ultima ? (
+            <div>
+              <dt>Dónde está alta</dt>
+              <dd>
+                {contra.ok ? { 'en-los-dos': 'En los dos lados', 'solo-en-el-consultorio': 'Solo en el consultorio', 'solo-en-casa': 'Solo en casa', 'en-ninguno': 'En ninguno' }[contra.donde] : contra.motivo}
+                <small>
+                  Consultorio, {laPresion(enElConsultorio)}, {hoy.control ? 'hoy' : `el ${cuando(CONSULTORIO.fecha)}`}. Casa, {laPresion(ultima.vale)}, la semana del {cuando(ultima.cuando)}
+                </small>
+              </dd>
+            </div>
+          ) : null}
         </dl>
       </Bloque>
       <Bloque titulo="Lo que le pasa al siguiente">
@@ -196,7 +199,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
           }}
           texto="Dejárselo al turno siguiente"
         />
-        <Dejar aviso={{ id: 'enfermeria-presion', de: 'enfermeria', para: 'cardiologia', dice: `En casa la presión pasó de ${laPresion(primera)} en abril a ${laPresion(ultima)} en diciembre.${hoy.control ? ` Hoy, ${laPresion(hoy.control.presion)}.` : ''}` }} texto="Dejárselo a Cardiología" />
+        {primera && ultima ? <Dejar aviso={{ id: 'enfermeria-presion', de: 'enfermeria', para: 'cardiologia', dice: `En casa la presión pasó de ${laPresion(primera.vale)} el ${cuando(primera.cuando)} a ${laPresion(ultima.vale)} el ${cuando(ultima.cuando)}.${hoy.control ? ` Hoy, ${laPresion(hoy.control.presion)}.` : ''}` }} texto="Dejárselo a Cardiología" /> : null}
         <Dejar aviso={{ id: 'enfermeria-analisis', de: 'enfermeria', para: 'clinica', dice: 'El análisis del 24 de noviembre sigue esperando que alguien lo lea.' }} texto="Dejárselo a Clínica médica" />
       </Bloque>
     </Mesa>
@@ -207,7 +210,7 @@ function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[
   const alto = laEscala(controles);
   return (
     <>
-      <div className="be-controles">
+      <div className="be-controles" style={conVariables({ '--cuantos': controles.length })}>
         <div className="be-controles__nombres" aria-hidden="true">
           <span />
           {COMO_SE_TOMA.map((x) => (
@@ -244,7 +247,7 @@ function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[
         ))}
       </div>
       <p className="be-mesa__leyenda">
-        <span data-como="corte">El corte: 135/85 en casa, 140/90 en el consultorio</span>
+        <span data-como="corte">El corte: {controles.some((c) => c.donde === 'En casa') ? '135/85 en casa, ' : ''}140/90 en el consultorio</span>
         <span data-como="lleno">Anotado</span>
         <span data-como="no-dice">No lo dice ningún papel</span>
       </p>
@@ -252,8 +255,7 @@ function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[
   );
 }
 
-function UnControl({ c }: { c: Control }) {
-  const semana = EN_CASA.find((s) => s.desde === c.id);
+function UnControl({ c, semana }: { c: Control; semana?: Tanda }) {
   const p = semana ? presionEnCasa(semana.tomas) : null;
   const dias = semana ? [...new Set(semana.tomas.map((t) => t.fecha))] : [];
   return (

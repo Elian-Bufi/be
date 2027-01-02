@@ -14,10 +14,12 @@ import { Icono } from '../../../../components/icono';
 import { useMedida } from '../../piezas/usar-medida';
 import { Ventana } from '../../piezas/ventana';
 import { VIENE } from '../caso';
+import { EN_EL_CONSULTORIO } from '../caso-seguimiento';
 import { Papel } from '../historia';
 import { cuando, escrito, filtradoDe, NOMBRE_DEL_AREA, VALORES } from '../lectura';
-import { DIAS, EN_CASA, LISTA } from './caso-areas';
+import { DIAS, LISTA } from './caso-areas';
 import { diasDesde, enLista, fuentesDeAreas, laPresion, numero, sinMirar, ultimoDe } from './lectura-areas';
+import { useLoDeBe } from './lo-de-be';
 import { Lienzo, useLugares, type LoQueSeVe } from './lienzo';
 import { historiaDeHoy, lasMuyAltas, loMiroHoy, mirarUnResultado, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
@@ -73,7 +75,7 @@ export function Anestesia({ alVolver }: { alVolver: () => void }) {
   const elegido = puntos.find((p) => p.id === cual)!;
   const de = (como: Como) => puntos.filter((p) => p.como === como);
   const nombres = (l: readonly Punto[]) => enLista(l.map((p) => p.enFrase));
-  const casa = presionEnCasa(EN_CASA.at(-1)!.tomas);
+  const casa = presionEnCasa(useLoDeBe().enCasa.at(-1)?.tomas ?? []);
   const creatinina = ultimoDe(historia, 'creatinina');
   const filtrado = filtradoDe(creatinina);
   const peso = hoy.control?.peso ?? null;
@@ -174,9 +176,9 @@ export function Anestesia({ alVolver }: { alVolver: () => void }) {
             <div>
               <dt>Presión</dt>
               <dd>
-                {hoy.control ? laPresion(hoy.control.presion) : casa.ok ? laPresion(casa.promedio) : 'Falta'}
+                {hoy.control ? laPresion(hoy.control.presion) : laPresion(casa.ok ? casa.promedio : EN_EL_CONSULTORIO)}
                 <small>
-                  {hoy.control ? 'De hoy, en Enfermería' : 'En casa, promedio de diciembre'}
+                  {hoy.control ? 'De hoy, en Enfermería' : casa.ok ? 'En casa, promedio de diciembre' : `En el consultorio, del ${cuando(EN_EL_CONSULTORIO.fecha)}`}
                   {lasMuyAltas(hoy).length ? `. Hoy le dio ${enLista(lasMuyAltas(hoy).map(laPresion))}, muy alta` : ''}
                 </small>
               </dd>

@@ -41,6 +41,8 @@ const L = await de('lectura-areas.ts');
 const M = await de('memoria.ts');
 const A = await de('caso-areas.ts');
 const Seguimiento = await import('../src/app/nuevo/clinica/caso-seguimiento.ts');
+const Permisos = await import('../src/app/nuevo/clinica/permisos-de-nora.ts');
+const DeBe = await de('lo-de-be.ts');
 const Cardio = await de('cardiologia.tsx');
 const Nutri = await de('nutricion.tsx');
 const Clinica = await de('clinica-medica.tsx');
@@ -69,7 +71,10 @@ const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy()
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
 
-afterEach(() => M.empezarDeNuevo());
+afterEach(() => {
+  M.empezarDeNuevo();
+  Permisos.volverALosDeSiempre();
+});
 const p = (alta, baja) => ({ alta, baja });
 const tomar = (...tomas) => M.guardarElControl({ tomas, brazo: 'derecho', como: [], peso: null });
 
@@ -622,7 +627,7 @@ describe('cada mesa', () => {
     for (const pieza of TODAS) assert.doesNotMatch(mesa(pieza), /<\/a>(<\/span>)?(<span>)?( · )?<a /);
   });
   it('la presión de casa y la del consultorio son las del seguimiento: no hay otra copia', () => {
-    assert.deepEqual(A.EN_CASA.flatMap((s) => s.tomas), Seguimiento.PRESION_EN_CASA);
+    assert.deepEqual(DeBe.loQueLlegaDeBe(Permisos.permisosDeNora()).enCasa.flatMap((s) => s.tomas), Seguimiento.PRESION_EN_CASA);
     for (const a of readdirSync(CARPETA).filter((x) => /\.tsx?$/.test(x))) assert.doesNotMatch(readFileSync(new URL(a, CARPETA), 'utf8'), /alta: 1[0-9]{2}\b(?!, baja: (85|90) \})|'1\d\d\/\d\d/, a);
   });
   it('laboratorio: el llamado queda con qué, a quién y a qué hora, sin un corte propio, y no da el resultado por leído', () => {
@@ -658,9 +663,9 @@ describe('cada mesa', () => {
     assert.match(texto(mesa(Farma.Farmacia)), /La caja de levotiroxina que usa Nora dice 50 µg/);
   });
   it('enfermería: cada barra es el promedio del dominio, y de cómo se tomó solo se llena lo que se sabe', () => {
-    const c = Enfe.losControles(M.loDeHoy());
+    const c = Enfe.losControles(M.loDeHoy(), DeBe.loQueLlegaDeBe(Permisos.permisosDeNora()).enCasa);
     assert.deepEqual(c.map((x) => [x.id, x.vale && L.laPresion(x.vale), x.sabe.join()]), [['2026-04-13', '128/79', 'dos'], ['2026-08-10', '133/82', 'dos'], ['consultorio', '136/84', ''], ['2026-12-14', '139/86', 'dos'], ['hoy', null, '']]);
-    assert.match(texto(mesa(Enfe.Enfermeria)), /En casa pasó de 128\/79 a 139\/86 en ocho meses\. Hoy falta tomarla/);
+    assert.match(texto(mesa(Enfe.Enfermeria)), /En casa pasó de 128\/79 a 139\/86 en 8 meses\. Hoy falta tomarla/);
     assert.equal(Seguimiento.EN_EL_CONSULTORIO.fecha, C.HECHOS.find((h) => h.id === 'antes-de-operar').fecha);
   });
   it('enfermería: lo que toma hoy se ve en la entrada, y no le llega a quien solo recibe indicaciones', () => {
@@ -736,12 +741,45 @@ describe('cada mesa', () => {
   it('nutrición: el plan de hoy no queda por debajo de un día común, cierra con sus macros y cada plato tiene su foto', () => {
     const suma = Nutri.loQueSuma(A.PLAN.map((c) => c.platos[0]));
     assert.equal(suma.kcal, 1588);
-    assert.ok(suma.kcal >= A.HABITUAL.kcal);
+    assert.ok(suma.kcal >= DeBe.unDiaComun(A.LO_QUE_COMIO).kcal);
     for (const p of A.PLAN.flatMap((c) => c.platos)) {
       const k = p.proteinas * 4 + p.carbohidratos * 4 + p.grasas * 9;
       assert.ok(Math.abs(k - p.kcal) / p.kcal < 0.08, `${p.nombre}: ${p.kcal} contra ${k}`);
       assert.ok(existsSync(new URL(`../public/clinica-3d/platos/${p.receta}.webp`, import.meta.url)), p.receta);
     }
+  });
+});
+
+describe('lo que Nora anotó en BE', () => {
+  const apagar = (...datos) => datos.forEach((d) => Permisos.tocarElPermiso(d));
+  it('un día común es el promedio de días que anotó, y los que se muestran son los últimos que anotó', () => {
+    const comun = DeBe.unDiaComun(A.LO_QUE_COMIO);
+    const anotados = A.LO_QUE_COMIO.filter((d) => d.kcal !== null);
+    assert.deepEqual(anotados.map((d) => d.fecha), Seguimiento.COMIO_EN_BE.map((d) => d.fecha), 'todos los días del seguimiento, y ninguno más');
+    assert.equal(comun.kcal, Math.round(anotados.slice(0, 28).reduce((s, d) => s + d.kcal, 0) / 28));
+    const t = texto(mesa(Nutri.Nutricion));
+    assert.ok(t.includes(comun.de) && /Promedio de los 28 días que anotó del 2 nov al 29 nov/.test(comun.de), comun.de);
+    assert.equal(DeBe.unDiaComun(A.LO_QUE_COMIO.slice(0, 20)), null, 'con menos días no hay promedio');
+  });
+  it('si lo apaga, ninguna mesa lo muestra, y el vacío no dice que existe', () => {
+    const DE_BE = /128\/79|133\/82|139\/86|En casa (pas|ven)|135\/85/;
+    assert.match(texto(mesa(Enfe.Enfermeria)), DE_BE);
+    assert.match(texto(mesa(Anes.Anestesia)), DE_BE);
+    apagar('presion', 'comidas', 'entrenamiento');
+    const todas = TODAS.map((m) => texto(mesa(m)));
+    for (const [i, t] of todas.entries()) {
+      assert.doesNotMatch(t, DE_BE, TODAS[i].name);
+      assert.doesNotMatch(t, /apag[oó]|no (lo |la )?compart|permiso|un día común: |menos de la mitad el|La última vez fue el/i, TODAS[i].name);
+    }
+    assert.match(texto(mesa(Enfe.Enfermeria)), /En el consultorio dio 136\/84 el 3 dic 2026\. Hoy falta tomarla/);
+    assert.match(texto(mesa(Anes.Anestesia)), /136\/84 En el consultorio, del 3 dic 2026/);
+    assert.match(texto(mesa(Nutri.Nutricion)), /El plan de hoy: 5 comidas y 1588 kcal\./);
+    tomar(p(150, 92), p(150, 92));
+    assert.match(texto(mesa(Enfe.Enfermeria)), /Hoy, 150\/92\. En el consultorio, 136\/84 el 3 dic 2026\./);
+    for (const m of TODAS) assert.doesNotMatch(mesa(m), /NaN|undefined|Infinity/, m.name);
+  });
+  it('ninguna mesa lo lee por otro lado', () => {
+    for (const a of readdirSync(CARPETA).filter((x) => /\.tsx?$/.test(x) && x !== 'lo-de-be.ts' && x !== 'caso-areas.ts')) assert.doesNotMatch(readFileSync(new URL(a, CARPETA), 'utf8'), /PRESION_EN_CASA|PESOS_EN_BE|ENTRENO_EN_BE|COMIO_EN_BE|DURMIO_EN_BE|\bLO_QUE_(COMIO|HIZO)\b/, a);
   });
 });
 

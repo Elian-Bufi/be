@@ -13,8 +13,9 @@ import { FRASES, sumarDias, type IdDeFrase } from '@be/domain/dist/clinica';
 import { useMemo, useState } from 'react';
 import { Icono } from '../../../../components/icono';
 import { HOY } from '../caso';
-import { EJERCICIOS, EN_EL_GIMNASIO, LO_QUE_HIZO } from './caso-areas';
-import { diaYMes, lasFrasesDe, type LasFrases, type UnaFrase } from './lectura-areas';
+import { EJERCICIOS, EN_EL_GIMNASIO } from './caso-areas';
+import { diaYMes, enLista, lasFrasesDe, type LasFrases, type UnaFrase } from './lectura-areas';
+import { useLoDeBe, type LoDeBe } from './lo-de-be';
 import { anotarEnLaSesion, avisarAQuienFirmo, retirarElAviso, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Bloque, Firmas, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
@@ -45,7 +46,6 @@ export const cuanto = (n: number, en: Ejercicio['en']): string => (en === 'minut
 const PASO = { series: 1, minutos: 5 } as const;
 const AL_SUMAR = { series: 3, minutos: 20 } as const;
 const MAXIMO = { series: 10, minutos: 120 } as const;
-const enLista = (l: readonly string[]): string => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 /** Lo que trabajó hoy, sumado: las series por un lado y los minutos por el otro. */
 export function loQueTrabajo(sesion: LoDeHoy['sesion']): string {
   const suma = (en: Ejercicio['en']) => Object.entries(sesion).reduce((s, [nombre, n]) => s + (EJERCICIOS[nombre].en === en ? n : 0), 0);
@@ -56,6 +56,7 @@ export const loQueHizoHoy = (sesion: LoDeHoy['sesion']): string => enLista(Objec
 
 export function Entrenamiento({ alVolver }: { alVolver: () => void }) {
   const hoy = useLoDeHoy();
+  const { hizo } = useLoDeBe();
   const frases = useMemo(() => lasFrasesDe(YO.quien, hoy), [hoy]);
   const ejercicios = useMemo(() => losEjercicios(frases), [frases]);
   const [cual, setCual] = useState(ejercicios[0]?.nombre);
@@ -122,9 +123,11 @@ export function Entrenamiento({ alVolver }: { alVolver: () => void }) {
         </>
       }
     >
-      <Bloque titulo="Lo que hizo, estas cuatro semanas">
-        <LoQueHizo />
-      </Bloque>
+      {hizo.length ? (
+        <Bloque titulo="Lo que hizo, estas cuatro semanas">
+          <LoQueHizo hizo={hizo} />
+        </Bloque>
+      ) : null}
       <Bloque titulo="Cuándo avisar">
         <ul className="be-mesa__lista be-avisar">
           {frases.avisar.map((f) => (
@@ -202,7 +205,7 @@ const sumarAlDia = (fecha: string, dias: number): string => sumarDias(fecha, dia
 /** El lunes de la semana de una fecha. */
 const elLunes = (fecha: string): string => sumarAlDia(fecha, -((new Date(`${fecha}T12:00:00Z`).getUTCDay() + 6) % 7));
 /** Las últimas semanas, día por día, con la foto de lo que hizo. Un día vacío no dice por qué. */
-function LoQueHizo() {
+function LoQueHizo({ hizo }: { hizo: LoDeBe['hizo'] }) {
   const desde = sumarAlDia(elLunes(HOY), -7 * (SEMANAS - 1));
   const semanas = Array.from({ length: SEMANAS }, (_, s) => Array.from({ length: 7 }, (_, d) => sumarAlDia(desde, s * 7 + d)));
   return (
@@ -217,7 +220,7 @@ function LoQueHizo() {
         </p>
         <ul>
           {semanas.map((dias) => {
-            const suyos = LO_QUE_HIZO.filter((x) => dias.includes(x.fecha));
+            const suyos = hizo.filter((x) => dias.includes(x.fecha));
             return (
               <li key={dias[0]}>
                 <span aria-hidden="true">{diaYMes(dias[0])}</span>
@@ -234,7 +237,7 @@ function LoQueHizo() {
           })}
         </ul>
       </div>
-      <p className="be-nota">Lo que {NOMBRE_DE_ELLA} anotó en BE. La última vez fue el {diaYMes(LO_QUE_HIZO.at(-1)!.fecha)}.</p>
+      <p className="be-nota">Lo que {NOMBRE_DE_ELLA} anotó en BE. La última vez fue el {diaYMes(hizo.at(-1)!.fecha)}.</p>
     </>
   );
 }
