@@ -1,6 +1,6 @@
 /** El seguimiento de BE Clínica: que cada número salga de una cuenta, que nada diga una causa y que solo cruce lo que la persona eligió. */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire, register } from 'node:module';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -36,6 +36,7 @@ const [C, N, S, G, J, P, Permisos, A] = await Promise.all(['caso-seguimiento.ts'
 const { Clinica } = await de('clinica.tsx');
 const De = await de('seguir-glucosa-de-nora.tsx');
 const Historia = await de('historia.tsx');
+const E = await de('escenas.ts');
 /** Lo que Nora anotó en BE, con el permiso que le corresponde a cada cosa. */
 const EN_BE = { presion: C.PRESION_EN_CASA, peso: C.PESOS_EN_BE, entrenamiento: C.ENTRENO_EN_BE, comidas: C.COMIO_EN_BE, descanso: C.DURMIO_EN_BE };
 const { createElement } = await import('react');
@@ -154,6 +155,40 @@ describe('las cuentas de las pantallas', () => {
     const h = renderToStaticMarkup(createElement(G.ElDia, { partes: { 'muy-baja': 0, baja: 5, 'en-rango': 70, alta: 25, 'muy-alta': 0 } }));
     assert.equal(h.match(/data-franja/g).length, 3);
     assert.match(h, /De 54 a 69: 1 h 12 min\. De 70 a 180: 16 h 48 min\. De 181 a 250: 6 h/);
+  });
+});
+
+describe('lo anotado en BE se lee por el permiso', () => {
+  const promedios = D.tandasDePresion(C.PRESION_EN_CASA).map((t) => `${t.cuenta.promedio.alta}/${t.cuenta.promedio.baja}`);
+  const historia = D.historiaDesde(N.HECHOS, N.PERSONA.nacimiento).historia;
+  const dicen = () => ({ ...Object.fromEntries(['presion', 'juntos', 'puente'].map((p) => [p, texto(pintar(p)).replace(/ ?\/ ?/g, '/')])), explicar: E.elConjunto(historia).elDibujo });
+  it('Presión, Todos juntos, Con BE y Explicar dicen el mismo promedio; si ella lo apaga, no lo dice ninguna', () => {
+    for (const [p, t] of Object.entries(dicen())) assert.ok(t.includes(promedios.at(-1)), p);
+    Permisos.tocarElPermiso('presion');
+    try {
+      const sin = dicen();
+      for (const [p, t] of Object.entries(sin)) for (const x of promedios) assert.ok(!t.includes(x), `${p} sigue mostrando ${x}`);
+      assert.match(sin.presion, /Nora dejó de compartirla el 31 dic 2026/);
+      assert.match(sin.presion, /136\/84/, 'la del consultorio es de la historia: queda');
+      assert.doesNotMatch(sin.juntos, /Presión en casa/);
+    } finally {
+      Permisos.volverALosDeSiempre();
+    }
+    for (const [p, t] of Object.entries(dicen())) assert.ok(t.includes(promedios.at(-1)), p);
+  });
+  it('ninguna pantalla lee esas listas sin pasar por el permiso', () => {
+    const carpeta = new URL('../src/app/nuevo/clinica/', import.meta.url);
+    const LISTAS = /\b(PRESION_EN_CASA|PESOS_EN_BE|ENTRENO_EN_BE|DURMIO_EN_BE|COMIO_EN_BE|DE_BE)\b/g;
+    let leidas = 0;
+    for (const a of readdirSync(carpeta).filter((x) => /\.tsx?$/.test(x) && x !== 'caso-seguimiento.ts')) {
+      const renglones = readFileSync(new URL(a, carpeta), 'utf8').split('\n').filter((r) => !/^import |^ \*|^const DE_BE/.test(r));
+      for (const r of renglones) {
+        const van = r.match(LISTAS)?.length ?? 0;
+        leidas += van;
+        assert.equal(r.match(/losQueCruzan\([^()]*\b(PRESION_EN_CASA|PESOS_EN_BE|ENTRENO_EN_BE|DURMIO_EN_BE|COMIO_EN_BE|DE_BE)\b/g)?.length ?? 0, van, `${a}: ${r.trim()}`);
+      }
+    }
+    assert.ok(leidas >= 6);
   });
 });
 

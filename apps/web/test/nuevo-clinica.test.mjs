@@ -254,7 +254,11 @@ describe('explicar', () => {
     for (const p of ['rinones', 'corazon_d', 'estomago']) assert.ok(e.partes[0].cuerpo.luz.includes(p));
     assert.match(e.cuenta.at(-1), /de 0,78 a 1,24 entre 2023 y 2026.*desde 2019.*desde 2026/);
     assert.ok(e.cuenta.at(-1).endsWith('Que coincida no quiere decir que una cosa venga de la otra.'));
-    assert.match(e.elDibujo, /no hay ninguna toma de presión/);
+    assert.ok(e.elDibujo.includes('La última presión de casa es un promedio de 139/86: la anotó ella en BE, del 14 dic al 18 dic 2026. En el consultorio fue 136/84, el 3 dic 2026.'), e.elDibujo);
+    assert.doesNotMatch(e.elDibujo, /porque|por eso|a causa|ninguna toma/i);
+    const sin = E.elConjunto(historia, []).elDibujo;
+    assert.ok(sin.includes('La presión que se toma en casa no la comparte. En el consultorio fue 136/84'), sin);
+    assert.doesNotMatch(sin, /139/);
   });
 });
 

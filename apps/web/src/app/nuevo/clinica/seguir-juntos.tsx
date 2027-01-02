@@ -4,12 +4,13 @@
  * Todos los análisis en la misma línea de tiempo, uno debajo del otro: cada uno con su escala y con el rango de su propio informe. Una
  * sola marca los recorre a todos y dice qué se sabía ese día: si no hubo un resultado, el último de antes, con su fecha.
  */
-import { COINCIDE_NO_ES_CAUSA, diasEntre, historiaDesde, serieDe, tandasDePresion, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
+import { COINCIDE_NO_ES_CAUSA, diasEntre, historiaDesde, losQueCruzan, serieDe, tandasDePresion, type PermisoDeCruce, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
 import { useEffect, useMemo, useState } from 'react';
 import { Falla } from '../piezas/falla';
 import { HECHOS, HOY, PERSONA, TOMA } from './caso';
 import { PRESION_EN_CASA } from './caso-seguimiento';
 import { comoEstaba, cuando, escrito, LOS_VALORES, NO_SE_SABE, VALORES } from './lectura';
+import { permisosDeNora, usePermisosDeNora } from './permisos-de-nora';
 import { Grafico, Punto, type Caja } from './seguir-grafico';
 
 interface UnPunto {
@@ -29,11 +30,11 @@ export interface Renglon {
 const delAnalisis = (p: PuntoDeLaSerie, dice: string): UnPunto => ({ fecha: p.fecha, valor: p.valor, dice, fuera: p.lugar === 'por-encima' || p.lugar === 'por-debajo', rango: p.rango && p.rango.desde !== null && p.rango.hasta !== null ? [p.rango.desde, p.rango.hasta] : null, exacto: !p.comparador });
 
 /** Los valores de la historia y, al final, la presión de casa: una por semana medida. */
-export function losRenglones(): readonly Renglon[] | null {
+export function losRenglones(permisos: readonly PermisoDeCruce[] = permisosDeNora()): readonly Renglon[] | null {
   const h = historiaDesde(HECHOS, PERSONA.nacimiento);
   if (!h.ok) return null;
   const van = LOS_VALORES.map((v): Renglon => ({ id: v, nombre: VALORES[v].nombre, unidad: VALORES[v].unidad, puntos: serieDe(h.historia, v).map((p) => delAnalisis(p, escrito(v, p))) }));
-  const presion = tandasDePresion(PRESION_EN_CASA).flatMap((t): readonly UnPunto[] => (t.cuenta.ok ? [{ fecha: t.hasta, valor: t.cuenta.promedio.alta, dice: `${t.cuenta.promedio.alta}/${t.cuenta.promedio.baja}`, fuera: t.cuenta.llegaAlCorte, rango: null, exacto: true }] : []));
+  const presion = tandasDePresion(losQueCruzan(permisos, 'presion', PRESION_EN_CASA, HOY)).flatMap((t): readonly UnPunto[] => (t.cuenta.ok ? [{ fecha: t.hasta, valor: t.cuenta.promedio.alta, dice: `${t.cuenta.promedio.alta}/${t.cuenta.promedio.baja}`, fuera: t.cuenta.llegaAlCorte, rango: null, exacto: true }] : []));
   return [...van, { id: 'presion', nombre: 'Presión en casa', unidad: 'la alta', puntos: presion }].filter((r) => r.puntos.length);
 }
 /** Lo que se sabía de un valor ese día: el de ese día o el último de antes. */
@@ -42,7 +43,8 @@ export const loQueSeSabia = (r: Renglon, fecha: string): UnPunto | null => r.pun
 const [IZQ, DER, CIELO] = [8, 12, 6];
 
 export function SeguirJuntos() {
-  const renglones = useMemo(losRenglones, []);
+  const permisos = usePermisosDeNora();
+  const renglones = useMemo(() => losRenglones(permisos), [permisos]);
   const fechas = useMemo(() => [...new Set((renglones ?? []).flatMap((r) => r.puntos.map((p) => p.fecha)))].sort(), [renglones]);
   const [cual, setCual] = useState(fechas.length - 1);
   // El renglón de los años mide lo mismo que el hueco de la lista (1.5rem), también con la letra grande.
