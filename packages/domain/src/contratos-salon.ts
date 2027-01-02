@@ -226,6 +226,53 @@ export const SalonSchema = z.strictObject({ ...forma, eq: z.array(Equipo).max(TO
 export type Salon = z.infer<typeof SalonSchema>;
 export type EquipoDelSalon = Salon['eq'][number];
 
+// ─── Lo que se guarda ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Los metros cuadrados que tiene que tener un contorno. El editor pide más (6 la planta, 3 un piso), pero después deja achicar todo junto. */
+const SUPERFICIE = { planta: 0.5, piso: 0.01 } as const;
+type Puntas = readonly (readonly [number, number])[];
+
+/**
+ * Por qué un contorno no es el de un salón, o `null`. Son las cuentas del editor (`PLANTA.vale`, en `t-planta.js`): se recorre para un solo
+ * lado, tiene superficie, no se cruza a sí mismo y dos paredes enfrentadas no están una encima de la otra. Las varas son más cortas que las
+ * del editor, a propósito: lo que él deja armar tiene que poder guardarse (`apps/web/test/salon.test.mjs` los compara).
+ */
+function elContornoNoSirve(P: Puntas, minimo: number): string | null {
+  const paredes = P.map((a, i) => {
+    const b = P[(i + 1) % P.length]!;
+    return { a, b, dx: b[0] - a[0], dz: b[1] - a[1], largo: Math.hypot(b[0] - a[0], b[1] - a[1]) };
+  });
+  if (paredes.reduce((s, { a, b }) => s + a[0] * b[1] - b[0] * a[1], 0) / 2 < minimo) return 'El contorno no encierra una superficie.';
+  const lado = (a: Puntas[number], b: Puntas[number], c: Puntas[number]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const CASI_NADA = 1e-6;
+  const alTramo = ([x, z]: Puntas[number], { a, dx, dz, largo }: (typeof paredes)[number]) => {
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (largo * largo)));
+    return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z);
+  };
+  for (const [i, v] of paredes.entries())
+    for (const w of paredes.slice(i + 2, i === 0 ? -1 : undefined)) {
+      if (lado(v.a, v.b, w.a) * lado(v.a, v.b, w.b) < -CASI_NADA && lado(w.a, w.b, v.a) * lado(w.a, w.b, v.b) < -CASI_NADA) return 'El contorno se cruza a sí mismo.';
+      const enfrentadas = v.largo > 0.9 && w.largo > 0.9 && (v.dx * w.dx + v.dz * w.dz) / (v.largo * w.largo) < -0.5;
+      if (enfrentadas && Math.min(alTramo(v.a, w), alTramo(v.b, w), alTramo(w.a, v), alTramo(w.b, v)) < 0.01) return 'Dos paredes del contorno están una encima de la otra.';
+    }
+  return null;
+}
+
+/**
+ * Un salón para guardar: además de estar bien escrito, tiene que ser un lugar. Va solo al guardar y no al leer: uno que ya quedó se sigue
+ * abriendo, para poder arreglarlo.
+ *
+ * Un equipo afuera de las paredes, o encima de otro, se guarda: el editor lo deja a propósito. Al achicar la planta avisa cuáles quedaron mal
+ * ubicados y ofrece reubicarlos; si acá no se aceptara, en ese rato no se guardaría nada.
+ */
+export const SalonParaGuardarSchema = SalonSchema.superRefine((s, ctx) => {
+  const contornos = [{ path: ['P'], P: s.P, minimo: SUPERFICIE.planta }, ...s.pisos.flatMap((q, i) => (q.P ? [{ path: ['pisos', i, 'P'], P: q.P, minimo: SUPERFICIE.piso }] : []))];
+  for (const { path, P, minimo } of contornos) {
+    const message = elContornoNoSirve(P, minimo);
+    if (message) ctx.addIssue({ code: 'custom', path, message });
+  }
+});
+
 // ─── Quien lo administra ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Sin armar: `plan` en `null` y versión «v0». Es la que se manda al guardar por primera vez. */
@@ -234,7 +281,7 @@ export const VersionDelSalonSchema = z.union([z.literal(SIN_SALON), TokenDeVersi
 export const SalonGuardadoSchema = z.strictObject({ version: VersionDelSalonSchema, savedAt: Instante.nullable(), plan: SalonSchema.nullable() });
 export type SalonGuardado = z.infer<typeof SalonGuardadoSchema>;
 export const SalonGuardadoResponseSchema = z.strictObject({ data: SalonGuardadoSchema });
-export const GuardarSalonRequestSchema = z.strictObject({ expectedVersion: VersionDelSalonSchema, plan: SalonSchema });
+export const GuardarSalonRequestSchema = z.strictObject({ expectedVersion: VersionDelSalonSchema, plan: SalonParaGuardarSchema });
 export type GuardarSalonRequest = z.infer<typeof GuardarSalonRequestSchema>;
 /** Al guardar no vuelve el salón entero: es el que se mandó. */
 export const SalonQuedoResponseSchema = z.strictObject({ data: z.strictObject({ version: TokenDeVersionSchema, savedAt: Instante }) });

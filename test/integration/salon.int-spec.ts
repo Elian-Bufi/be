@@ -120,6 +120,15 @@ describe('DL-273 · quien administra el gimnasio', () => {
     expect((await ver(duenio, g)).plan!.eq).toHaveLength(TOPES_DEL_SALON.equipos);
   });
 
+  it('uno sin superficie o con el contorno cruzado no se guarda; un equipo que quedó afuera, sí', async () => {
+    const g = await crear(duenio, 'Cruzado');
+    for (const P of [[[0, 0], [0, 0], [0, 0], [0, 0]], [[-5, -5], [5, 5], [5, -5], [-5, 5]]]) expect((await guardar(duenio, g, 'v0', { ...SALON, P }).expect(400)).body.error.code).toBe('INVALID_REQUEST');
+    expect((await ver(duenio, g)).plan).toBeNull();
+    const afuera = { ...SALON, eq: [{ ...SALON.eq[0]!, x: 20, z: 20 }, ...SALON.eq.slice(1)] };
+    await guardar(duenio, g, 'v0', afuera).expect(200);
+    expect((await ver(duenio, g)).plan).toEqual(afuera);
+  });
+
   it('un número que en la base se escribe larguísimo es un pedido mal hecho, no un error del servidor', async () => {
     const g = await crear(duenio, 'Chiquitos');
     const eq = Array.from({ length: TOPES_DEL_SALON.equipos }, (_, i) => ({ ...SALON.eq[0]!, id: i + 1, x: 1e-300, z: 1e-300 }));

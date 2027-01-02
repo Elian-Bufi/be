@@ -805,6 +805,46 @@ test('un salón del contrato pasa por el motor sin cambiar', () => {
   for (const nombre of ['★', '', '\u00ad\u2060']) assert.equal(D.SalonSchema.safeParse(JSON.parse(JSON.stringify(A.soloSalon({ ...uno, nombre })))).success, true, 'un cartel sin letras no frena el guardado');
 });
 
+test('lo que el editor deja armar se puede guardar, y lo que se cruza no lo deja ninguno de los dos', async () => {
+  const m = await abrirElMotor({ salon: salon([eq(1, 'banco')]) });
+  const seGuarda = (s) => D.SalonParaGuardarSchema.safeParse(s).success;
+  const FORMAS = m.ve('Object.keys(PLANTA.FORMAS)');
+  assert.ok(FORMAS.length >= 5);
+  // Cada planta y cada salón de BE, con un entrepiso si entra, achicados hasta lo más chico que dejan los botones: es lo que más los aprieta.
+  const casos = [...FORMAS.map((k) => `(() => { const P = PLANTA.FORMAS[${JSON.stringify(k)}].p(18, 13); return { ...GYM, P, T: PLANTA.vestida(P), pisos: [{}], eq: [], ancho: 18, fondo: 13 }; })()`), ...m.ve('MODELOS.map((q) => q.k)').map((k) => `(ponerModelo(${JSON.stringify(k)}), GYM)`)];
+  for (const caso of casos)
+    for (const [ancho, fondo] of [[4, 4], [48, 4], [4, 36], [48, 36]]) {
+      m.corre(`Object.assign(GYM, structuredClone0(${caso})); escalar(0, ${ancho}); escalar(1, ${fondo});`.replace('structuredClone0(', '((o) => JSON.parse(JSON.stringify(o)))('));
+      const r = D.SalonParaGuardarSchema.safeParse(m.ve('ANFITRION.soloSalon(GYM)'));
+      assert.ok(r.success, `${caso.slice(0, 60)} a ${ancho} × ${fondo}: ${r.error?.issues[0]?.path} ${r.error?.issues[0]?.message}`);
+    }
+  // Contornos al azar: nada que el editor dé por bueno queda afuera, y ninguno de los dos acepta uno cruzado.
+  let semilla = 7;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  let buenos = 0;
+  let cruzados = 0;
+  for (let i = 0; i < 3000; i++) {
+    const n = 3 + Math.floor(azar() * 5);
+    const centro = azar() * 6.28;
+    const P = Array.from({ length: n }, (_, j) => { const a = centro + (j / n) * 6.28 + (azar() - 0.5) * 1.6; const r = 2 + azar() * 9; if (i % 2) return [Number((azar() * 18 - 9).toFixed(3)), Number((azar() * 12 - 6).toFixed(3))]; return [Number((Math.cos(a) * r).toFixed(3)), Number((Math.sin(a) * r).toFixed(3))]; });
+    const { vale, cruza } = m.ve(`((P) => { const W = PLANTA.paredes(P); return { vale: PLANTA.vale(P), cruza: W.some((a, i) => W.some((b, j) => j > i + 1 && !(i === 0 && j === W.length - 1) && PLANTA.cruzan(a.a, a.b, b.a, b.b))) }; })(${JSON.stringify(P)})`);
+    const aca = seGuarda(salon([], { P, T: P.map(() => ({ t: 'liso' })) }));
+    if (vale) assert.ok(aca, `el editor lo deja: ${JSON.stringify(P)}`);
+    if (cruza) assert.equal(aca || vale, false, `se cruza: ${JSON.stringify(P)}`);
+    buenos += vale;
+    cruzados += cruza;
+  }
+  assert.ok(buenos > 300 && cruzados > 300, `${buenos} buenos y ${cruzados} cruzados`);
+});
+
+test('un contorno cruzado que llega del dibujo no se manda: se dice', () => {
+  const dicho = [];
+  const guardado = { cambio: () => dicho.push('se guarda'), noEntra: () => dicho.push('no entra'), quedoAtras: () => dicho.push('atrás') };
+  recibir(guardado, { salon: salon([]), vuelta: 1 }, 1);
+  recibir(guardado, { salon: { ...salon([]), P: [[-5, -5], [5, 5], [5, -5], [-5, 5]] }, vuelta: 1 }, 1);
+  assert.deepEqual(dicho, ['se guarda', 'no entra']);
+});
+
 test('la ficha escribe el nombre, el lugar y los ejercicios de una máquina como texto', () => {
   const { A } = anfitrion('salon');
   A.pone([{ id: id(1), codigo: ATAQUE, nombre: ATAQUE, lugar: ATAQUE, ejercicios: [ATAQUE, 'Remo'], veces: 2, enUso: true }]);

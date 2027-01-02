@@ -160,6 +160,39 @@ test('los números tienen su rango, y son números', () => {
   for (const mal of [{ ancho: 1e9 }, { alto: -1 }, { ancho: Number.NaN }, { fondo: Number.POSITIVE_INFINITY }, { ancho: '18' }, { eq: uno(SALON.eq, { x: 99 }) }, { eq: uno(SALON.eq, { r: 360 }) }, { eq: uno(SALON.eq, { p: 1.5 }) }, { P: [[0, 0], [1, 1]], T: [{ t: 'liso' }, { t: 'liso' }] }]) assert.equal(con(mal), false, JSON.stringify(mal).slice(0, 60));
 });
 
+test('no se guarda un salón sin superficie ni con el contorno cruzado; uno que ya estaba guardado se sigue abriendo', () => {
+  const plan = (P: readonly (readonly number[])[], mas: Record<string, unknown> = {}) => ({ ...SALON, P, T: P.map(() => ({ t: 'liso' })), ...mas });
+  const seGuarda = (s: unknown): boolean => GuardarSalonRequestSchema.safeParse({ expectedVersion: 'v1', plan: s }).success;
+  const SIRVEN: Readonly<Record<string, readonly (readonly number[])[]>> = {
+    rectángulo: SALON.P,
+    triángulo: [[-3, -3], [3, -3], [0, 3]],
+    ele: [[-6, -5], [6, -5], [6, 0], [0, 0], [0, 5], [-6, 5]],
+    'ochavada, con una pared corta': [[-6, -5], [5.7, -5], [6, -4.7], [6, 5], [-6, 5]],
+    'un pasillo angosto': [[-6, -5], [6, -5], [6, -4.5], [0, -4.5], [0, 5], [-6, 5]],
+  };
+  const NO: Readonly<Record<string, readonly (readonly number[])[]>> = {
+    'todo en un punto': [[1, 1], [1, 1], [1, 1], [1, 1]],
+    'en una línea': [[-5, 0], [0, 0], [5, 0]],
+    'ida y vuelta': [[-5, 0], [5, 0], [5, 0.02], [-5, 0.02]],
+    moño: [[-5, -5], [5, 5], [5, -5], [-5, 5]],
+    'cruzado, con superficie de sobra': [[-9, -6], [9, -6], [9, 6], [-9, 6], [-9, 2], [-12, 2], [-12, 0], [0, 0], [0, -9], [-9, -9]],
+    'recorrido al revés': [...SALON.P].reverse(),
+    'dos paredes pegadas': [[-6, -5], [0, -5], [0, 4], [0.005, 4], [0.005, -5], [6, -5], [6, 5], [-6, 5]],
+  };
+  for (const [que, P] of Object.entries(SIRVEN)) assert.equal(seGuarda(plan(P)), true, que);
+  for (const [que, P] of Object.entries(NO)) {
+    assert.equal(seGuarda(plan(P)), false, que);
+    assert.ok(elSalonGuardado(plan(P)), `${que}: lo que ya está se lee`);
+  }
+  // Un piso de arriba, también.
+  for (const [que, P, va] of [['bien', SALON.pisos[1]!.P, true], ['en un punto', NO['todo en un punto'], false], ['moño', NO['moño'], false]] as const) assert.equal(seGuarda({ ...SALON, pisos: [{}, { P }] }), va, `piso ${que}`);
+});
+
+test('un equipo afuera o encima de otro se guarda: el editor lo deja así mientras se cambia la planta', () => {
+  const eq = [{ id: 1, k: 'prensa', x: 20, z: 20, r: 0, p: 0 }, { id: 2, k: 'hack', x: 0, z: 0, r: 0, p: 0 }, { id: 3, k: 'hack', x: 0, z: 0, r: 0, p: 0 }];
+  assert.equal(GuardarSalonRequestSchema.safeParse({ expectedVersion: 'v1', plan: { ...SALON, eq } }).success, true);
+});
+
 test('las partes se corresponden: paredes, pisos, números y máquinas', () => {
   assert.equal(con({ T: SALON.T.slice(0, 3) }), false, 'una pared sin terminación');
   assert.equal(con({ pisos: [{}, {}] }), false, 'un piso de arriba sin contorno');

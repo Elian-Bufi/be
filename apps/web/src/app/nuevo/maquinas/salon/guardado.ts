@@ -6,7 +6,7 @@
  * - Si otra persona guardó antes, no se pisa: se trae el suyo y se elige con cuál seguir. El que no se eligió queda a mano (`mia`), y volver a
  *   él es elegir de nuevo: nunca se guarda solo encima del otro.
  */
-import { SalonSchema, type Salon, type SalonGuardado } from '@be/domain';
+import { SalonParaGuardarSchema, type Salon, type SalonGuardado } from '@be/domain';
 
 /** Lo que contesta BE al guardar. */
 export type AlGuardar =
@@ -69,7 +69,7 @@ export const alSalir = (guardado: Guardado | null, va: ComoVa | null) => ({
  * del que se ve.
  */
 export function recibir(guardado: Guardado, cambio: Readonly<Record<string, unknown>>, vuelta: number): void {
-  const r = SalonSchema.safeParse(cambio.salon);
+  const r = SalonParaGuardarSchema.safeParse(cambio.salon);
   if (cambio.vuelta === vuelta) return r.success ? guardado.cambio(r.data) : guardado.noEntra('Esto último no se puede guardar así. Deshacelo y el salón se guarda.');
   if (r.success) guardado.quedoAtras(r.data);
 }
