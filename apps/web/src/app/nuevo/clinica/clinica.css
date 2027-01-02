@@ -8,6 +8,36 @@
   container-type: inline-size;
 }
 
+/* La ficha de otra persona: con solo mirar arriba se ve que no es la misma. */
+.be-clinica__otra {
+  flex-wrap: nowrap;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ahora);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.be-clinica__otra > span {
+  display: grid;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 1.5px solid var(--ahora);
+  border-radius: 50%;
+  font: 300 1.125rem/1 var(--be-titulo);
+}
+
+.be-clinica__otra > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-clinica__otra .be-boton {
+  height: auto;
+  padding-block: 0.375rem;
+}
+
 .be-clinica :is(p, ul, ol, dl, h4) {
   margin: 0;
 }

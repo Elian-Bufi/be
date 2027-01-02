@@ -16,6 +16,9 @@ export async function load(url, contexto, siguiente) {
 export async function resolve(especificador, contexto, siguiente) {
   const base = ${JSON.stringify(import.meta.url)};
   if (especificador.endsWith('/usar-medida')) return { url: 'data:text/javascript,' + encodeURIComponent('export const useMedida = () => [null, globalThis.LA_MEDIDA ?? { ancho: 0, alto: 0, rem: 16, ventana: 800 }];'), shortCircuit: true };
+  // Para mirar la pantalla entera: con la sesión abierta y la dirección que pide cada prueba.
+  if (especificador.endsWith('/sesion-requerida')) return { url: 'data:text/javascript,' + encodeURIComponent("export const useSesionRequerida = () => ({ token: 'una' });"), shortCircuit: true };
+  if (especificador === 'next/navigation') return { url: 'data:text/javascript,' + encodeURIComponent("export const useSearchParams = () => new URLSearchParams(globalThis.LA_DIRECCION ?? ''); export const useRouter = () => ({}); export const usePathname = () => '/nuevo/clinica';"), shortCircuit: true };
   if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', base).href, contexto);
   if (especificador === '@be/domain/dist/clinica') return siguiente(new URL('../../../packages/domain/dist/clinica/index.js', base).href, contexto);
   try {
@@ -30,16 +33,28 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 const de = (a) => import(`../src/app/nuevo/clinica/${a}`);
 const D = await import('../../../packages/domain/dist/clinica/index.js');
 const [C, N, S, G, J, P, Permisos, A] = await Promise.all(['caso-seguimiento.ts', 'caso.ts', 'seguir.ts', 'seguir-glucosa.tsx', 'seguir-juntos.tsx', 'seguimiento.tsx', 'permisos-de-nora.ts', 'areas/caso-areas.ts'].map(de));
+const { Clinica } = await de('clinica.tsx');
+const De = await de('seguir-glucosa-de-nora.tsx');
 /** Lo que Nora anotó en BE, con el permiso que le corresponde a cada cosa. */
 const EN_BE = { presion: C.PRESION_EN_CASA, peso: C.PESOS_EN_BE, entrenamiento: C.ENTRENO_EN_BE, comidas: C.COMIO_EN_BE, descanso: C.DURMIO_EN_BE };
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const pintar = (parte) => {
   globalThis.LA_MEDIDA = { ancho: 800, alto: 420, rem: 16, ventana: 800 };
-  return renderToStaticMarkup(createElement(P.Seguimiento, { parte, alElegir() {} }));
+  return renderToStaticMarkup(createElement(P.Seguimiento, { parte, alElegir() {}, alAbrirAlOtro() {} }));
 };
 const texto = (h) => h.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const PARTES = P.PARTES_DEL_SEGUIMIENTO.map((p) => p.valor);
+/** La pantalla entera, con lo que diga la dirección. */
+const entera = (ver) => {
+  globalThis.LA_MEDIDA = { ancho: 800, alto: 420, rem: 16, ventana: 800 };
+  globalThis.LA_DIRECCION = ver ? `ver=${ver}` : '';
+  return renderToStaticMarkup(createElement(Clinica));
+};
+const sensor = () => {
+  const t = entera('sensor');
+  return t.slice(t.indexOf('</header>'));
+};
 
 describe('el caso de ejemplo', () => {
   it('el electrocardiograma lleva los mismos números y la misma fecha que su papel', () => {
@@ -47,16 +62,57 @@ describe('el caso de ejemplo', () => {
     assert.equal(papel.fecha, C.ELECTRO.fecha);
     for (const n of [C.ELECTRO.latidos, C.ELECTRO.pr, C.ELECTRO.qrs, C.ELECTRO.qt]) assert.match(papel.texto, new RegExp(`\\b${n}\\b`));
   });
-  it('la de la historia no tiene diabetes, y la glucosa se muestra con otra persona, con su nombre', () => {
+  it('la glucosa de Nora es la de su papel, sin inventarle un número ni una enfermedad', () => {
     assert.ok(!N.HOJA.some((b) => b.renglones.some((r) => /diabetes/i.test(r.nombre))));
-    assert.doesNotMatch(texto(pintar('glucosa')), new RegExp(`\\b${N.PERSONA.nombre}\\b`));
-    assert.match(texto(pintar('glucosa')), new RegExp(C.ERNESTO.nombre));
+    const papeles = N.HECHOS.filter((h) => /glucosa/i.test(h.texto ?? ''));
+    assert.deepEqual(papeles.map((h) => h.id), ['l7']);
+    const t = texto(pintar('glucosa'));
+    assert.ok(t.includes(papeles[0].texto) && t.includes('24 nov 2026'));
+    assert.match(t, /no figura diabetes/);
+    assert.doesNotMatch(t, /\d+ mg\/dl|insulina/i);
   });
   it('nada está fechado después de hoy', () => {
     for (const l of [C.PRESION_EN_CASA, C.SENSOR_DE_ERNESTO, C.DEDO_DE_ERNESTO, C.PESOS_EN_BE, C.ENTRENO_EN_BE, C.DURMIO_EN_BE, C.COMIO_EN_BE]) for (const x of l) assert.ok(x.fecha <= N.HOY, x.fecha);
   });
   it('el peso que anota en casa termina en el mismo que el de la consulta de diciembre', () => {
     assert.equal(C.PESOS_EN_BE.at(-1).kg, N.HECHOS.find((h) => h.id === 'antes-de-operar').valores.peso.valor);
+  });
+});
+
+describe('de quién es lo que se mira', () => {
+  const cabeza = (t) => texto(t.slice(0, t.indexOf('</header>')));
+  const SECCIONES = ['', 'historia', 'seguimiento', 'explicar', 'equipo', 'areas', 'cualquiera'];
+  it('ninguna sección ni pestaña abre a otra persona: siempre es Nora, y nada de Ernesto más que el botón que lo abre', () => {
+    for (const s of SECCIONES) {
+      assert.match(cabeza(entera(s)), /Nora\s+Villalba/, s);
+      assert.doesNotMatch(cabeza(entera(s)), /Ernesto/, s);
+    }
+    for (const p of PARTES) {
+      const t = pintar(p);
+      assert.equal(t.split('Ernesto').length - 1, p === 'glucosa' ? 1 : 0, p);
+      assert.doesNotMatch(texto(t), /Diabetes tipo|insulina|sensor de/i, p);
+    }
+    assert.match(pintar('glucosa'), /<button type="button" class="be-boton"[^>]*>Abrir a Ernesto Funes<\/button>/);
+    assert.doesNotMatch(pintar('glucosa'), /be-seguir__grafico/, 'los catorce días son de él: no se ven en la ficha de ella');
+  });
+  it('con Ernesto abierto el encabezado es suyo, no hay secciones de Nora, y hay un botón para volver a ella', () => {
+    const t = entera('sensor');
+    assert.match(cabeza(t), /Ernesto\s+Funes\s+58 años/);
+    assert.match(t, /class="be-cabeza be-clinica__otra"/, 'se ve distinto de un vistazo');
+    assert.equal(t.split('Nora').length - 1, 1, 'de Nora, solo el botón para volver');
+    assert.match(texto(t), /Volver a Nora Villalba/);
+    assert.doesNotMatch(cabeza(t), /La historia|Explicar|El equipo|Las áreas|El seguimiento/);
+    assert.match(t, /be-seguir__grafico/);
+  });
+  it('se cambia solo desde esos dos botones, y la dirección no dice de quién es', () => {
+    const fuente = readFileSync(new URL('../src/app/nuevo/clinica/clinica.tsx', import.meta.url), 'utf8');
+    assert.match(fuente, /const deOtro = dice === SENSOR;/, 'no depende de la pestaña ni del valor elegido');
+    assert.equal(fuente.split('ir(SENSOR)').length - 1, 1);
+    assert.doesNotMatch(fuente, /\?ver=[^`]*(nombre|apellido)/);
+    const tocados = [];
+    const botones = (n) => (Array.isArray(n) ? n.flatMap(botones) : n?.props ? [...(n.type === 'button' ? [n] : []), ...botones(n.props.children)] : []);
+    botones(De.GlucosaDeNora({ alAbrirAlOtro: () => tocados.push(1) })).forEach((b) => b.props.onClick());
+    assert.deepEqual(tocados, [1]);
   });
 });
 
@@ -95,8 +151,10 @@ describe('lo que se lee', () => {
       const t = texto(pintar(p));
       assert.ok(t.length > 300, p);
       assert.doesNotMatch(t, /porque (comió|entrenó|tomó)|gracias a|por culpa|debería (tomar|dejar)|(subir|bajar|aumentar|suspender) (la dosis|el remedio|la insulina)|undefined|NaN/i, p);
-      if (['presion', 'glucosa', 'electro'].includes(p)) assert.match(pintar(p), /be-clinica__fuentes/, p);
+      if (['presion', 'electro'].includes(p)) assert.match(pintar(p), /be-clinica__fuentes/, p);
     }
+    assert.doesNotMatch(texto(sensor()), /porque (comió|entrenó|tomó)|gracias a|por culpa|debería (tomar|dejar)|(subir|bajar|aumentar|suspender) (la dosis|el remedio|la insulina)|undefined|NaN/i);
+    assert.match(sensor(), /be-clinica__fuentes/);
   });
   it('donde se juntan dos cosas, se dice que coincidir no es causa', () => {
     assert.ok(texto(pintar('juntos')).includes(D.COINCIDE_NO_ES_CAUSA));

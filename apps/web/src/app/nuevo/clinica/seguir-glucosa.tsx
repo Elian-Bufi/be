@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * La glucosa: catorce días de sensor puestos uno encima del otro, cada día con lo que comió y entrenó en BE, y las mediciones por dedo.
+ * La glucosa de Ernesto: catorce días de sensor puestos uno encima del otro, cada día con lo que comió y entrenó en BE, y las mediciones por dedo.
  * Las metas son las que eligió quien lo atiende. Lo que coincide se muestra; que una cosa venga de la otra no se dice.
  */
 import { BAJA_EN_LA_GUIA, COINCIDE_NO_ES_CAUSA, compararDias, FRANJAS_DEL_SENSOR, glucosaDelDedo, METAS_DEL_DEDO, tiempoDelSensor, unDiaPromedio, type FranjaDelSensor, type MetaCumplida, type MomentoDelDia } from '@be/domain/dist/clinica';
