@@ -922,6 +922,8 @@ test('en el teléfono, volver y plegar van en la franja de arriba de la ficha, y
   assert.doesNotMatch(botones, /absolute/, 'un botón que flota sobre lo que se desliza tapa lo que pasa');
   const alto = (q) => Number(q.exec(css)[1]);
   assert.ok(alto(/\.gy\[data-cual="recorrer"\], \.gy\[data-cual="oferta"\] \{ --tirador: (\d+)px/) >= alto(/\.gy \.gy-hoja \.bo--solo \{[^}]*min-height: (\d+)px/) + 8, 'el botón entra en su franja');
+  const bajos = css.slice(css.indexOf('@media (max-width: 819px) and (max-height: 720px) {')).split('\n}\n')[0];
+  assert.match(bajos, /\n {2}\.fase \{ left: 0; transform: none; \}/, 'en un teléfono bajo, lo que dice la fuerza no va sobre la figura');
 });
 
 test('el QR de la que se mira lo arma la página: se pide una vez, entra solo si es un QR, y una fuera de uso no lo muestra', async () => {

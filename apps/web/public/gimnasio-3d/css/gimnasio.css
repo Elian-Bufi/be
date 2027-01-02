@@ -421,6 +421,8 @@ details .nota { margin-top: 10px !important; }
   .gy .gy-dere .fq--gr { display: none; }
   .man { gap: 4px; padding: 5px; }
   .gy .man .bo--no { padding: 0 11px; }
+  /* Con poco alto, en el medio tapaba justo el músculo que se enciende. */
+  .fase { left: 0; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .gy *, .gy *::after { animation: none !important; transition-duration: .01s !important; } }
 
