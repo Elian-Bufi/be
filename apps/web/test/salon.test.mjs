@@ -1138,6 +1138,16 @@ test('al probar varios salones de ejemplo, el nombre del gimnasio sigue siendo e
   assert.deepEqual(m.fallas, []);
 });
 
+test('una máquina sin ejercicios de BE no dice «0 ejercicios»: lo que el motor esconde no se ve', async () => {
+  const m = await abierto([eq(1, 'cinturon', { x: -3 }), eq(2, 'prensa', { x: 3 })], { modo: 'recorrer' });
+  m.toca({ pin: '1' });
+  assert.match(laFicha(m), /<section class="fot__s" hidden>/);
+  m.toca({ pin: '2' });
+  assert.match(laFicha(m), /<section class="fot__s" >/);
+  assert.match(readFileSync(new URL('../public/gimnasio-3d/css/gimnasio.css', import.meta.url), 'utf8'), /\.gy \[hidden\] \{ display: none !important; \}/);
+  assert.deepEqual(m.fallas, []);
+});
+
 test('con el teclado, el foco nunca queda en la nada: al abrir una máquina pasa a su ficha, y al cerrarla, a su grupo', async () => {
   const m = await abierto([eq(1, 'prensa', { x: -3 }), eq(2, 'cinta', { x: 3 })], { modo: 'recorrer' });
   const pagina = m.ventana.document;
