@@ -104,6 +104,6 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
 ];
 export const PROFESIONALES: readonly Profesional[] = GRUPOS.flatMap((g) => g.quienes);
 export const profesional = (id: string): Profesional => PROFESIONALES.find((p) => p.id === id)!;
-/** Quien mira cuando no se eligió a nadie: es su historia, la ve entera. */
+/** Ella: ve su historia entera. La entrada le saca lo que es para una sola área (`loQueSeMuestra`). */
 export const ELLA: QuienMira = { rol: 'persona', laAtiende: true };
 export const NOMBRE_DE_ELLA: string = PERSONA.nombre;

@@ -29,14 +29,14 @@ import { Farmacia } from './farmacia';
 import { Imagenes } from './imagenes';
 import { Kinesiologia } from './kinesiologia';
 import { Laboratorio } from './laboratorio';
-import { cuantas, lasCosas, lasFrasesDe, loQueVePorSistema, soloIndicaciones, type PorSistema } from './lectura-areas';
+import { cuantas, lasCosas, lasFrasesDe, loQueSeMuestra, NADA_PARA_MOSTRAR, soloIndicaciones, type PorSistema } from './lectura-areas';
 import { dondeSeVe, Lienzo, type LoQueSeVe } from './lienzo';
 import { marcasDelAro } from './mesa';
 import { historiaDeHoy, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Nutricion } from './nutricion';
 import { Reumatologia } from './reumatologia';
 import { Traumatologia } from './traumatologia';
-import { ELLA, GRUPOS, MESAS, NOMBRE_DE_ELLA, profesional, SISTEMAS, type IdDeMesa, type IdDeSistema, type Profesional, type Sistema } from './sistemas';
+import { GRUPOS, MESAS, NOMBRE_DE_ELLA, profesional, SISTEMAS, type IdDeMesa, type IdDeSistema, type Profesional, type Sistema } from './sistemas';
 
 const RUTA = '/nuevo/clinica?ver=areas';
 const LA_MESA: Readonly<Record<IdDeMesa, (p: { alVolver: () => void }) => ReactNode>> = { clinica: ClinicaMedica, cardiologia: Cardiologia, traumatologia: Traumatologia, endocrinologia: Endocrinologia, kinesiologia: Kinesiologia, nutricion: Nutricion, laboratorio: Laboratorio, farmacia: Farmacia, enfermeria: Enfermeria, anestesia: Anestesia, imagenes: Imagenes, reumatologia: Reumatologia, cirugia: Cirugia, entrenador: Entrenamiento };
@@ -83,7 +83,7 @@ export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alEl
   const cosas = useMemo(() => lasCosas(historiaDeHoy(hoy.mirados), hoy), [hoy]);
   const abiertas = useMemo(() => loAbierto(historiaDeHoy(hoy.mirados)), [hoy.mirados]);
   const quien = elegido?.que === 'quien' ? profesional(elegido.id) : null;
-  const ve = useMemo(() => loQueVePorSistema(quien?.quien ?? ELLA, cosas), [quien, cosas]);
+  const ve = useMemo(() => loQueSeMuestra(quien?.quien ?? null, cosas), [quien, cosas]);
   const [capa, { ancho, rem }] = useMedida<HTMLDivElement>();
   // El cuerpo usa todo el ancho de la caja, por detrás de las tarjetas: así lo que manda es siempre el alto.
   const alto = ancho > rem * 40 ? 1.74 : 1.8;
@@ -181,8 +181,7 @@ function UnSistema({ sistema: s, cosas, quien, elegido, apagado, alTocar }: { si
     <button type="button" className="be-areas__sistema" data-sistema={s.id} data-hay={primera ? '' : undefined} data-apagado={apagado ? '' : undefined} aria-pressed={elegido} onClick={alTocar}>
       <strong>{s.nombre}</strong>
       <span>
-        {/* Lo mismo si no hay nada que si no lo puede ver: decir cuál de las dos ya sería contarle algo. */}
-        {primera ? primera.corto : quien ? 'No ve nada de acá' : 'Nada cargado'}
+        {primera ? primera.corto : NADA_PARA_MOSTRAR}
         {cosas.length > 1 ? (
           <>
             {' '}
@@ -199,7 +198,7 @@ function TodoElCuerpo({ ve, quien, hoy }: { ve: PorSistema; quien: Profesional |
   const frases = quien && soloIndicaciones(quien.quien) ? cuantas(lasFrasesDe(quien.quien, hoy)) : 0;
   return (
     <p className="be-areas__todo">
-      <strong>{frases ? 'Lo único que le llega' : 'Todo el cuerpo'}</strong> {frases ? `${frases} indicaciones firmadas: qué puede, qué todavía no y cuándo avisar` : ve.todo.length ? ve.todo.map((c) => c.corto).join(' · ') : 'No ve nada'}
+      <strong>{frases ? 'Lo único que le llega' : 'Todo el cuerpo'}</strong> {frases ? `${frases} indicaciones firmadas: qué puede, qué todavía no y cuándo avisar` : ve.todo.length ? ve.todo.map((c) => c.corto).join(' · ') : NADA_PARA_MOSTRAR}
     </p>
   );
 }
@@ -271,7 +270,7 @@ function DeUnSistema({ sistema: s, ve }: { sistema: Sistema; ve: PorSistema }) {
           ))}
         </ul>
       ) : (
-        <p>De {NOMBRE_DE_ELLA} no hay nada cargado.</p>
+        <p>{NADA_PARA_MOSTRAR}.</p>
       )}
     </>
   );

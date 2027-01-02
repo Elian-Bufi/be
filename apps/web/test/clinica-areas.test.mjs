@@ -437,9 +437,23 @@ describe('la entrada', () => {
     for (const n of [...S.SISTEMAS.flatMap((s) => [...s.luz, s.ancla[0]]), ...S.PROFESIONALES.flatMap((p) => p.luz)]) assert.ok(esta(n), `no hay una pieza «${n}»`);
   });
   it('de un sistema sin nada se dice eso, y no se enciende ni se inventa', () => {
-    const ve = L.loQueVePorSistema(S.ELLA, cosas());
-    assert.deepEqual(S.IDS_DE_SISTEMA.filter((s) => !ve[s].length), ['aire']);
-    assert.match(texto(entrada({ que: 'sistema', id: 'aire' })), /De Nora no hay nada cargado\./);
+    const ve = L.loQueSeMuestra(null, cosas());
+    assert.deepEqual(S.IDS_DE_SISTEMA.filter((s) => !ve[s].length).sort(), ['aire', 'nervios']);
+    assert.match(texto(entrada({ que: 'sistema', id: 'aire' })), /Nada para mostrar\./);
+  });
+  it('lo reservado para un área no se nota en ningún otro lado: todo se ve igual que si no lo hubiera contado', () => {
+    const todo = () => [entrada(null), ...S.SISTEMAS.map((s) => entrada({ que: 'sistema', id: s.id })), ...S.PROFESIONALES.filter((p) => p.id !== 'clinica').map((p) => entrada({ que: 'quien', id: p.id })), ...TODAS.filter((p) => p !== Clinica.ClinicaMedica).map((p) => mesa(p))];
+    const deClinica = () => entrada({ que: 'quien', id: 'clinica' });
+    const [con, suya] = [todo(), deClinica()];
+    assert.match(texto(suya), /Nervios Contó cómo está de ánimo/);
+    const i = C.DATOS.findIndex((d) => d.soloPara);
+    const [reservado] = C.DATOS.splice(i, 1);
+    try {
+      assert.deepEqual(todo(), con);
+      assert.notEqual(deClinica(), suya);
+    } finally {
+      C.DATOS.splice(i, 0, reservado);
+    }
   });
   it('los números de la entrada son los de la historia', () => {
     const t = cosas().map((c) => `${c.corto} ${c.dato.detalle}`).join(' ');

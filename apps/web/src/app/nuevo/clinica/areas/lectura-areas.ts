@@ -11,7 +11,7 @@ import { cuando, escrito, fuentesDe, NOMBRE_DEL_AREA, VALORES, type FuenteALaVis
 import { FUENTES_DE_LAS_AREAS, type IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
 import { BRAZO_MEDIDO, COMO_CERRO, DIAS, losDias, SESIONES } from './caso-areas';
 import { lasMuyAltas, loMiroHoy, loQueFirmoCardiologia, type Articulaciones, type LoDeHoy } from './memoria';
-import { IDS_DE_SISTEMA, profesional, type IdDeSistema } from './sistemas';
+import { ELLA, IDS_DE_SISTEMA, profesional, type IdDeSistema } from './sistemas';
 
 /** Un dato con su lugar. `corto` es lo que entra en una tarjeta, y se usa solo si quien mira lo ve entero. */
 export interface Cosa {
@@ -76,7 +76,8 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     { en: 'movimiento', corto: hoy.articulaciones ? `Artritis: hoy, ${cuantasHinchadas(hoy.articulaciones)}` : 'Artritis reumatoidea desde 2016', dato: { id: 'ar', clase: 'consulta', titulo: 'Artritis reumatoidea', detalle: `Desde 2016, en manos y muñecas.${hoy.articulaciones ? ` Hoy Reumatología encontró ${cuantasHinchadas(hoy.articulaciones)}.` : ''}` } },
     { en: 'movimiento', corto: 'Densitometría pedida, sin resultado', dato: { id: 'dmo', clase: 'imagen', titulo: 'Densitometría', detalle: 'La última es de 2021. Está pedida y falta el resultado.' } },
     { en: 'digestivo', corto: 'Vesícula operada en 1994', dato: { id: 'vesicula', clase: 'operacion', titulo: 'Operación de vesícula', detalle: 'En 1994. Lo contó ella: falta el papel.' } },
-    { en: 'nervios', corto: 'Su ánimo, solo para Clínica médica', dato: yaCargado('animo') },
+    // Lo que eligió contarle a una sola área: si no contó nada, no está.
+    ...DATOS.filter((d) => d.soloPara).map((d): Cosa => ({ en: 'nervios', corto: d.titulo, dato: d })),
     { en: 'todo', corto: `Peso ${pesa}`, dato: { id: 'peso', clase: 'medida', titulo: `Peso ${pesa} kg`, detalle: `${peso === null ? `Del ${cuando(ultimoDe(h, 'peso').fecha)}` : 'De hoy, en Enfermería'}. En 2023 pesaba ${escrito('peso', serieDe(h, 'peso')[0])}.` } },
     { en: 'todo', corto: 'Ibuprofeno los días de dolor', dato: yaCargado('ibuprofeno') },
     { en: 'todo', corto: 'Alergia a la dipirona, sin confirmar', dato: yaCargado('alergia') },
@@ -127,6 +128,14 @@ export function loQueVePorSistema(quien: QuienMira, cosas: readonly Cosa[]): Por
   }
   return van;
 }
+
+/**
+ * Lo que muestra la entrada. Sin nadie elegido es lo de todos: **lo que es para una sola área ahí no está**, ni se cuenta ni se enciende,
+ * porque esa pantalla la abre cualquiera del centro. Aparece recién al elegir a quien sí lo ve.
+ */
+export const loQueSeMuestra = (quien: QuienMira | null, cosas: readonly Cosa[]): PorSistema => (quien ? loQueVePorSistema(quien, cosas) : loQueVePorSistema(ELLA, cosas.filter((c) => !c.dato.soloPara)));
+/** Una sola frase para lo que no hay y para lo que no le toca ver: decir cuál de las dos es ya sería contarle algo. */
+export const NADA_PARA_MOSTRAR = 'Nada para mostrar';
 
 export interface UnaFrase {
   readonly dice: string;
