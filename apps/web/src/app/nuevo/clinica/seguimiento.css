@@ -1102,7 +1102,7 @@
   .be-seguir__latido {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
-    background: radial-gradient(circle 9rem at 50% 7.5rem, var(--be-alta), transparent);
+    background: radial-gradient(circle min(9rem, 38vw) at 50% 7.5rem, var(--be-alta), transparent);
   }
 
   .be-seguir__corazon {

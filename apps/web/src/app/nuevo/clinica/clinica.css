@@ -1058,6 +1058,24 @@ button.be-clinica__renglon:hover,
   font-size: 0.8125rem;
 }
 
+/* Con la letra muy grande no entran tres columnas: el área arriba y sus dos números abajo. */
+@container (max-width: 17rem) {
+  .be-clinica__tablero tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block-end: 1px solid var(--borde);
+  }
+
+  .be-clinica__tablero :is(th, td) {
+    border: 0;
+  }
+
+  .be-clinica__tablero tr > :first-child {
+    grid-column: 1 / -1;
+    padding-block-end: 0;
+  }
+}
+
 /* ─── Cuando no entran dos columnas ─── */
 @container (max-width: 52rem) {
   .be-clinica__dos {
