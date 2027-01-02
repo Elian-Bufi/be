@@ -29,6 +29,8 @@ const deLaToma = (id: IdDeRemedio, nombre: string, cada: RemedioDeLaLista['cada'
   return { id, nombre, dosis: t.cambia?.dosis ?? t.dosis, desde: t.desde, cada, ojo };
 };
 export const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] as const;
+/** «los lunes», «los sábados». */
+export const losDias = (d: number): string => `los ${DIAS[d]}${d > 4 ? 's' : ''}`;
 /** La lista entera, con los que se cruzan uno al lado del otro: del ibuprofeno salen tres, y por eso va en el medio. */
 export const LISTA: readonly RemedioDeLaLista[] = [
   { id: 'folico', nombre: 'Ácido fólico', dosis: '5 mg por semana', desde: '2016-09-05', cada: 'semana' },

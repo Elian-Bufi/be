@@ -5,13 +5,13 @@
  * - Lo que no señala un lugar (el peso, un remedio, una alergia) va en «Todo el cuerpo»: ponerlo en un órgano sería decir de más.
  * - Las indicaciones que reciben el gimnasio y la mesa tampoco van en un sistema: el lugar ya diría de qué es.
  */
-import { conComa, diasEntre, loQueQuedoAbierto, queVe, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type LoQueVe, type Presion, type QuienMira } from '@be/domain/dist/clinica';
+import { conComa, diasEntre, FRASES, loQueQuedoAbierto, queVe, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type LoQueVe, type Presion, type QuienMira } from '@be/domain/dist/clinica';
 import { DATOS, HOY } from '../caso';
 import { cuando, escrito, fuentesDe, NOMBRE_DEL_AREA, VALORES, type FuenteALaVista, type ValorQueSeMira } from '../lectura';
 import { FUENTES_DE_LAS_AREAS, type IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
-import { BRAZO_MEDIDO, COMO_CERRO, SESIONES } from './caso-areas';
+import { BRAZO_MEDIDO, COMO_CERRO, DIAS, losDias, SESIONES } from './caso-areas';
 import { lasMuyAltas, loMiroHoy, loQueFirmoCardiologia, type Articulaciones, type LoDeHoy } from './memoria';
-import { IDS_DE_SISTEMA, type IdDeSistema } from './sistemas';
+import { IDS_DE_SISTEMA, profesional, type IdDeSistema } from './sistemas';
 
 /** Un dato con su lugar. `corto` es lo que entra en una tarjeta, y se usa solo si quien mira lo ve entero. */
 export interface Cosa {
@@ -81,6 +81,33 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     { en: 'todo', corto: 'Ibuprofeno los días de dolor', dato: yaCargado('ibuprofeno') },
     { en: 'todo', corto: 'Alergia a la dipirona, sin confirmar', dato: yaCargado('alergia') },
   ];
+}
+
+export interface HechoDeHoy {
+  readonly que: string;
+  readonly quien: string;
+}
+/** Lo que se hizo hoy en las mesas, para la historia: qué y quién. Lo que se avisó no va: un aviso no es un dato de ella. */
+export function loQueSeHizoHoy(hoy: LoDeHoy): readonly HechoDeHoy[] {
+  const { control, antes, contesto, articulaciones, grados, listo, mirados, frases } = hoy;
+  const dias = contesto.ibuprofeno;
+  const presion = [antes.length && control ? `Antes, ${enLista(antes.map(laPresion))}` : '', control ? `Presión ${laPresion(control.presion)}, promedio de ${enLista(control.tomas.map(laPresion))}, en el brazo ${control.brazo}` : antes.length ? `Presión ${enLista(antes.map(laPresion))}` : ''].filter(Boolean).reverse().join('. ');
+  const van: readonly (readonly [string | false | null, string])[] = [
+    [presion, 'enfermeria'],
+    [control?.peso != null && `Peso ${numero(control.peso)} kg`, 'enfermeria'],
+    ...mirados.map((m) => [`Miró ${VALORES[m.valor].nombre.toLowerCase()}`, m.area] as const),
+    [articulaciones && `Revisó las manos y las demás: ${cuantasHinchadas(articulaciones)}`, 'reumatologia'],
+    [grados !== null && `Levanta el brazo derecho hasta ${grados}°`, 'kinesiologia'],
+    [contesto.caja !== null && `La caja de levotiroxina que usa dice ${contesto.caja} µg`, 'farmacia'],
+    [contesto.metotrexato !== null && `Toma el metotrexato ${losDias(contesto.metotrexato)}`, 'farmacia'],
+    [contesto.folico !== null && `Toma el ácido fólico ${losDias(contesto.folico)}`, 'farmacia'],
+    [dias !== null && (dias.length ? `En la última semana tomó ibuprofeno el ${enLista(dias.map((d) => DIAS[d]))}` : 'En la última semana no tomó ibuprofeno'), 'farmacia'],
+    [listo.includes('consentimiento') && 'El consentimiento, firmado', 'enfermeria'],
+    [listo.includes('ayuno') && 'Le explicó el ayuno', 'enfermeria'],
+    [listo.includes('banio') && 'Le explicó el baño previo', 'enfermeria'],
+    [frases.length > 0 && `Firmó: ${frases.map((f) => `«${FRASES[f].dice}»`).join(' ')}`, 'cardiologia'],
+  ];
+  return van.flatMap(([que, id]) => (que ? [{ que, quien: `${profesional(id).persona}, ${profesional(id).nombre}` }] : []));
 }
 
 export interface LoQueSeLee {

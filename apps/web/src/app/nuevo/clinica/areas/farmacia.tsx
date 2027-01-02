@@ -16,15 +16,13 @@ import { Segmento } from '../../piezas/segmento';
 import { conVariables } from '../../piezas/variables';
 import { DATOS, HOY } from '../caso';
 import { cuando, fuentesDe } from '../lectura';
-import { DIAS, LISTA, LO_INDICO, type IdDeRemedio } from './caso-areas';
+import { DIAS, LISTA, losDias, LO_INDICO, type IdDeRemedio } from './caso-areas';
 import { enAniosYMeses, enLista } from './lectura-areas';
 import { contestar, loDeHoy, useLoDeHoy, type LoQueContesto } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
 
 const YO = profesional('farmacia');
-/** «los lunes», «los sábados». */
-export const losDias = (d: number): string => `los ${DIAS[d]}${d > 4 ? 's' : ''}`;
 
 /** Qué preguntarle y qué explicarle al dárselo. Cada renglón sale de una hoja leída. */
 const AL_DARSELO: Readonly<Record<IdDeRemedio, { readonly pregunta: string; readonly explica: readonly string[]; readonly fuentes: readonly IdFuenteDeLasAreas[] }>> = {

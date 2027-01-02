@@ -43,6 +43,7 @@ const A = await de('caso-areas.ts');
 const Seguimiento = await import('../src/app/nuevo/clinica/caso-seguimiento.ts');
 const Permisos = await import('../src/app/nuevo/clinica/permisos-de-nora.ts');
 const DeBe = await de('lo-de-be.ts');
+const { Historia } = await import('../src/app/nuevo/clinica/historia.tsx');
 const Cardio = await de('cardiologia.tsx');
 const Nutri = await de('nutricion.tsx');
 const Clinica = await de('clinica-medica.tsx');
@@ -747,6 +748,55 @@ describe('cada mesa', () => {
       assert.ok(Math.abs(k - p.kcal) / p.kcal < 0.08, `${p.nombre}: ${p.kcal} contra ${k}`);
       assert.ok(existsSync(new URL(`../public/clinica-3d/platos/${p.receta}.webp`, import.meta.url)), p.receta);
     }
+  });
+});
+
+describe('la historia se entera de lo que se hizo hoy en las mesas', () => {
+  const enLaHistoria = () => pintar(Historia, {});
+  /** Cuántas cosas abiertas dice cada pantalla. */
+  const cuantas = () => ({
+    entrada: Number(/Quedaron (\d+) cosas abiertas/.exec(texto(entrada(null)))[1]),
+    clinica: Number(/(\d+) cosas siguen abiertas/.exec(texto(mesa(Clinica.ClinicaMedica)))[1]),
+    historia: Number(/Quedó abierto (\d+)/.exec(texto(enLaHistoria()))[1]),
+    puntos: Object.values(MESAS_DE_LA_ENTRADA()).reduce((a, b) => a + b, 0),
+  });
+  const MESAS_DE_LA_ENTRADA = () => Object.fromEntries([...entrada(null).matchAll(/aria-label="(Una|\d+) cosas? abiertas?"/g)].map((m, i) => [i, m[1] === 'Una' ? 1 : Number(m[1])]));
+  const iguales = (n, cuando) => assert.deepEqual(cuantas(), { entrada: n, clinica: n, historia: n, puntos: n }, cuando);
+  it('las cosas abiertas son las mismas en la entrada, en Clínica médica y en La historia, pase lo que pase', () => {
+    iguales(10, 'al entrar');
+    M.mirarUnResultado('creatinina', true, 'clinica');
+    iguales(9, 'después de mirar la creatinina');
+    M.mirarUnResultado('potasio', true, 'cardiologia');
+    iguales(9, 'el potasio no estaba abierto');
+    M.mirarUnResultado('hemoglobina', true, 'anestesia');
+    iguales(8, 'después de mirar la hemoglobina en otra mesa');
+    M.mirarUnResultado('creatinina', false, 'clinica');
+    iguales(9, 'si se deshace, vuelve');
+  });
+  it('dice quién miró qué, qué se midió y qué se contestó', () => {
+    assert.doesNotMatch(texto(enLaHistoria()), /Hoy, en las mesas/);
+    M.mirarUnResultado('creatinina', true, 'clinica');
+    M.guardarElControl({ tomas: [p(138, 85), p(139, 85)], brazo: 'izquierdo', como: [], peso: 61.8 });
+    M.contestar({ caja: 50, metotrexato: 5 });
+    M.medirElBrazo(95);
+    const t = texto(enLaHistoria());
+    for (const x of ['Miró creatinina Irene Sosa, Clínica médica', 'Presión 138,5/85, promedio de 138/85 y 139/85, en el brazo izquierdo Rosa Medina, Enfermería', 'Peso 61,8 kg Rosa Medina', 'La caja de levotiroxina que usa dice 50 µg Marcos Vega', 'Toma el metotrexato los sábados', 'hasta 95° Lucía Ferro']) assert.ok(t.includes(x), x);
+    assert.ok(!t.includes(D.SI_ES_MUY_ALTA));
+  });
+  it('una presión muy alta de hoy también se dice ahí', () => {
+    tomar(p(190, 125), p(192, 126));
+    const t = texto(enLaHistoria());
+    assert.match(t, /Presión 192\/126, muy alta\./);
+    assert.ok(t.includes(D.SI_ES_MUY_ALTA));
+  });
+  it('lo que se cerró ya no ofrece ver lo que quedó abierto', () => {
+    const ofrece = () => (enLaHistoria().match(/Ver lo que quedó abierto/g) ?? []).length;
+    const antes = ofrece();
+    const deLaHoja = C.HOJA.flatMap((b) => b.renglones).filter((r) => r.abierto).map((r) => r.abierto);
+    assert.equal(antes, deLaHoja.length);
+    M.mirarUnResultado('creatinina', true, 'clinica');
+    M.mirarUnResultado('hemoglobina', true, 'clinica');
+    assert.equal(ofrece(), deLaHoja.filter((id) => !['creatinina', 'hemoglobina'].includes(id)).length);
   });
 });
 

@@ -6,14 +6,16 @@
  * alrededor van los años, con una marca por papel: al recorrerlos, la hoja muestra lo que se sabía ese día. En las otras dos partes,
  * acompaña y enciende lo que se mira.
  */
-import { crucesDeRemedios, DICHO_DEL_NIVEL, FUENTES_CLINICAS, historiaDesde, loQueDiceAlLado, serieDe, versionesDe, vigentes, type Hecho, type Lugar } from '@be/domain/dist/clinica';
+import { crucesDeRemedios, DICHO_DEL_NIVEL, FUENTES_CLINICAS, loQueDiceAlLado, serieDe, SI_ES_MUY_ALTA, versionesDe, vigentes, type Hecho, type Lugar } from '@be/domain/dist/clinica';
 import { useCallback, useMemo, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { Falla } from '../piezas/falla';
 import { Segmento } from '../piezas/segmento';
 import { useMedida } from '../piezas/usar-medida';
 import { Ventana } from '../piezas/ventana';
-import { EQUIPO, HECHOS, HOJA, PERSONA, TOMA, VIENE, type Renglon } from './caso';
+import { laPresionDeHoy, loQueSeHizoHoy } from './areas/lectura-areas';
+import { historiaDeHoy, lasMuyAltas, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy } from './areas/memoria';
+import { EQUIPO, HOJA, TOMA, VIENE, type Renglon } from './caso';
 import { Fecha } from './comunes';
 import { Cuerpo, type AdondeVa } from './cuerpo';
 import { AroDelTiempo, elAroDelIndice, LosNombres, METROS_EN_EL_ARO, useLasLineas } from './indice';
@@ -25,10 +27,12 @@ type ParteDeLaHistoria = (typeof PARTES)[number];
 type LoDeAtras = { readonly titulo: string; readonly de: readonly string[] };
 type LaHistoria = readonly Hecho[];
 
+/** La misma historia que leen las mesas: lo que se miró hoy en una ya está acá, y lo que eso cerró también. */
 export function Historia() {
-  const leida = useMemo(() => historiaDesde(HECHOS, PERSONA.nacimiento), []);
-  if (!leida.ok) return <Falla texto={`No pudimos armar la historia. ${leida.motivo}`} />;
-  return <LaDeUnaPersona historia={leida.historia} />;
+  const { mirados } = useLoDeHoy();
+  const historia = useMemo(() => historiaDeHoy(mirados), [mirados]);
+  if (POR_QUE_NO_HAY_HISTORIA) return <Falla texto={`No pudimos armar la historia. ${POR_QUE_NO_HAY_HISTORIA}`} />;
+  return <LaDeUnaPersona historia={historia} />;
 }
 
 function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
@@ -194,8 +198,10 @@ export function ElDia({ dia, papeles, alAbrir, alIr }: { dia: string; papeles: L
 /** La hoja de hoy. Con un día elegido, los mismos valores y lo que tomaba, según los papeles que había hasta ahí. */
 export function LaHoja({ historia, dia = null, senalados = [], alVerElValor, alAbrir, senalar, alMirar, alVerLoAbierto }: { historia: LaHistoria; dia?: string | null; senalados?: readonly string[]; alVerElValor: (v: ValorQueSeMira) => void; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alMirar?: (id: string) => void; alVerLoAbierto: (id: string) => void }) {
   const toma = useMemo(() => crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']), []);
+  const abiertas = useMemo(() => new Set(loAbierto(historia).map((a) => a.id)), [historia]);
   return (
     <>
+      {dia ? null : <LoDeHoyEnLasMesas />}
       <section aria-labelledby="clinica-ultimos">
         <h2 id="clinica-ultimos">Lo último de cada valor{dia ? `, ${hastaEl(dia)}` : ''}</h2>
         <ul className="be-clinica__ultimos" data-dia={dia ? '' : undefined}>
@@ -252,7 +258,7 @@ export function LaHoja({ historia, dia = null, senalados = [], alVerElValor, alA
             <ul>
               {b.renglones.map((r) => (
                 <li key={r.nombre}>
-                  <UnRenglon renglon={r} senalado={senalados.includes(r.nombre)} alAbrir={(d) => (DONDE[r.nombre] && alMirar?.(r.nombre), alAbrir(d))} senalar={senalar} alVerLoAbierto={alVerLoAbierto} />
+                  <UnRenglon renglon={r.abierto && !abiertas.has(r.abierto) ? { ...r, abierto: undefined } : r} senalado={senalados.includes(r.nombre)} alAbrir={(d) => (DONDE[r.nombre] && alMirar?.(r.nombre), alAbrir(d))} senalar={senalar} alVerLoAbierto={alVerLoAbierto} />
                 </li>
               ))}
             </ul>
@@ -300,6 +306,36 @@ export function LaHoja({ historia, dia = null, senalados = [], alVerElValor, alA
   );
 }
 
+/** Lo que hicieron hoy las mesas. Si no hicieron nada todavía, no ocupa lugar. */
+function LoDeHoyEnLasMesas() {
+  const hoy = useLoDeHoy();
+  const van = loQueSeHizoHoy(hoy);
+  if (!van.length) return null;
+  return (
+    <section className="be-clinica__elegido" aria-labelledby="clinica-hoy">
+      <h2 id="clinica-hoy">Hoy, en las mesas</h2>
+      {lasMuyAltas(hoy).length ? (
+        <div className="be-mesa__urgente">
+          <p>
+            <Icono nombre="aviso" tamano={18} /> <strong>{laPresionDeHoy(hoy)!.dato.titulo}.</strong>
+          </p>
+          <p>{SI_ES_MUY_ALTA}</p>
+        </div>
+      ) : null}
+      <ul>
+        {van.map((x) => (
+          <li key={x.que}>
+            <span className="be-clinica__renglon">
+              <strong>{x.que}</strong>
+              <span>{x.quien}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function UnRenglon({ renglon: r, senalado, alAbrir, senalar, alVerLoAbierto }: { renglon: Renglon; senalado: boolean; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alVerLoAbierto: (id: string) => void }) {
   const dice = (
     <>
@@ -334,7 +370,7 @@ export function LoQueQuedo({ abiertos, elegido, alElegir, alAbrir, historia }: {
   return (
     <section aria-labelledby="clinica-abierto">
       <h2 id="clinica-abierto">Lo que quedó sin cerrar</h2>
-      <p className="be-nota">Cada cosa tiene un área que la sigue. BE encuentra los resultados que nadie nombró y los pedidos sin respuesta; lo demás lo anotó {EQUIPO.clinica} al armar la hoja.</p>
+      <p className="be-nota">Cada cosa tiene un área que la sigue. BE encuentra los resultados que ninguna consulta nombra y los pedidos sin respuesta; lo demás lo anotó {EQUIPO.clinica} al armar la hoja.</p>
       {abiertos.length ? null : <p className="be-vacio">No quedó nada abierto.</p>}
       <ol className="be-clinica__abiertos">
         {abiertos.map((a) => {
