@@ -80,11 +80,14 @@ export function Aro({ avance }: { avance: number }) {
 /** Lo mismo que se miraba, con otra cosa encendida: la cámara no tiene por qué moverse. */
 const mismaMirada = (a: AdondeVa, b: AdondeVa): boolean => (['alto', 'giro', 'arriba', 'centro', 'medio'] as const).every((k) => a[k] === b[k]) && String(a.foco) === String(b.foco);
 
+/** Cuántas piezas se arman por vez. */
+const DE_A = 2;
 export function Cuerpo({
   mira,
   avance = null,
   aro,
   fijo = false,
+  prepara,
   alDibujar,
   alPuntero,
   children,
@@ -95,6 +98,8 @@ export function Cuerpo({
   aro?: ReactNode;
   /** No se gira ni se acerca: va detrás de lo que se lee encima. */
   fijo?: boolean;
+  /** Lo que se puede llegar a encender: se arma antes, de a poco y cuando el navegador está libre, para que después no haya un tirón. */
+  prepara?: readonly string[];
   /** Después de cada cuadro: para lo que se dibuja encima y sigue a una pieza. */
   alDibujar?: (c: CuerpoVivo) => void;
   /** Por dónde anda el puntero, en píxeles de la caja, y si tocó. `null`: se fue. */
@@ -140,6 +145,17 @@ export function Cuerpo({
     if (misma) vivo.current?.encender(ahora);
     else vivo.current?.pon(ahora);
   }, [ahora]);
+  useEffect(() => {
+    if (estado !== 'listo' || !prepara) return;
+    // Safari no avisa cuándo está libre: ahí, una pausa corta.
+    const [pedir, soltar] = typeof requestIdleCallback === 'function' ? [requestIdleCallback, cancelIdleCallback] : [(f: () => void) => window.setTimeout(f, 60), (n: number) => window.clearTimeout(n)];
+    let va = 0;
+    let turno = pedir(function uno() {
+      vivo.current?.preparar(prepara.slice(va, (va += DE_A)));
+      if (va < prepara.length) turno = pedir(uno);
+    });
+    return () => soltar(turno);
+  }, [estado, prepara]);
   const puntero = (e: PointerEvent<HTMLDivElement>, toca: boolean) => {
     const c = e.currentTarget.getBoundingClientRect();
     alPuntero?.({ x: e.clientX - c.left, y: e.clientY - c.top, toca });

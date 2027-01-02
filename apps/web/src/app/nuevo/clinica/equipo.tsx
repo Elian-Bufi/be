@@ -21,10 +21,9 @@ export function Equipo() {
   const dato = DATOS.find((d) => d.id === cualDato) ?? DATOS[0];
   const uno = EQUIPO_ENTERO.find((u) => u.id === cual) ?? EQUIPO_ENTERO[0];
   const todos = useMemo(() => EQUIPO_ENTERO.map((u) => ({ uno: u, ve: queVe(u.quien, dato, HOY) })), [dato]);
-  const noLeLlega = todos.find((t) => t.uno === uno)?.ve.nivel === 'nada';
   const sinEso = aQuienNo(todos, dato);
   return (
-    <div className="be-clinica__dos">
+    <div className="be-clinica__dos be-clinica__dos--parejo">
       <div className="be-clinica__elige">
         <Segmento etiqueta="Qué dato" valor={dato.id} opciones={DATOS.map((d) => ({ valor: d.id, texto: NOMBRE_CORTO[d.id] ?? d.titulo, dicho: d.titulo }))} alElegir={setDato} />
       </div>
@@ -37,7 +36,7 @@ export function Equipo() {
           <p className="be-nota">Se carga una vez. Cada uno recibe lo suyo, y lo que no le toca no le aparece.</p>
           <LoQueRecibe uno={uno} dato={dato} />
           <h3>Por qué</h3>
-          <p>{noLeLlega ? porQueNoLeLlega(uno, dato) : uno.porQue}</p>
+          <PorQue uno={uno} dato={dato} />
         </section>
         {sinEso.length ? (
           <section aria-labelledby="clinica-no-le-llega">
@@ -56,6 +55,8 @@ export function Equipo() {
     </div>
   );
 }
+/** Por qué recibe eso o, si no le llega, por qué no. */
+export const PorQue = ({ uno, dato }: { uno: UnoDelEquipo; dato: DatoDelEquipo }) => <p>{queVe(uno.quien, dato, HOY).nivel === 'nada' ? porQueNoLeLlega(uno, dato) : uno.porQue}</p>;
 /** Lo que le llega a uno de ese dato, y nada más. */
 export function LoQueRecibe({ uno, dato }: { uno: UnoDelEquipo; dato: DatoDelEquipo }) {
   const ve = queVe(uno.quien, dato, HOY);

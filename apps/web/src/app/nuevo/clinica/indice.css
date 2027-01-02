@@ -166,7 +166,7 @@
   cursor: grabbing;
 }
 
-/* Mientras se arrastra, esto va donde estaban los botones que mueven el cuerpo. */
+/* Lo de ese día, debajo del aro. Mientras tanto, los botones que mueven el cuerpo no están. */
 .be-indice__ahi {
   position: absolute;
   inset: auto 0.75rem 0.375rem;

@@ -567,6 +567,7 @@ describe('cada pantalla entera, como abre', () => {
       }
   });
   it('a quien no le llega se le dice por qué, en una frase y con su motivo', () => {
+    for (const dato of C.DATOS) for (const { uno, ve } of enElEquipo(dato)) assert.equal(pintar(PANTALLA.PorQue, { uno, dato }), pintar('p', { children: ve.nivel === 'nada' ? Q.porQueNoLeLlega(uno, dato) : uno.porQue }), `${dato.id}, ${uno.id}`);
     const de = (id, quien) => Q.porQueNoLeLlega(Q.losDelEquipo().find((u) => u.id === quien), C.DATOS.find((d) => d.id === id));
     for (const dato of C.DATOS) {
       const todos = enElEquipo(dato);
@@ -583,6 +584,14 @@ describe('cada pantalla entera, como abre', () => {
     assert.match(de('creatinina', 'hija'), /le dio permiso para ver sus operaciones y lo que toma/);
     assert.match(de('creatinina', 'kinesiologia'), /no es del movimiento/);
     assert.match(de('creatinina', 'entrenador'), /nadie firmó nada/);
+  });
+  it('el dibujo del tendón no llega a los renglones de abajo', () => {
+    const tendon = E.lasEscenas(historia).find((e) => e.id === 'tendon');
+    for (const [w, h, rem] of [[280, 264, 16], [350, 422, 16], [310, 544, 21], [477, 500, 16]]) {
+      const t = pintar(PANTALLA.Dibujo, { escena: tendon, w, h, rem, esta: tendon.veces.at(-1), primera: tendon.veces[0] });
+      const [, x, arriba, , , , , abajo] = /be-clinica__hueso" d="M([\d.]+) ([\d.]+)C([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)Z/.exec(t).map(Number);
+      assert.ok(arriba >= 54 - 1e-6 && abajo <= h - rem * 4 + 1e-6 && x < w, `${w}: de ${arriba} a ${abajo}`);
+    }
   });
   it('el trazo sale del lugar del cuerpo, llega al borde de cada nombre y, si no le toca, se corta antes', () => {
     for (const [w, h, rem] of [[640, 585, 16], [470, 585, 16], [390, 520, 16], [372, 520, 16]])
@@ -1030,9 +1039,19 @@ describe('el cuerpo como índice', () => {
       const t = ver(dia);
       const ya = [...t.matchAll(/data-va="ya" d="M[^A]+A[^"]* 0 [01] 1 ([^"]+)"/g)].map((m) => m[1]);
       assert.equal(ya.length, anios.filter((a) => a.anio <= dia.slice(0, 4)).length);
+      assert.doesNotMatch(t, /data-va="" data-falta/, 'el año en el que está no se apaga');
       assert.equal(ya.at(-1), donde(anios.flatMap((a) => a.papeles).findLast((p) => p.fecha === dia).en), 'termina en el punto');
       assert.equal(t.split('<g data-falta=""').length - 1, anios.filter((a) => a.anio > dia.slice(0, 4)).length);
     }
+  });
+  it('el día que se muestra es el último al que llegó el punto, nunca uno de más adelante', () => {
+    const anios = PANTALLA.losAnios(papeles);
+    const todos = anios.flatMap((a) => a.papeles);
+    for (const [n, p] of todos.entries()) {
+      assert.equal(PANTALLA.elUltimoHasta(anios, p.en).en, p.en);
+      if (n) assert.equal(PANTALLA.elUltimoHasta(anios, p.en - 0.004).en, todos[n - 1].en, `${p.fecha}: todavía no llegó`);
+    }
+    assert.equal(PANTALLA.elUltimoHasta(anios, PANTALLA.enHoy(anios)), null, 'en la punta es hoy');
   });
   it('la hoja de un día: de cada valor, el último resultado hasta ahí con su fecha, y nunca uno de después ni uno intermedio', () => {
     const ver = (dia) => pintar(PANTALLA.LaHoja, { historia, dia, alVerElValor: () => {}, alAbrir: () => {}, senalar: () => {}, alVerLoAbierto: () => {} });
@@ -1095,7 +1114,7 @@ describe('el cuerpo como índice', () => {
     const l = PANTALLA.elAroDelIndice(ancho, alto, rem);
     return { l, porMetro: (l.r * 2) / PANTALLA.METROS_EN_EL_ARO, ...PANTALLA.acomodar(L.INDICE, l, cada, rem, (i) => ANCHO[i.id]) };
   };
-  const PANTALLAS = [[477, 511, 30], [520, 540, 30], [372, 414, 44], [350, 416, 44]];
+  const PANTALLAS = [[521, 585, 30], [510, 585, 30], [560, 960, 30], [412, 531, 44], [390, 489, 44]];
   it('los nombres no se pisan, quedan adentro del aro y no tapan el cuerpo', () => {
     for (const [ancho, alto, cada] of PANTALLAS) {
       const { l, porMetro, nombres, letra, entran } = acomodar(ancho, alto, cada);
@@ -1113,10 +1132,22 @@ describe('el cuerpo como índice', () => {
         }
       }
     }
-    assert.equal(acomodar(350, 416, 44).letra, 12);
-    assert.equal(acomodar(477, 511, 30).letra, 13, 'si entra bien, la letra de siempre');
-    assert.equal(acomodar(286, 352, 44).entran, false, 'en el más chico quedan los puntos');
-    assert.equal(acomodar(350, 416, 58, 32).entran, false, 'y con la letra al doble, también');
+    assert.equal(acomodar(412, 531, 44).letra, 12);
+    assert.equal(acomodar(521, 585, 30).letra, 13, 'si entra bien, la letra de siempre');
+    assert.equal(acomodar(320, 371, 44).entran, false, 'en el más chico quedan los puntos');
+    assert.equal(acomodar(390, 489, 58, 32).entran, false, 'y con la letra al doble, también');
+  });
+  it('el aro usa todo el alto que hay, entra entero y no toca los botones de la esquina', () => {
+    for (const [ancho, alto, , rem = 16] of [...PANTALLAS, [320, 371, 44], [390, 489, 58, 32], [768, 544, 44], [300, 272, 44]]) {
+      const l = PANTALLA.elAroDelIndice(ancho, alto, rem);
+      assert.ok(l.x - l.r >= 18 && l.y - l.r >= 18 && l.y + l.r + 18 <= alto - Math.min(rem * 3.75, 64) + 1e-6, `${ancho}: con sus años y lo de ese día`);
+      const boton = Math.max(44, Math.min(rem * 2.5, 52));
+      // La esquina de adentro de los cuatro: 12 del borde, dos botones y lo que los separa.
+      const [bx, by] = [12 + 2 * boton + 8, alto - 12 - 2 * boton - 8];
+      const cerca = Math.hypot(Math.max(0, l.x - bx), Math.max(0, by - l.y));
+      assert.ok(cerca >= l.r + 18, `${ancho}: ${cerca} contra ${l.r}`);
+    }
+    assert.ok(PANTALLA.elAroDelIndice(521, 585, 16).r * 2 > 585 * 0.8);
   });
   it('ninguna línea cruza a otra ni pasa rozando el lugar de otra', () => {
     assert.ok(PANTALLA.seCruzan([[0, 0], [10, 10]], [[0, 10], [10, 0]]));

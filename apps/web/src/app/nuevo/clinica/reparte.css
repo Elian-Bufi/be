@@ -2,6 +2,7 @@
 .be-reparte {
   --tarda: 1000ms;
   width: 100%;
+  height: 100%;
 }
 
 .be-reparte__todo {
@@ -188,10 +189,6 @@
 }
 
 @container (max-width: 47.5rem) {
-  .be-reparte > .be-clinica__lamina {
-    height: 30rem;
-  }
-
   .be-reparte__todo > .be-reparte__quien {
     gap: 0.3125rem;
     padding: 0.125rem;

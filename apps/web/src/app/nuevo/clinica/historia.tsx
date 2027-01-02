@@ -53,6 +53,8 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
   const lineas = useLasLineas(indice);
   const [caja, { ancho: w, alto: h, rem }] = useMedida<HTMLDivElement>(true);
   const aro = useMemo(() => (w && h ? elAroDelIndice(w, h, rem) : null), [w, h, rem]);
+  /** Todo lo que puede encenderse al recorrer los años. */
+  const piezas = useMemo(() => [...new Set(enSuLugar([...new Set(papeles.flatMap(deQueHabla))]))], [papeles]);
   const delDia = useMemo(() => (dia ? [...new Set(papeles.filter((p) => p.fecha === dia).flatMap(deQueHabla))] : null), [dia, papeles]);
   /** Lo del cuerpo que ese día todavía no estaba en ningún papel. */
   const faltan = useMemo(() => (dia ? indice.map((i) => i.id).filter((id) => (desdeCuando(historia, id) ?? '9') > dia) : []), [dia, historia, indice]);
@@ -97,6 +99,7 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
             ? {
                 aro: aro ? <AroDelTiempo papeles={papeles} lugar={aro} dia={dia} recorre={recorre} alElegir={(f) => (setDia(f), setMirado(null))} alRecorrer={(f, sigue) => (setRecorre(sigue), setDia(f), setMirado(null), setSenalados([]))} /> : <></>,
                 alDibujar: lineas.seguir,
+                prepara: piezas,
                 alPuntero: (p) => {
                   if (!p) return senalar([]);
                   // De cerca los otros lugares no están a la vista: tocar el cuerpo vuelve a verlo entero.
@@ -190,7 +193,7 @@ export function ElDia({ dia, papeles, alAbrir, alIr }: { dia: string; papeles: L
 
 /** La hoja de hoy. Con un día elegido, los mismos valores y lo que tomaba, según los papeles que había hasta ahí. */
 export function LaHoja({ historia, dia = null, senalados = [], alVerElValor, alAbrir, senalar, alMirar, alVerLoAbierto }: { historia: LaHistoria; dia?: string | null; senalados?: readonly string[]; alVerElValor: (v: ValorQueSeMira) => void; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alMirar?: (id: string) => void; alVerLoAbierto: (id: string) => void }) {
-  const toma = crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']);
+  const toma = useMemo(() => crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']), []);
   return (
     <>
       <section aria-labelledby="clinica-ultimos">

@@ -17,10 +17,17 @@ export interface ElLugar {
   readonly y: number;
   readonly r: number;
 }
-/** Dónde va el aro en la caja: abajo quedan los botones que mueven el cuerpo, y por fuera, los años. */
+/** Lo que separa a los botones del borde y entre ellos. */
+const LOS_BOTONES = 20;
+/** Dónde va el aro en la caja: por fuera van los años, y abajo, lo del día que se recorre. */
 export const elAroDelIndice = (w: number, h: number, rem: number): ElLugar => {
-  const alto = h - Math.min(rem * 2.5, 52) - 16;
-  return { x: w / 2, y: alto / 2, r: Math.max(60, Math.min(w, alto) / 2 - 18) };
+  const x = w / 2;
+  const abajo = h - Math.min(rem * 3.75, 64);
+  // Los cuatro botones, de a dos, en la esquina de abajo: el aro sube o cede hasta que sus años no los tocan.
+  const esquina = LOS_BOTONES + 2 * Math.max(44, Math.min(rem * 2.5, 52));
+  for (let r = Math.min(w, abajo) / 2 - 18; r > 60; r -= 2)
+    for (let y = abajo / 2; y >= r + 18; y -= 2) if (Math.hypot(x - esquina, Math.max(0, h - esquina - y)) >= r + 22) return { x, y, r };
+  return { x, y: 78, r: 60 };
 };
 /** Entre qué alturas van los nombres, en radios: más arriba el aro es angosto y taparían la cabeza. */
 const NOMBRES_ENTRE = [-0.52, 0.76] as const;
@@ -151,7 +158,9 @@ export function useLasLineas(indice: readonly EnElIndice[]): LasLineas {
         const vertical = { izquierda: Math.max(...van.map((i) => (i.lado === 'izquierda' ? i.x : -Infinity))) + SALE, derecha: Math.min(...van.map((i) => (i.lado === 'derecha' ? i.x : Infinity))) - SALE };
         for (const { id, lado, linea, x, y, calla: soloElPunto, anclas } of van) {
           puntos.current.set(id, anclas);
-          linea.setAttribute('d', anclas.map((a) => `${soloElPunto ? 'M' : `M${x.toFixed(1)} ${y.toFixed(1)}H${codo(lado, vertical[lado], a.x).toFixed(1)}L`}${a.x.toFixed(1)} ${a.y.toFixed(1)}${soloElPunto ? 'm-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0' : 'm-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0'}`).join(''));
+          const d = anclas.map((a) => `${soloElPunto ? 'M' : `M${x.toFixed(1)} ${y.toFixed(1)}H${codo(lado, vertical[lado], a.x).toFixed(1)}L`}${a.x.toFixed(1)} ${a.y.toFixed(1)}${soloElPunto ? 'm-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0' : 'm-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0'}`).join('');
+          // Si no se movió, no se toca: escribirla igual obliga a rehacer la página en cada cuadro.
+          if (linea.getAttribute('d') !== d) linea.setAttribute('d', d);
         }
       },
       cerca: (x, y) => {
