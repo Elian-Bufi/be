@@ -568,6 +568,13 @@ test('para unir un equipo se ofrecen primero las que hacen lo mismo', () => {
   assert.deepEqual(r.otras.map((m) => m.name), ['Remo']);
 });
 
+test('antes de ubicar una máquina se dice que quien la escanee va a ver el plano', () => {
+  const ventanas = leer('nuevo/maquinas/salon/unir.tsx').match(/bajada=\{[^\n]+/g);
+  assert.equal(ventanas.length, 3);
+  for (const v of ventanas) assert.match(v, /\$\{SE_VE_EL_PLANO\}/);
+  assert.match(S.SE_VE_EL_PLANO, /ver el plano del salón/);
+});
+
 test('al motor le llegan veces, no personas', () => {
   assert.deepEqual(S.paraElMotor(maquina(1, 'Prensa', { spot: '12' })), { id: id(1), codigo: 'K7QM 2XWP', nombre: 'Prensa', lugar: '12', ejercicios: ['Prensa'], veces: 3, enUso: true });
 });
@@ -919,6 +926,72 @@ test('el QR de la que se mira lo arma la página: se pide una vez, entra solo si
   const { lado, camino: suyo } = dibujoDelQr(D.enlaceDeLaMaquina('https://be.example', 'K7QM2XWP'));
   assert.ok(lado >= 21 && /^(?:M\d{1,3} \d{1,3}h1v1h-1z)+$/.test(suyo), 'el de la página es de los que entran');
   assert.match(leer('nuevo/maquinas/salon/salon.tsx'), /d\.que === 'qr'[^]{0,260}mandar\.current\?\.\('qr', \{ maquina: m\.machineId, \.\.\.dibujoDelQr\(enlaceDeLaMaquina\(window\.location\.origin, m\.code\)\) \}\)/);
+});
+
+const primeraVez = (mas = {}) => abrirElMotor({ salon: null, modo: 'recorrer', pide: { primera: true }, ...mas });
+const loDeAbajo = (m) => m.raiz.querySelector('.gy-hero').innerHTML;
+test('la primera vez se entra a un salón ya andando, con su nombre; se cambia de uno a otro y nada se guarda hasta elegir', async () => {
+  const m = await primeraVez();
+  assert.equal(m.raiz.hasAttribute('data-primera'), true);
+  assert.equal(m.ve('GYM.nombre'), 'Mitre');
+  assert.ok(ids(m).length > 10);
+  assert.match(loDeAbajo(m), /Empezar con este/);
+  for (const k of ['fuerza', 'vacio', 'barrio']) {
+    m.toca({ pvDe: k });
+    assert.deepEqual([m.ve('GYM.modelo'), m.ve('GYM.nombre')], [k, 'Mitre']);
+  }
+  assert.equal(m.dijo('cambio').length, 0, 'todavía no es de nadie');
+  m.toca({ pvVa: '' });
+  assert.equal(m.dijo('cambio').length, 1);
+  assert.deepEqual([m.dijo('cambio')[0].salon.modelo, m.dijo('cambio')[0].salon.nombre], ['barrio', 'Mitre']);
+  assert.ok(D.SalonSchema.safeParse(m.dijo('cambio')[0].salon).success);
+  assert.deepEqual([m.raiz.hasAttribute('data-primera'), m.ve('GA.S.modo')], [false, 'armar']);
+  m.toca({ hace: 'deshacer' });
+  assert.equal(m.ve('GYM.modelo'), 'barrio', 'no hay nada de antes a lo que volver');
+  assert.deepEqual(m.fallas, []);
+});
+
+test('a quien ya tiene su salón no le aparece, tampoco si llega mientras elige; y no se ofrece unir máquinas a uno que no es suyo', async () => {
+  const con = await abierto([eq(1, 'prensa')], { modo: 'recorrer', pide: { primera: true } });
+  assert.equal(con.raiz.hasAttribute('data-primera'), false, 'con un salón guardado, no');
+  const m = await primeraVez();
+  m.ve('GA.abrir(GYM.eq.find((q) => !esMueble(q.k)).id)');
+  assert.ok(m.raiz.querySelector('.gy-dere').innerHTML.includes('data-ej='), 'tocar una máquina la muestra');
+  assert.doesNotMatch(m.raiz.querySelector('.gy-dere').innerHTML, /data-be-/);
+  m.manda('poner', { salon: salon([eq(1, 'prensa')]), dice: 'Llegó.', vuelta: 2 });
+  assert.equal(m.raiz.hasAttribute('data-primera'), false);
+  assert.equal(m.dijo('cambio').length, 0);
+  const pantalla = leer('nuevo/maquinas/salon/salon.tsx');
+  assert.match(pantalla, /primera: !guardado\.ver\(\)\.plan/);
+  assert.doesNotMatch(pantalla, /localStorage|sessionStorage|indexedDB/);
+});
+
+test('la escena muestra las tres cosas de a una y termina en el salón entero; cada equipo vuelve a su lugar; tocar la corta', async () => {
+  const mas = { EQ3: new Proxy({}, { get: () => ({ gestos: [{ n: 'Prensa de piernas' }] }) }) };
+  const m = await primeraVez({ mas });
+  const corridos = [];
+  m.escena.mover = (q) => corridos.push({ id: q.id, x: q.x, z: q.z });
+  const anda = (s) => { for (let i = 0; i < s * 30; i++) for (const f of m.escena.alPaso) f(1 / 30); };
+  const va = () => m.ve('GA.S.primera.i');
+  const vistas = [va()];
+  for (let i = 0; i < 20 && vistas.at(-1) !== null; i++) { anda(0.8); if (va() !== vistas.at(-1)) vistas.push(va()); }
+  assert.deepEqual(vistas, [0, 1, 2, null]);
+  const suyo = m.ve(`GYM.eq.find((q) => q.id === ${corridos[0].id})`);
+  const lejos = Math.max(...corridos.map((q) => Math.hypot(q.x - suyo.x, q.z - suyo.z)));
+  assert.ok(lejos >= 1 && lejos < 1.7, `se corre a la vista: ${lejos}`);
+  assert.deepEqual([corridos.at(-1).x, corridos.at(-1).z], [suyo.x, suyo.z], 'y vuelve');
+  m.toca({ pv: '1' });
+  anda(1.6);
+  assert.equal(va(), 1);
+  m.ve('GA.AL.toca()');
+  assert.equal(va(), null);
+  assert.deepEqual([corridos.at(-1).x, corridos.at(-1).z], [suyo.x, suyo.z]);
+  m.toca({ pv: '0' });
+  anda(5);
+  assert.equal(va(), null, 'la que se pidió se ve una vez, sin seguir con las demás');
+  assert.equal(m.dijo('cambio').length, 0);
+  const quieta = await primeraVez({ mas: { ...mas, matchMedia: () => ({ matches: true, addEventListener() {} }) } });
+  assert.equal(quieta.ve('GA.S.primera.i'), null, 'con menos movimiento no arranca sola');
 });
 
 /** Arma el edificio, con un desnivel contra la pared del fondo. `tira` agarra una manija y la lleva por esos puntos, en metros. */

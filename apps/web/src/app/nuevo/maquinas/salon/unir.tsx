@@ -14,7 +14,7 @@ import { Casilla } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
 import { Cancelar, Ventana } from '../../piezas/ventana';
 import { cuantasMaquinas, queSeHace, unosPocos } from '../lectura';
-import { cuantasFaltanUbicar, enTandas, maquinasDesdeElSalon, primeroLasParecidas, type ClasesDelSalon, type DesdeElSalon } from './reglas';
+import { cuantasFaltanUbicar, enTandas, maquinasDesdeElSalon, primeroLasParecidas, SE_VE_EL_PLANO, type ClasesDelSalon, type DesdeElSalon } from './reglas';
 
 interface Comun {
   readonly token: string;
@@ -76,7 +76,7 @@ export function QueMaquinaEs({ token, sesionPerdida, gimnasio, maquinas, clases,
   return (
     <Ventana
       titulo="¿Qué máquina es?"
-      bajada={`${nombre}, en el salón.`}
+      bajada={`${nombre}, en el salón. ${SE_VE_EL_PLANO}`}
       enviando={guardando}
       sinGuardar={enDuda ? 'la máquina nueva' : null}
       enDuda={enDuda}
@@ -107,7 +107,7 @@ export function QueMaquinaEs({ token, sesionPerdida, gimnasio, maquinas, clases,
 /** Las cargadas que no están en el salón. */
 export function PorUbicar({ porUbicar, alUbicar, alCerrar }: { porUbicar: readonly Maquina[]; alUbicar: (m: Maquina) => void; alCerrar: () => void }) {
   return (
-    <Ventana titulo={cuantasFaltanUbicar(porUbicar.length)} bajada="Elegí una y después tocá en el salón el equipo que es." alCerrar={alCerrar} pie={<Cancelar />}>
+    <Ventana titulo={cuantasFaltanUbicar(porUbicar.length)} bajada={`Elegí una y después tocá en el salón el equipo que es. ${SE_VE_EL_PLANO}`} alCerrar={alCerrar} pie={<Cancelar />}>
       <Elegir titulo={null} maquinas={porUbicar} alElegir={alUbicar} />
     </Ventana>
   );
@@ -156,7 +156,7 @@ export function CrearDesdeElSalon({ token, sesionPerdida, gimnasio, maquinas, cl
   return (
     <Ventana
       titulo="Crear las máquinas del salón"
-      bajada="Una por cada equipo que no tiene, con su código para pegar. El nombre, el número y lo que se hace en ella se cambian después."
+      bajada={`Una por cada equipo que no tiene, con su código para pegar. ${SE_VE_EL_PLANO} Lo demás se cambia después.`}
       ancho="grande"
       enviando={guardando}
       sinGuardar={enDuda ? 'las máquinas' : null}

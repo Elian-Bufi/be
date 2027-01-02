@@ -13085,13 +13085,14 @@ La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoad
 - **Con mala señal, primero la máquina y su foto.** La página trae una primera hoja ya dibujada y un guion chico (`public/abrir/maquina-primero.js`, 3 KB) que pide la máquina y su foto antes de que baje la web; esa hoja se lee y se toca, y la web la reemplaza sin mover nada de lugar. La figura baja después de la foto. Lo que ya llegó se valida con el mismo contrato y no se pide dos veces; no se guarda en el navegador.
 - **Mientras «Llevame» se prepara, el plano sigue a la vista** y un punto camina de la entrada a la máquina. El 3D se arma tapado, recorre el camino una vez a oscuras y entra cuando puede moverse parejo.
 - **La ficha de una máquina en el salón habla como la página del escaneo:** la figura en uso, las fotos que se tocan y cambian el movimiento, los músculos, y lo suyo (nombre, código, QR, veces que se abrió). El QR lo dibuja la página, no el motor: el salón le pide uno por máquina y solo dibuja un trazo con forma de QR.
+- **La primera vez no se explica, se muestra.** Si el gimnasio no guardó ningún salón, se entra a uno ya andando con su nombre en la pared: en once segundos se ve usar una máquina, correrla y el camino hasta ella, y abajo se elige desde cuál empezar. Nada se guarda hasta elegir, y no queda ninguna marca: se sabe porque no hay salón.
 - **El motor trata el plano como un dato ajeno:** arma HTML con él, así que lo que entra y lo que sale se limpia en un solo lugar (`public/gimnasio-3d/js/g-be.js`) y los nombres se escriben como texto.
 - **La página para instituciones queda igual:** sin cuenta ni servidor, guarda en el navegador de quien la prueba.
 - Familia **API-MAQ** (09 a 11), una tabla que solo suma (`20270101120000_salon_de_gimnasio`) y un dato nuevo en API-MAQ-07: `onFloorPlan`, si se puede ver dónde está.
 - **Crear las máquinas del salón de una vez** manda hasta sesenta con doce ejercicios cada una, más que los 16 KB de un pedido común: API-MAQ-05 y API-MAQ-10 pasan al límite de planes y recetas.
 
 **Queda pendiente:**
-- decidir si el gimnasio puede no mostrar su plano: hoy, ubicar una máquina alcanza para que quien la escanea vea el salón, y la pantalla lo dice antes de empezar;
+- decidir si el gimnasio puede no mostrar su plano: hoy, ubicar una máquina alcanza para que quien la escanea vea el salón, y las ventanas donde se ubica lo dicen ahí mismo;
 - versiones anteriores del salón: se guarda solo la última, y el deshacer dura mientras la pantalla está abierta;
 - que otra persona del gimnasio lo arme con su propia cuenta: hoy es uno solo, el mismo de DL-272;
 - que la app lo muestre: la dirección de una máquina se abre en la web;

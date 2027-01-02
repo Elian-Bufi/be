@@ -84,8 +84,6 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
   const suyas = useSusMaquinas(token, gimnasio.gymId, sesionPerdida);
   const maquinas = suyas.lectura.tipo === 'lista' ? suyas.lectura.valor.items : NINGUNA;
   const hayMaquinas = suyas.lectura.tipo === 'lista';
-  /** De qué se parte, si todavía no hay salón. */
-  const [modelo, setModelo] = useState<'club' | 'vacio' | null>(null);
   const [clases, setClases] = useState<ClasesDelSalon | null>(null);
   const [haciendo, setHaciendo] = useState<Haciendo | null>(null);
   const estan = useMemo(() => comoEstan(va?.plan ?? null, maquinas), [va?.plan, maquinas]);
@@ -126,7 +124,7 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
     if (d.que === 'pide') {
       setClases(null);
       guardado.seAbrio();
-      return mandar.current?.('abrir', { vuelta: (vuelta.current += 1), salon: guardado.ver().plan, modelo, maquinas: maquinas.map(paraElMotor), noche: temaAplicado() !== 'claro', modo: guardado.ver().plan ? 'recorrer' : 'armar', nombre: gimnasio.name });
+      return mandar.current?.('abrir', { vuelta: (vuelta.current += 1), salon: guardado.ver().plan, /* Sin salón, entra a uno ya andando y elige desde cuál empezar: nada se guarda hasta entonces. */ primera: !guardado.ver().plan, maquinas: maquinas.map(paraElMotor), noche: temaAplicado() !== 'claro', modo: 'recorrer', nombre: gimnasio.name });
     }
     if (d.que === 'listo') return setClases(d.clases as ClasesDelSalon);
     if (d.que === 'cambio') return recibir(guardado, d, vuelta.current);
@@ -149,7 +147,6 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
     [maquinas],
   );
 
-  const empezar = va && !va.plan && !modelo;
   const abierta = haciendo?.que === 'una' ? (maquinas.find((m) => m.machineId === haciendo.machineId) ?? null) : null;
   const equipo = haciendo?.que === 'elegir' ? (va?.plan?.eq.find((q) => q.id === haciendo.equipo) ?? null) : null;
   const comun = { token, sesionPerdida, gimnasio, maquinas, clases: clases ?? {}, unir, alCerrar: cerrar };
@@ -160,27 +157,13 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
         <Volver gymId={gimnasio.gymId} />
         <h1>{gimnasio.name}</h1>
         {va ? <EstadoDelGuardado va={va} /> : null}
-        {clases && hayMaquinas ? <Cuentas estan={estan} alElegir={(que) => setHaciendo({ que })} /> : null}
+        {clases && hayMaquinas && va?.plan ? <Cuentas estan={estan} alElegir={(que) => setHaciendo({ que })} /> : null}
       </header>
       {lectura.tipo === 'falla' ? <Falla texto={lectura.texto} reintentar={() => void releer()} /> : null}
       {suyas.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(suyas.lectura.motivo, 'las máquinas')} reintentar={suyas.releer} /> : null}
       {guardado && va ? <SiNoSeGuardo va={va} guardado={guardado} ponerlo={ponerlo} /> : null}
       {lectura.tipo === 'cargando' ? <span className="be-espera be-salon__espera" aria-hidden="true" /> : null}
-      {empezar ? (
-        <div className="be-vacio">
-          <p>Armalo como es: las paredes, los equipos y el lugar de cada uno. Después decís qué máquina es cada equipo, y quien escanea su código ve dónde está.</p>
-          <div className="be-salon__desde">
-            <button type="button" className="be-boton" onClick={() => setModelo('club')}>
-              Empezar con un salón armado
-            </button>
-            <button type="button" className="be-boton be-boton--secundario" onClick={() => setModelo('vacio')}>
-              Empezar vacío
-            </button>
-          </div>
-        </div>
-      ) : guardado ? (
-        <Gimnasio3D para="salon" titulo={`El salón de ${gimnasio.name} en 3D`} mandar={mandar} alDecir={alDecir} className="be-salon__marco" />
-      ) : null}
+      {guardado ? <Gimnasio3D para="salon" titulo={`El salón de ${gimnasio.name} en 3D`} mandar={mandar} alDecir={alDecir} className="be-salon__marco" /> : null}
       {equipo ? <QueMaquinaEs key={equipo.id} {...comun} equipo={equipo} porUbicar={porUbicar} /> : null}
       {haciendo?.que === 'por-ubicar' ? <PorUbicar porUbicar={porUbicar} alCerrar={cerrar} alUbicar={(m) => { cerrar(); mandar.current?.('ubicar', { maquina: { id: m.machineId, nombre: m.name } }); }} /> : null}
       {haciendo?.que === 'crear' ? <CrearDesdeElSalon {...comun} equipos={sinMaquina} hayPorUbicar={porUbicar.length} releer={() => suyas.releer(true)} /> : null}

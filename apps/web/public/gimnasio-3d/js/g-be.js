@@ -45,19 +45,22 @@ window.ANFITRION = (() => {
   const ponQr = ({ maquina, lado, camino }) => { if (!QR.has(maquina) || !Number.isInteger(lado) || lado < 21 || lado > 177 || typeof camino !== 'string' || !/^(?:M\d{1,3} \d{1,3}h1v1h-1z)+$/.test(camino)) return false; QR.set(maquina, { lado, camino }); return true; };
   /** Qué es el equipo en BE: lo que muestra su máquina y cuánto se abrió, o que todavía no tiene. `ubica`: la que se está ubicando. */
   const ficha = (q, ubica) => {
-    if (como !== 'salon' || esMueble(q.k)) return ''; const m = MAQ.get(q.maq);
+    if (como !== 'salon' || api.primera || esMueble(q.k)) return ''; const m = MAQ.get(q.maq);
     if (m) return `<section class="maq"><p class="mono">Al escanearla</p>${m.enUso ? `<p class="maq__v"><b>${nn(m.veces)}</b> ${m.veces === 1 ? 'vez' : 'veces'} en 30 días</p>` : '<p class="nota">Está fuera de uso: su código no abre.</p>'}<p class="nota">Muestra ${e(enLista(m.ejercicios))}.</p><div class="acc acc--2"><button type="button" class="bo bo--no" data-be-abre="${e(m.id)}" data-entera>Ver la máquina</button><button type="button" class="bo bo--no" data-be-suelta>Separarla</button></div></section>`;
     if (ubica) return `<section class="maq"><p class="mono">La máquina de BE</p><h3>¿Es «${e(ubica.nombre)}»?</h3><button type="button" class="bo bo--si bo--ancho" data-be-es>${I('tilde', 17)}Sí, es esta</button><button type="button" class="bo bo--no bo--ancho" data-be-deja>Dejarla para después</button></section>`;
     return `<section class="maq"><p class="mono">La máquina de BE</p><p class="nota">Este equipo todavía no tiene una: nadie puede escanearlo.</p><button type="button" class="bo bo--si bo--ancho" data-be-une>Elegir su máquina</button></section>`;
   };
-  return {
+  const api = {
+    /** Todavía no eligió desde cuál empezar: nada de lo que se ve es suyo, y no sale. */
+    primera: false,
     como, soloSalon, sePasa, dice, abierto, pone, nombreDe, suya, qr, ponQr, ficha, equipo: null, nombre: '', ejercicio: '',
     /** Cuál de los salones que mandó BE está puesto. Vuelve con cada cambio: así la página sabe si se hizo sobre uno que ya no es el último. */
     vuelta: 0,
     oye: (f) => { escucha = f; for (const m of cola.splice(0)) f(m); },
     /** Lo que hay ya está guardado: no se vuelve a mandar hasta que cambie. */
     yaEsta: (o) => { ultimo = JSON.stringify(soloSalon(o)); },
-    cambio(o) { if (como !== 'salon') return; const s = soloSalon(o); const t = JSON.stringify(s); if (t === ultimo) return; ultimo = t; dice('cambio', { salon: s, vuelta: this.vuelta }); },
+    cambio(o) { if (como !== 'salon' || this.primera) return; const s = soloSalon(o); const t = JSON.stringify(s); if (t === ultimo) return; ultimo = t; dice('cambio', { salon: s, vuelta: this.vuelta }); },
   };
+  return api;
 })();
 window.ANFITRION?.dice('pide');

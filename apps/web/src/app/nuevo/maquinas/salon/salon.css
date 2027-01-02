@@ -98,12 +98,6 @@ main > .be-salon {
   margin: 1rem 1.25rem;
 }
 
-.be-salon__desde {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-}
-
 .be-salon__espera {
   flex: 1;
 }

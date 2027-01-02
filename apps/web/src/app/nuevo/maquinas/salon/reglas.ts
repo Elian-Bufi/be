@@ -91,5 +91,7 @@ export function maquinasDesdeElSalon(equipos: readonly EquipoDelSalon[], clases:
 
 export const enTandas = <T>(lista: readonly T[], de: number = TOPES_DE_LAS_MAQUINAS.deUnaVez): readonly (readonly T[])[] => Array.from({ length: Math.ceil(lista.length / de) }, (_, i) => lista.slice(i * de, (i + 1) * de));
 
+/** Lo que se decide al ubicar una máquina, dicho ahí mismo. */
+export const SE_VE_EL_PLANO = 'Quien escanee su código va a ver el plano del salón y dónde está.';
 export const cuantasFaltanUbicar = (n: number): string => (n === 1 ? 'Falta ubicar 1' : `Faltan ubicar ${numero(n)}`);
 export const cuantosSinMaquina = (n: number): string => (n === 1 ? '1 equipo sin máquina' : `${numero(n)} equipos sin máquina`);
