@@ -557,6 +557,31 @@
   line-height: 1.25rem;
 }
 
+/* Lo que no espera al turno: antes que todo, de punta a punta. */
+.be-mesa__urgente {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--aviso-borde);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesa__urgente strong {
+  color: var(--aviso-texto);
+  font-weight: 600;
+}
+
+.be-mesa__urgente > [role='alert'] {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.be-mesa__urgente svg,
 .be-mesa__ojo > svg,
 .be-mesa__dejar svg {
   vertical-align: -0.25rem;

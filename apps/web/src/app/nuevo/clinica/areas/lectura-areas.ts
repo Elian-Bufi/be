@@ -10,7 +10,7 @@ import { DATOS, HOY } from '../caso';
 import { cuando, escrito, fuentesDe, NOMBRE_DEL_AREA, VALORES, type FuenteALaVista, type ValorQueSeMira } from '../lectura';
 import { FUENTES_DE_LAS_AREAS, type IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
 import { BRAZO_MEDIDO, COMO_CERRO, SESIONES } from './caso-areas';
-import { loMiroHoy, loQueFirmoCardiologia, type Articulaciones, type LoDeHoy } from './memoria';
+import { lasMuyAltas, loMiroHoy, loQueFirmoCardiologia, type Articulaciones, type LoDeHoy } from './memoria';
 import { IDS_DE_SISTEMA, type IdDeSistema } from './sistemas';
 
 /** Un dato con su lugar. `corto` es lo que entra en una tarjeta, y se usa solo si quien mira lo ve entero. */
@@ -26,6 +26,14 @@ export { fuentesDe };
 /** Con decimales solo si los tiene. */
 export const numero = (n: number): string => conComa(n, Number.isInteger(n) ? 0 : 1);
 export const laPresion = (p: Presion): string => `${numero(p.alta)}/${numero(p.baja)}`;
+export const enLista = (l: readonly string[]): string => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
+/** La presión de hoy, si la hay. Si una toma dio muy alta se nombra esa, y no el promedio. */
+export function laPresionDeHoy(hoy: LoDeHoy): Cosa | null {
+  const altas = lasMuyAltas(hoy);
+  const dice = altas.length ? `${laPresion(altas.reduce((a, b) => (b.alta > a.alta || (b.alta === a.alta && b.baja > a.baja) ? b : a)))}, muy alta` : hoy.control ? laPresion(hoy.control.presion) : null;
+  if (dice === null) return null;
+  return { en: 'corazon', corto: `Presión ${dice}, de hoy`, dato: { id: 'presion', clase: 'medida', titulo: `Presión ${dice}`, detalle: altas.length ? `Hoy en Enfermería le dio ${enLista(altas.map(laPresion))}.${hoy.antes.length && hoy.control ? ` Después, ${laPresion(hoy.control.presion)}.` : ''}` : 'La tomó Enfermería hoy.' } };
+}
 export const ultimoDe = (h: Historia, v: ValorQueSeMira) => serieDe(h, v).at(-1)!;
 export const sinMirar = (h: Historia, v: ValorQueSeMira): boolean => loQueQuedoAbierto(h, HOY).some((a) => a.clase === 'sin-revisar' && a.valor === v);
 export const diasDesde = (fecha: string): number => diasEntre(fecha, HOY)!;
@@ -46,13 +54,14 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     return { en, corto: quien ? `${numero}, ${quien}` : numero, dato: v === 'creatinina' ? { ...yaCargado('creatinina'), titulo, detalle: `Del ${cuando(u.fecha)}. ${area ? `La miró ${NOMBRE_DEL_AREA[area]} hoy` : 'Todavía no la miró ninguna consulta'}.` } : { id: v, clase: 'analisis', titulo, detalle: `Del ${cuando(u.fecha)}${quien ? `: ${quien}` : ''}.` } };
   };
   const medido = BRAZO_MEDIDO.at(-1)!;
+  const presion = laPresionDeHoy(hoy);
   const peso = hoy.control?.peso ?? null;
   const pesa = peso === null ? escrito('peso', ultimoDe(h, 'peso')) : numero(peso);
   const [grados, dia] = hoy.grados === null ? [medido.grados, medido.fecha] : [hoy.grados, HOY];
   return [
     analisis('creatinina', 'rinon', sinMirar(h, 'creatinina') ? 'sin mirar' : null),
     analisis('potasio', 'rinon', null),
-    ...(hoy.control ? [{ en: 'corazon', corto: `Presión ${laPresion(hoy.control.presion)}, de hoy`, dato: { id: 'presion', clase: 'medida', titulo: `Presión ${laPresion(hoy.control.presion)}`, detalle: 'La tomó Enfermería hoy.' } } as const] : []),
+    ...(presion ? [presion] : []),
     { en: 'corazon', corto: 'Electro sin alteraciones', dato: { id: 'electro', clase: 'imagen', titulo: 'Electrocardiograma', detalle: 'Del 26 nov 2026. Ritmo sinusal, 72 latidos por minuto, sin alteraciones.' } },
     { en: 'corazon', corto: 'Hipertensión desde 2019', dato: { id: 'hta', clase: 'consulta', titulo: 'Hipertensión', detalle: 'Desde 2019. Toma losartán.' } },
     { en: 'corazon', corto: 'Ecocardiograma de mayo de 2025', dato: { id: 'ecocardio', clase: 'imagen', titulo: 'Ecocardiograma', detalle: 'Del 20 may 2025. Tamaño y movimiento normales.' } },

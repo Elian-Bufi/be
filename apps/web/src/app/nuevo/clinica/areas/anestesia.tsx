@@ -17,9 +17,9 @@ import { VIENE } from '../caso';
 import { Papel } from '../historia';
 import { cuando, escrito, filtradoDe, NOMBRE_DEL_AREA, VALORES } from '../lectura';
 import { DIAS, EN_CASA, LISTA } from './caso-areas';
-import { diasDesde, fuentesDeAreas, laPresion, numero, sinMirar, ultimoDe } from './lectura-areas';
+import { diasDesde, enLista, fuentesDeAreas, laPresion, numero, sinMirar, ultimoDe } from './lectura-areas';
 import { Lienzo, useLugares, type LoQueSeVe } from './lienzo';
-import { historiaDeHoy, loMiroHoy, mirarUnResultado, useLoDeHoy, type LoDeHoy } from './memoria';
+import { historiaDeHoy, lasMuyAltas, loMiroHoy, mirarUnResultado, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
 
@@ -63,7 +63,6 @@ export const SE_CONTRADICEN = [
   { id: 'alergia', que: 'Dipirona', uno: { hecho: 'dipirona', quien: 'Reumatología', dice: 'erupción en la piel después de tomar dipirona' }, otro: { hecho: 'guardia', quien: 'La guardia', dice: 'niega alergias' } },
   { id: 'levotiroxina', que: 'Levotiroxina', uno: { hecho: 'tiroides-26', quien: 'Endocrinología', dice: '75 µg' }, otro: { hecho: 'antes-de-operar', quien: 'Cardiología', dice: '50 µg' } },
 ] as const;
-const enLista = (l: readonly string[]): string => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 
 export function Anestesia({ alVolver }: { alVolver: () => void }) {
   const hoy = useLoDeHoy();
@@ -176,7 +175,10 @@ export function Anestesia({ alVolver }: { alVolver: () => void }) {
               <dt>Presión</dt>
               <dd>
                 {hoy.control ? laPresion(hoy.control.presion) : casa.ok ? laPresion(casa.promedio) : 'Falta'}
-                <small>{hoy.control ? 'De hoy, en Enfermería' : 'En casa, promedio de diciembre'}</small>
+                <small>
+                  {hoy.control ? 'De hoy, en Enfermería' : 'En casa, promedio de diciembre'}
+                  {lasMuyAltas(hoy).length ? `. Hoy le dio ${enLista(lasMuyAltas(hoy).map(laPresion))}, muy alta` : ''}
+                </small>
               </dd>
             </div>
             <div>

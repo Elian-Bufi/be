@@ -5,20 +5,23 @@
  * Lo que se pregunta al abrir: ¿cómo viene la presión, cómo se tomó, y qué hay que tener listo antes del quirófano?
  * Lo contesta una barra por control, de la baja a la alta, arriba de cómo se tomó cada uno: lo que ningún papel dice queda vacío, y el
  * lugar de hoy también, hasta que ella la tome.
+ * - **Una toma muy alta no espera:** apenas se escribe dice qué hacer, sigue a la vista después de guardar y ningún promedio la esconde.
  * - Dice contra qué corte se compara y no dice qué tiene: eso lo decide quien la atiende.
  * - Del análisis ve que hay uno para avisar, y nada más. Los estudios por imágenes no los ve.
  */
-import { consultorioYCasa, presionEnCasa, queVe, serieDe, tomaDeHoy, type Presion } from '@be/domain/dist/clinica';
-import { useMemo, useState } from 'react';
+import { consultorioYCasa, esMuyAlta, presionEnCasa, presionQueNoEntra, queVe, serieDe, SI_ES_MUY_ALTA, tomaDeHoy, type Presion } from '@be/domain/dist/clinica';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Icono } from '../../../../components/icono';
 import { Campo, Casilla } from '../../piezas/campo';
 import { Segmento } from '../../piezas/segmento';
 import { conVariables } from '../../piezas/variables';
 import { DATOS, HOY, VIENE } from '../caso';
+import { Fuentes } from '../comunes';
 import { cuando, escrito, fuentesDe } from '../lectura';
 import { EN_EL_CONSULTORIO as CONSULTORIO } from '../caso-seguimiento';
 import { EN_CASA } from './caso-areas';
-import { conSigno, diasDesde, diaYMes, enAniosYMeses, fuentesDeAreas, laPresion, numero } from './lectura-areas';
-import { guardarElControl, historiaDeHoy, tenerListo, useLoDeHoy, type LoDeHoy } from './memoria';
+import { conSigno, diasDesde, diaYMes, enAniosYMeses, enLista, fuentesDeAreas, laPresion, numero } from './lectura-areas';
+import { corregirElControl, escribirElControl, guardarElControl, historiaDeHoy, lasMuyAltas, tenerListo, tomarlaDeNuevo, useLoDeHoy, type Aviso, type LoDeHoy, type LoQueSeEscribe } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
 
@@ -62,9 +65,31 @@ const ANTES = [
   { id: 'banio', que: 'El baño previo, explicado', falta: 'Según el protocolo del centro' },
 ] as const;
 const ESE_DIA = ['Preguntarle su nombre, qué le operan y de qué lado', 'El lado marcado en la piel', 'Preguntarle a qué es alérgica, aunque esté anotado', 'Las uñas sin esmalte'] as const;
-/** Más abajo o más arriba de esto, la barra toca el borde. */
+/** La escala de siempre. Si un valor no entra con su número, se agranda. */
 const [PISO, TECHO] = [60, 165];
-const alto = (n: number): number => Math.min(1, Math.max(0, (n - PISO) / (TECHO - PISO)));
+/** Lo que ocupa un número arriba o abajo de su barra, en partes del alto. */
+const SU_NUMERO = 0.17;
+export function laEscala(controles: readonly Pick<Control, 'vale'>[]): (n: number) => number {
+  const van = controles.flatMap(({ vale }) => (vale ? [vale] : []));
+  const [menor, mayor] = [Math.min(...van.map((p) => p.baja)), Math.max(...van.map((p) => p.alta))];
+  const aire = ((mayor - menor) / (1 - 2 * SU_NUMERO)) * SU_NUMERO;
+  // Lo segundo es cuando se agranda de un solo lado: el otro borde queda donde siempre.
+  const piso = Math.min(PISO, menor - aire, (menor - SU_NUMERO * TECHO) / (1 - SU_NUMERO));
+  const techo = Math.max(TECHO, mayor + aire, (mayor - SU_NUMERO * PISO) / (1 - SU_NUMERO));
+  return (n) => (n - piso) / (techo - piso);
+}
+
+const SOLO_NUMEROS = /^\d{2,3}$/;
+/** Las tomas escritas enteras, con la alta y la baja. */
+const lasEscritas = (van: LoQueSeEscribe['van']): readonly Presion[] => van.filter((v) => v.every((x) => SOLO_NUMEROS.test(x))).map(([a, b]) => ({ alta: Number(a), baja: Number(b) }));
+/** Lo muy alto de lo que se va escribiendo, sin esperar a que se guarde. Con la alta sola ya se sabe. */
+export const loMuyAltoEscrito = (van: LoQueSeEscribe['van']): readonly string[] =>
+  van.flatMap((v) => {
+    const [p] = lasEscritas([v]);
+    if (p && presionQueNoEntra(p) === null) return esMuyAlta(p) ? [laPresion(p)] : [];
+    const sola = { alta: SOLO_NUMEROS.test(v[0]) ? Number(v[0]) : 0, baja: 0 };
+    return esMuyAlta(sola) && sola.alta <= 300 ? [`${sola.alta} de alta`] : [];
+  });
 
 export function Enfermeria({ alVolver }: { alVolver: () => void }) {
   const hoy = useLoDeHoy();
@@ -74,7 +99,13 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
   const elegido = controles.find((c) => c.id === cual)!;
   const casa = controles.filter((c) => c.donde === 'En casa');
   const [primera, ultima] = [casa[0].vale!, casa.at(-1)!.vale!];
-  const contra = consultorioYCasa({ consultorio: CONSULTORIO, casa: ultima });
+  const enElConsultorio = hoy.control?.presion ?? CONSULTORIO;
+  const contra = consultorioYCasa({ consultorio: enElConsultorio, casa: ultima });
+  const escritas = hoy.control ? [] : loMuyAltoEscrito(hoy.escribe.van);
+  const muyAltas = [...lasMuyAltas(hoy).map(laPresion), ...escritas];
+  const alEscribir = cual === 'hoy' && escritas.length > 0;
+  const avisados = hoy.avisos.filter((a) => a.urgente && a.de === 'enfermeria');
+  const alerta = muyAltas.length || avisados.length ? <EsMuyAlta cuales={muyAltas} brazo={(hoy.control ?? hoy.escribe).brazo} avisados={avisados} alEscribir={alEscribir} /> : null;
   const pesos = serieDe(historia, 'peso');
   const peso = hoy.control?.peso ?? null;
   const tuyo = DATOS.filter((d) => d.id === 'creatinina' || d.id === 'alergia' || d.id === 'ibuprofeno').flatMap((d) => {
@@ -87,11 +118,12 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
     <Mesa
       quien={YO}
       alVolver={alVolver}
-      dice={hoy.control ? `Hoy, ${laPresion(hoy.control.presion)}. En casa venía de ${laPresion(primera)} a ${laPresion(ultima)}.` : `En casa pasó de ${laPresion(primera)} a ${laPresion(ultima)} en ocho meses. Hoy falta tomarla.`}
+      dice={muyAltas.length ? `Hoy le dio ${enLista(muyAltas)}: es muy alta. ${avisados.length ? `Ya le avisaste a ${enLista(avisados.map((a) => profesional(a.para).nombre))}.` : 'Se avisa hoy.'}` : hoy.control ? `Hoy, ${laPresion(hoy.control.presion)}. En casa venía de ${laPresion(primera)} a ${laPresion(ultima)}.` : `En casa pasó de ${laPresion(primera)} a ${laPresion(ultima)} en ocho meses. Hoy falta tomarla.`}
       dibujo={<LaPresion controles={controles} cual={cual} alElegir={setCual} />}
       costado={
         <>
-          {elegido.id === 'hoy' ? <TomarLaPresion /> : <UnControl c={elegido} />}
+          {alEscribir ? null : alerta}
+          {elegido.id === 'hoy' ? <TomarLaPresion alerta={alEscribir ? alerta : null} pesoDeAntes={pesos.at(-1)!} /> : <UnControl c={elegido} />}
           <Bloque titulo="Para hoy">
             <ul className="be-mesa__lista">
               <LoQueLeDejaronHoy para="enfermeria" />
@@ -138,6 +170,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
             <dd>
               {peso === null ? escrito('peso', pesos.at(-1)!) : numero(peso)} kg
               <small>
+                {peso === null ? '' : `${conSigno(peso - pesos.at(-1)!.valor, 1)} kg desde el ${cuando(pesos.at(-1)!.fecha)}. `}
                 {conSigno((peso ?? pesos.at(-1)!.valor) - pesos[0].valor, 1)} kg en {enAniosYMeses(pesos[0].fecha, peso === null ? pesos.at(-1)!.fecha : HOY)}. Ningún papel dice con qué balanza
               </small>
             </dd>
@@ -146,7 +179,9 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
             <dt>Dónde está alta</dt>
             <dd>
               {contra.ok ? { 'en-los-dos': 'En los dos lados', 'solo-en-el-consultorio': 'Solo en el consultorio', 'solo-en-casa': 'Solo en casa', 'en-ninguno': 'En ninguno' }[contra.donde] : contra.motivo}
-              <small>Consultorio, {laPresion(CONSULTORIO)}. Casa, {laPresion(ultima)}</small>
+              <small>
+                Consultorio, {laPresion(enElConsultorio)}, {hoy.control ? 'hoy' : `el ${cuando(CONSULTORIO.fecha)}`}. Casa, {laPresion(ultima)}, la semana del {cuando(casa.at(-1)!.cuando)}
+              </small>
             </dd>
           </div>
         </dl>
@@ -157,7 +192,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
             id: 'enfermeria-turno',
             de: 'enfermeria',
             para: 'enfermeria',
-            dice: `${hoy.control ? `Presión de hoy, ${laPresion(hoy.control.presion)}, en el brazo ${hoy.control.brazo}.` : 'La presión de hoy queda sin tomar.'} ${faltan.length ? `Para la operación ${faltan.length === 1 ? 'falta una cosa' : `faltan ${faltan.length} cosas`}: ${faltan.map((f) => f.que.toLowerCase().split(',')[0]).join(', ')}.` : 'Para la operación ya está todo lo de antes.'}`,
+            dice: `${hoy.control ? `Presión de hoy, ${laPresion(hoy.control.presion)}, en el brazo ${hoy.control.brazo}.${muyAltas.length ? ` Le dio ${enLista(muyAltas)}, muy alta.` : ''}` : 'La presión de hoy queda sin tomar.'} ${faltan.length ? `Para la operación ${faltan.length === 1 ? 'falta una cosa' : `faltan ${faltan.length} cosas`}: ${faltan.map((f) => f.que.toLowerCase().split(',')[0]).join(', ')}.` : 'Para la operación ya está todo lo de antes.'}`,
           }}
           texto="Dejárselo al turno siguiente"
         />
@@ -169,6 +204,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
 }
 
 function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[]; cual: string; alElegir: (id: string) => void }) {
+  const alto = laEscala(controles);
   return (
     <>
       <div className="be-controles">
@@ -264,55 +300,99 @@ function UnControl({ c }: { c: Control }) {
   );
 }
 
-const SOLO_NUMEROS = /^\d{2,3}$/;
-function TomarLaPresion() {
-  const { control } = useLoDeHoy();
-  const [van, setVan] = useState<readonly (readonly [string, string])[]>([['', ''], ['', ''], ['', '']]);
-  const [como, setComo] = useState<readonly string[]>([]);
-  const [brazo, setBrazo] = useState<'derecho' | 'izquierdo' | null>(null);
-  const [peso, setPeso] = useState('');
+/** A quién se le avisa, en este orden. */
+const A_QUIEN = ['cardiologia', 'clinica'] as const;
+/** Qué hacer con una toma muy alta y a quién avisarle. Si después se corrigió, queda cómo retirar lo que ya se avisó. */
+function EsMuyAlta({ cuales, brazo, avisados, alEscribir }: { cuales: readonly string[]; brazo: LoQueSeEscribe['brazo']; avisados: readonly Aviso[]; alEscribir: boolean }) {
+  // Al escribirla en un teléfono puede quedar abajo de lo que se ve: se corre hasta que se vea.
+  const caja = useRef<HTMLElement>(null);
+  useEffect(() => void (alEscribir && caja.current?.scrollIntoView({ block: 'nearest' })), [alEscribir]);
+  const dice = `Hoy la presión le dio ${enLista(cuales)}${brazo ? `, en el brazo ${brazo}` : ''}. Es muy alta: hay que verla hoy, no espera al turno.`;
+  return (
+    <section ref={caja} className="be-mesa__urgente" aria-label="Presión muy alta">
+      {cuales.length ? (
+        <>
+          <div role="alert">
+            <p>
+              <Icono nombre="aviso" tamano={18} /> <strong>{enLista(cuales)} es muy alta.</strong>
+            </p>
+            <p>{SI_ES_MUY_ALTA}</p>
+          </div>
+          {A_QUIEN.map((para) => (
+            <Dejar key={para} yaSeLee aviso={{ id: `enfermeria-muy-alta-${para}`, de: 'enfermeria', para, dice, urgente: true }} texto={`Avisarle ahora a ${profesional(para).nombre}`} />
+          ))}
+          <Fuentes fuentes={fuentesDe('hta26Urgente', 'hta26Sintomas')} />
+        </>
+      ) : (
+        <>
+          <p>
+            <strong>Avisaste de una presión muy alta que ya no está anotada.</strong>
+          </p>
+          {avisados.map((a) => (
+            <Dejar key={a.id} aviso={a} texto="" />
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
+
+function TomarLaPresion({ alerta, pesoDeAntes }: { alerta: ReactNode; pesoDeAntes: { readonly fecha: string; readonly valor: number } }) {
+  const { control, antes, escribe } = useLoDeHoy();
+  const { van, como, brazo, peso } = escribe;
   const [error, setError] = useState<string | null>(null);
-  const tomas = van.filter((v) => v.every((x) => SOLO_NUMEROS.test(x))).map(([a, b]) => ({ alta: Number(a), baja: Number(b) }));
+  const tomas = lasEscritas(van);
   const cuenta = tomaDeHoy(tomas);
   const otra = cuenta.ok && cuenta.faltaOtra;
+  const kilos = peso.trim() ? Number(peso.trim().replace(',', '.')) : null;
+  const contraElDeAntes = (n: number) => `${conSigno(n - pesoDeAntes.valor, 1) || 'Igual,'} kg contra los ${numero(pesoDeAntes.valor)} del ${cuando(pesoDeAntes.fecha)}`;
   if (control)
     return (
       <section className="be-mesa__elegido" aria-live="polite">
         <h3>La toma de hoy</h3>
         <p>
-          <strong>{laPresion(control.presion)}</strong>, promedio de {control.tomas} tomas en el brazo {control.brazo}.
+          <strong>{laPresion(control.presion)}</strong>, promedio de {control.tomas.length} tomas en el brazo {control.brazo}: {enLista(control.tomas.map(laPresion))}.
         </p>
+        {antes.length ? <p>Antes, también hoy: {enLista(antes.map(laPresion))}.</p> : null}
         <p>{COMO_SE_TOMA.filter((x) => control.como.includes(x.id)).map((x) => x.dice).join('. ') || 'No se anotó cómo estaba sentada'}.</p>
-        <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={() => guardarElControl(null)}>
-          Tomarla de nuevo
-        </button>
+        {control.peso === null ? null : (
+          <p>
+            Peso, <strong>{numero(control.peso)} kg</strong>: {contraElDeAntes(control.peso)}.
+          </p>
+        )}
+        <div className="be-mesa__acciones">
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={tomarlaDeNuevo}>
+            Tomarla de nuevo
+          </button>
+          <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={corregirElControl}>
+            Corregir lo escrito
+          </button>
+        </div>
       </section>
     );
   const poner = (i: number, j: 0 | 1, v: string) => {
     setError(null);
-    setVan(van.map((t, k) => (k === i ? (j ? [t[0], v.trim()] : [v.trim(), t[1]]) : t)));
+    escribirElControl({ van: van.map((t, k) => (k === i ? (j ? [t[0], v.trim()] : [v.trim(), t[1]]) : t)) });
   };
+  const seEntiende = kilos === null || (kilos >= 20 && kilos <= 350);
   const guardar = () => {
-    const kilos = peso.trim() ? Number(peso.replace(',', '.')) : null;
-    if (!cuenta.ok) return setError(cuenta.motivo);
-    if (otra) return setError('Las dos dieron distinto: falta una tercera.');
-    if (!brazo) return setError('Falta decir en qué brazo.');
-    if (kilos !== null && !(kilos >= 20 && kilos <= 350)) return setError('Ese peso no se entiende.');
-    guardarElControl({ presion: cuenta.promedio, tomas: tomas.length, brazo, como, peso: kilos });
+    if (cuenta.ok && !otra && !brazo) return setError('Falta decir en qué brazo.');
+    if (!seEntiende) return setError('Ese peso no se entiende.');
+    setError(guardarElControl({ tomas, brazo: brazo!, como, peso: kilos }));
   };
   const filas = otra || van[2].some(Boolean) ? 3 : 2;
   return (
     <section className="be-mesa__elegido be-tomarla">
       <h3>Tomarle la presión a {NOMBRE_DE_ELLA}</h3>
       {COMO_SE_TOMA.slice(0, 3).map((x) => (
-        <Casilla key={x.id} marcada={como.includes(x.id)} alCambiar={(va) => setComo(va ? [...como, x.id] : como.filter((y) => y !== x.id))}>
+        <Casilla key={x.id} marcada={como.includes(x.id)} alCambiar={(va) => escribirElControl({ como: va ? [...como, x.id] : como.filter((y) => y !== x.id) })}>
           {x.dice}
         </Casilla>
       ))}
       <p className="be-tomarla__brazo" aria-hidden="true">
         En qué brazo
       </p>
-      <Segmento etiqueta="En qué brazo" valor={brazo} opciones={[{ valor: 'derecho', texto: 'Derecho' }, { valor: 'izquierdo', texto: 'Izquierdo' }]} alElegir={setBrazo} />
+      <Segmento etiqueta="En qué brazo" valor={brazo} opciones={[{ valor: 'derecho', texto: 'Derecho' }, { valor: 'izquierdo', texto: 'Izquierdo' }]} alElegir={(v) => escribirElControl({ brazo: v })} />
       <div className="be-tomarla__tomas">
         {van.slice(0, filas).map((t, i) => (
           <fieldset key={i}>
@@ -322,8 +402,10 @@ function TomarLaPresion() {
           </fieldset>
         ))}
       </div>
+      {alerta}
+      {antes.length ? <p>Antes, también hoy: {enLista(antes.map(laPresion))}.</p> : null}
       {otra && !error ? <p role="status">Las dos dieron distinto: la guía pide una tercera.</p> : null}
-      <Campo etiqueta="Peso" opcional unidad="kg" maximo={6} valor={peso} alCambiar={(v) => { setError(null); setPeso(v); }} />
+      <Campo etiqueta="Peso" opcional unidad="kg" maximo={6} valor={peso} ayuda={kilos !== null && seEntiende ? `${contraElDeAntes(kilos)}.` : null} alCambiar={(v) => { setError(null); escribirElControl({ peso: v }); }} />
       {error ? (
         <p className="be-mesa__ojo" role="alert">
           {error}

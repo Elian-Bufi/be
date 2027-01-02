@@ -4,7 +4,7 @@
  * - Un resultado mirado entra en la historia como un hecho más, con las reglas del dominio. Nada se pisa.
  * - Un aviso escrito va solo a quien puede leer un dato de salud. Al gimnasio y a la mesa les llegan frases firmadas, y nada más.
  */
-import { type AreaMedica, agregarHecho, firmaParaAfuera, FRASES, historiaDesde, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type IdDeFrase, type Presion } from '@be/domain/dist/clinica';
+import { type AreaMedica, agregarHecho, esMuyAlta, firmaParaAfuera, FRASES, historiaDesde, serieDe, SOLO_INDICACIONES, tomaDeHoy, type DatoDelEquipo, type Historia, type IdDeFrase, type Presion } from '@be/domain/dist/clinica';
 import { useSyncExternalStore } from 'react';
 import { DATOS, EQUIPO, HECHOS, HOY, PERSONA } from '../caso';
 import { VALORES } from '../lectura';
@@ -23,6 +23,8 @@ export interface Aviso {
   readonly dice: string;
   /** A qué hora se avisó, si fue por teléfono. */
   readonly hora?: string;
+  /** No espera al turno: va antes que todo lo demás. */
+  readonly urgente?: boolean;
 }
 /** Lo que ella contestó hoy en el mostrador de Farmacia. `null`: falta preguntarle. Los días van de 0, lunes, a 6. */
 export interface LoQueContesto {
@@ -34,11 +36,19 @@ export interface LoQueContesto {
 }
 /** Lo que tomó Enfermería hoy. `como`: lo que se cumplió de cómo se toma. */
 export interface ControlDeHoy {
+  /** El promedio, hecho con `tomas`. Solo no alcanza: una toma muy alta puede quedar escondida adentro. */
   readonly presion: Presion;
-  readonly tomas: number;
+  readonly tomas: readonly Presion[];
   readonly brazo: 'derecho' | 'izquierdo';
   readonly como: readonly string[];
   readonly peso: number | null;
+}
+/** Lo que se está escribiendo, tal cual. Si se va a otra mesa y vuelve, sigue ahí. */
+export interface LoQueSeEscribe {
+  readonly van: readonly (readonly [alta: string, baja: string])[];
+  readonly como: readonly string[];
+  readonly brazo: ControlDeHoy['brazo'] | null;
+  readonly peso: string;
 }
 /** Lo que Reumatología encontró hoy al revisar las articulaciones, cada una con su lado: «der-mcf2». `null`: todavía no la revisó. */
 export interface Articulaciones {
@@ -55,13 +65,17 @@ export interface LoDeHoy {
   readonly avisos: readonly Aviso[];
   readonly contesto: LoQueContesto;
   readonly control: ControlDeHoy | null;
+  readonly escribe: LoQueSeEscribe;
+  /** Las tomas de hoy anteriores a la que vale: volver a medir no las borra. */
+  readonly antes: readonly Presion[];
   /** Lo que ya está listo para la operación. */
   readonly listo: readonly string[];
   readonly articulaciones: Articulaciones | null;
   /** Cuánto hizo hoy de cada ejercicio, en series o en minutos. */
   readonly sesion: Readonly<Record<string, number>>;
 }
-const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null }, control: null, listo: [], articulaciones: null, sesion: {} };
+const NADA_ESCRITO: LoQueSeEscribe = { van: [['', ''], ['', ''], ['', '']], como: [], brazo: null, peso: '' };
+const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null }, control: null, escribe: NADA_ESCRITO, antes: [], listo: [], articulaciones: null, sesion: {} };
 let hoy: LoDeHoy = NADA;
 const escuchan = new Set<() => void>();
 const cambiar = (v: Partial<LoDeHoy>): void => {
@@ -79,7 +93,21 @@ export const mirarUnResultado = (valor: ValorQueSeMiraHoy, va: boolean, area: Ar
 export const loMiroHoy = (h: Pick<LoDeHoy, 'mirados'>, valor: string): AreaMedica | null => h.mirados.find((m) => m.valor === valor)?.area ?? null;
 export const firmarUnaFrase = (f: IdDeFrase, va: boolean): void => cambiar({ frases: con(hoy.frases, f, va) });
 export const contestar = (que: Partial<LoQueContesto>): void => cambiar({ contesto: { ...hoy.contesto, ...que } });
-export const guardarElControl = (control: ControlDeHoy | null): void => cambiar({ control });
+/** Guarda la toma, con el promedio hecho acá. Si no se puede, devuelve por qué. */
+export function guardarElControl(c: Omit<ControlDeHoy, 'presion'>): string | null {
+  const cuenta = tomaDeHoy(c.tomas);
+  if (!cuenta.ok) return cuenta.motivo;
+  if (cuenta.faltaOtra) return 'Las dos dieron distinto: falta una tercera.';
+  cambiar({ control: { ...c, presion: cuenta.promedio } });
+  return null;
+}
+export const escribirElControl = (que: Partial<LoQueSeEscribe>): void => cambiar({ escribe: { ...hoy.escribe, ...que } });
+/** Se escribió mal: vuelve lo escrito, para arreglarlo. */
+export const corregirElControl = (): void => cambiar({ control: null });
+/** Se mide otra vez: lo que dio antes sigue siendo de hoy. */
+export const tomarlaDeNuevo = (): void => cambiar({ antes: [...hoy.antes, ...(hoy.control?.tomas ?? [])], control: null, escribe: NADA_ESCRITO });
+/** Las tomas muy altas de hoy, aunque el promedio no lo sea y aunque después haya bajado. */
+export const lasMuyAltas = (h: Pick<LoDeHoy, 'antes' | 'control'>): readonly Presion[] => [...h.antes, ...(h.control?.tomas ?? [])].filter(esMuyAlta);
 export const tenerListo = (id: string, va: boolean): void => cambiar({ listo: con(hoy.listo, id, va) });
 export const revisarArticulaciones = (articulaciones: Articulaciones | null): void => cambiar({ articulaciones });
 export const marcarUnaArticulacion = (que: keyof Articulaciones, id: string): void => {

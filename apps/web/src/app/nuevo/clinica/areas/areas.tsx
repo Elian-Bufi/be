@@ -281,7 +281,7 @@ function DeUnProfesional({ quien: p, ve, hoy, abiertas, alAbrir }: { quien: Prof
   const cosas = Object.values(ve).reduce((n, c) => n + c.length, 0);
   const suyas = lasFrasesDe(p.quien, hoy);
   const frases = cuantas(suyas);
-  const avisos = hoy.avisos.filter((a) => a.para === p.id);
+  const avisos = hoy.avisos.filter((a) => a.para === p.id).sort((a, b) => Number(b.urgente ?? false) - Number(a.urgente ?? false));
   return (
     <>
       <h2>

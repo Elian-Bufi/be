@@ -4,14 +4,15 @@
  * Lo que comparten las mesas de trabajo: la cabeza con la vuelta al centro, el lugar del dibujo, lo de hoy al costado y los bloques de
  * abajo. El dibujo principal lo pone cada mesa: contesta la pregunta con la que ese profesional la abre.
  */
-import type { IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
+import { queVe, SI_ES_MUY_ALTA, type IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
+import { HOY } from '../caso';
 import { Fuentes } from '../comunes';
 import { cuando, type FuenteALaVista } from '../lectura';
-import { retirarElAviso, useLoDeHoy, avisar, type Aviso } from './memoria';
+import { avisar, lasMuyAltas, retirarElAviso, useLoDeHoy, type Aviso } from './memoria';
 import { NOMBRE_DE_ELLA, profesional, type Profesional } from './sistemas';
-import { fuentesDeAreas, type UnaFrase } from './lectura-areas';
+import { fuentesDeAreas, laPresionDeHoy, type UnaFrase } from './lectura-areas';
 
 export function Mesa({ quien, dice, nota, dibujo, costado, alVolver, children }: { quien: Profesional; /** Lo que contesta el dibujo, en una frase. */ dice: string; nota?: string; dibujo: ReactNode; costado: ReactNode; alVolver: () => void; children: ReactNode }) {
   // Al entrar, el foco va al título: quien usa el teclado o un lector empieza por ahí.
@@ -27,6 +28,7 @@ export function Mesa({ quien, dice, nota, dibujo, costado, alVolver, children }:
         <h2 ref={titulo} tabIndex={-1}>
           {quien.nombre} {quien.persona ? <em>{quien.persona}</em> : null}
         </h2>
+        <LoQueNoEspera quien={quien} />
       </header>
       <section className="be-mesa__dibujo" aria-label={`${NOMBRE_DE_ELLA}, para ${quien.nombre}`}>
         <h3>{dice}</h3>
@@ -37,6 +39,28 @@ export function Mesa({ quien, dice, nota, dibujo, costado, alVolver, children }:
       <div className="be-mesa__abajo">{children}</div>
     </div>
   );
+}
+
+/**
+ * Una presión muy alta de hoy, antes que todo lo demás y en la mesa de cualquiera que la pueda ver, la hayan avisado o no.
+ * Enfermería tiene lo suyo al lado de donde la escribe.
+ */
+function LoQueNoEspera({ quien }: { quien: Profesional }) {
+  const hoy = useLoDeHoy();
+  const avisos = hoy.avisos.filter((a) => a.urgente && a.para === quien.id);
+  const presion = lasMuyAltas(hoy).length && quien.id !== 'enfermeria' ? laPresionDeHoy(hoy) : null;
+  const ve = presion ? queVe(quien.quien, presion.dato, HOY) : null;
+  const dicen = avisos.length ? avisos.map((a) => a.dice) : ve?.nivel === 'todo' ? [ve.detalle] : [];
+  return dicen.length ? (
+    <section className="be-mesa__urgente" aria-label="Para ver hoy">
+      {dicen.map((d) => (
+        <p key={d}>
+          <Icono nombre="aviso" tamano={18} /> <strong>{d}</strong>
+        </p>
+      ))}
+      <p>{SI_ES_MUY_ALTA}</p>
+    </section>
+  ) : null;
 }
 
 /** Cada documento una sola vez, aunque de él salgan varias cosas. */
@@ -63,7 +87,7 @@ export const DeDonde = ({ ids }: { ids: readonly IdFuenteDeLasAreas[] }) => <Fue
 
 /** Lo que otra mesa le dejó hoy a esta. */
 export function LoQueLeDejaronHoy({ para }: { para: string }) {
-  const suyos = useLoDeHoy().avisos.filter((a) => a.para === para);
+  const suyos = useLoDeHoy().avisos.filter((a) => a.para === para && !a.urgente);
   return suyos.map((a) => (
     <li key={a.id} className="be-mesa__llego">
       <strong>{profesional(a.de).nombre}, hoy.</strong> {a.dice}
@@ -71,17 +95,23 @@ export function LoQueLeDejaronHoy({ para }: { para: string }) {
   ));
 }
 
-/** Deja un aviso en la mesa de otro. Se puede deshacer, y dice dónde se ve. */
-export function Dejar({ aviso, texto }: { aviso: Aviso; texto: string }) {
-  const ya = useLoDeHoy().avisos.some((a) => a.id === aviso.id);
+/** Deja un aviso en la mesa de otro. Se puede deshacer, y dice dónde se ve. Si después cambió lo que dice, lo cuenta. */
+export function Dejar({ aviso, texto, yaSeLee = false }: { aviso: Aviso; texto: string; /** Lo que dice ya está escrito arriba. */ yaSeLee?: boolean }) {
+  const ya = useLoDeHoy().avisos.find((a) => a.id === aviso.id);
+  const cambio = ya !== undefined && ya.dice !== aviso.dice;
   return (
     <div className="be-mesa__dejar">
-      <p>{aviso.dice}</p>
+      {yaSeLee ? null : <p>{aviso.dice}</p>}
       {ya ? (
         <>
           <p role="status">
-            <Icono nombre="tilde" tamano={18} /> Ya está en la mesa de {profesional(aviso.para).nombre}.
+            <Icono nombre="tilde" tamano={18} /> {cambio ? `En la mesa de ${profesional(aviso.para).nombre} está lo de antes: «${ya.dice}»` : `Ya está en la mesa de ${profesional(aviso.para).nombre}.`}
           </p>
+          {cambio ? (
+            <button type="button" className="be-boton be-boton--compacto" onClick={() => avisar(aviso)}>
+              Dejarle lo nuevo
+            </button>
+          ) : null}
           <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={() => retirarElAviso(aviso.id)}>
             Deshacer
           </button>

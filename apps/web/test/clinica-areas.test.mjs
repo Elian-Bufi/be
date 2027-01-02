@@ -70,6 +70,90 @@ const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy()
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
 
 afterEach(() => M.empezarDeNuevo());
+const p = (alta, baja) => ({ alta, baja });
+const tomar = (...tomas) => M.guardarElControl({ tomas, brazo: 'derecho', como: [], peso: null });
+
+describe('una presión muy alta, de hoy', () => {
+  const enfe = () => texto(mesa(Enfe.Enfermeria));
+  const QUE_HACER = D.SI_ES_MUY_ALTA;
+  const MEDICOS = ['clinica', 'cardiologia', 'traumatologia', 'endocrinologia', 'reumatologia', 'anestesia', 'cirugia'];
+  const LA_DE = { clinica: Clinica.ClinicaMedica, cardiologia: Cardio.Cardiologia, traumatologia: Trauma.Traumatologia, endocrinologia: Endo.Endocrinologia, reumatologia: Reuma.Reumatologia, anestesia: Anes.Anestesia, cirugia: Ciru.Cirugia };
+  it('se dice qué hacer apenas se escribe, con una sola toma y sin guardar', () => {
+    assert.ok(!enfe().includes(QUE_HACER));
+    M.escribirElControl({ van: [['191', '125'], ['', ''], ['', '']] });
+    const t = enfe();
+    assert.ok(t.includes(QUE_HACER));
+    assert.match(t, /Hoy le dio 191\/125: es muy alta\. Se avisa hoy/);
+    assert.ok(t.indexOf(QUE_HACER) < t.indexOf('Guardar la toma'));
+    for (const [van, dice] of [[['181', ''], '181 de alta'], [['150', '121'], '150/121'], [['180', '120'], null], [['18', '12'], null], [['80', '130'], null], [['999', ''], null]]) assert.deepEqual(Enfe.loMuyAltoEscrito([van]), dice ? [dice] : [], van.join('/'));
+  });
+  it('el promedio no esconde una toma muy alta, ni acá ni en ninguna otra mesa que pueda verla', () => {
+    assert.equal(tomar(p(185, 100), p(160, 95), p(158, 95)), null);
+    assert.deepEqual(M.loDeHoy().control.presion, p(167.7, 96.7));
+    assert.ok(enfe().includes(QUE_HACER) && /Hoy le dio 185\/100: es muy alta/.test(enfe()));
+    assert.match(texto(entrada(null)), /Presión 185\/100, muy alta, de hoy/);
+    for (const id of MEDICOS) {
+      const t = texto(mesa(LA_DE[id]));
+      assert.ok(t.includes(QUE_HACER) && t.includes('185/100'), id);
+      assert.ok(t.indexOf(QUE_HACER) < 700, `${id}: va antes que lo demás`);
+    }
+    for (const otra of [Nutri.Nutricion, Entre.Entrenamiento]) assert.doesNotMatch(texto(mesa(otra)), /185|107/);
+  });
+  it('sin una toma muy alta no aparece en ningún lado', () => {
+    tomar(p(180, 120), p(178, 118));
+    for (const m of TODAS) assert.ok(!texto(mesa(m)).includes(QUE_HACER), m.name);
+  });
+  it('el aviso sale primero, dice que es de hoy y llega arriba de todo; si cambió, se cuenta', () => {
+    M.escribirElControl({ van: [['190', '125'], ['', ''], ['', '']], brazo: 'derecho' });
+    const t = enfe();
+    const [cardio, clinica, otros] = ['Avisarle ahora a Cardiología', 'Avisarle ahora a Clínica médica', 'Lo que le pasa al siguiente'].map((x) => t.indexOf(x));
+    assert.ok(cardio > 0 && cardio < clinica && clinica < otros);
+    M.avisar({ id: 'enfermeria-muy-alta-cardiologia', de: 'enfermeria', para: 'cardiologia', urgente: true, dice: 'Hoy la presión le dio 190/125, en el brazo derecho.' });
+    assert.ok(texto(mesa(Cardio.Cardiologia)).indexOf('Hoy la presión le dio 190/125') < 250);
+    assert.equal(texto(mesa(Cardio.Cardiologia)).split('Hoy la presión le dio 190/125').length, 2, 'una sola vez');
+    M.escribirElControl({ van: [['190', '125'], ['192', '126'], ['', '']] });
+    assert.match(enfe(), /está lo de antes: «Hoy la presión le dio 190\/125, en el brazo derecho\.» Dejarle lo nuevo/);
+    M.escribirElControl({ van: [['130', '80'], ['', ''], ['', '']] });
+    assert.match(enfe(), /Avisaste de una presión muy alta que ya no está anotada/);
+  });
+  it('volver a medir no borra lo que dio antes; corregir lo escrito, sí', () => {
+    M.escribirElControl({ van: [['190', '125'], ['192', '126'], ['', '']], brazo: 'derecho' });
+    tomar(p(190, 125), p(192, 126));
+    M.tomarlaDeNuevo();
+    assert.ok(enfe().includes(QUE_HACER));
+    tomar(p(150, 90), p(148, 90));
+    assert.ok(enfe().includes(QUE_HACER) && /Antes, también hoy: 190\/125 y 192\/126/.test(enfe()));
+    assert.match(texto(mesa(Cardio.Cardiologia)), /le dio 190\/125 y 192\/126\. Después, 149\/90/);
+    M.empezarDeNuevo();
+    M.escribirElControl({ van: [['190', '85'], ['', ''], ['', '']] });
+    tomar(p(190, 85), p(190, 85));
+    M.corregirElControl();
+    M.escribirElControl({ van: [['130', '85'], ['', ''], ['', '']] });
+    for (const m of TODAS) assert.ok(!texto(mesa(m)).includes(QUE_HACER), m.name);
+  });
+  it('dónde está alta se compara con la de hoy', () => {
+    assert.match(enfe(), /Solo en casa Consultorio, 136\/84, el 3 dic 2026/);
+    tomar(p(150, 92), p(150, 92));
+    assert.match(enfe(), /En los dos lados Consultorio, 150\/92, hoy/);
+  });
+  it('en el gráfico entra cualquier presión con su número, y la escala de siempre no se mueve si no hace falta', () => {
+    const de = (...l) => Enfe.laEscala(l.map((vale) => ({ vale })));
+    const comun = de(p(128, 79), p(139, 86));
+    assert.deepEqual([comun(60), comun(165)], [0, 1]);
+    for (let alta = 50; alta <= 300; alta += 5)
+      for (let baja = 20; baja < Math.min(alta, 201); baja += 5) {
+        const e = de(p(128, 79), p(139, 86), p(alta, baja));
+        assert.ok(e(Math.max(alta, 139)) <= 0.8301 && e(Math.min(baja, 79)) >= 0.1699, `${alta}/${baja}`);
+      }
+  });
+  it('no se guarda si falta una toma, y el peso dice contra cuál', () => {
+    assert.match(tomar(p(130, 80)), /dos tomas/);
+    assert.match(tomar(p(150, 90), p(136, 84)), /tercera/);
+    assert.equal(M.loDeHoy().control, null);
+    M.escribirElControl({ peso: '82,1' });
+    assert.match(enfe(), /\+20,0 kg contra los 62,1 del 3 dic 2026/);
+  });
+});
 
 describe('reumatología', () => {
   const t = () => texto(mesa(Reuma.Reumatologia));
@@ -580,7 +664,7 @@ describe('cada mesa', () => {
     assert.equal(Seguimiento.EN_EL_CONSULTORIO.fecha, C.HECHOS.find((h) => h.id === 'antes-de-operar').fecha);
   });
   it('enfermería: lo que toma hoy se ve en la entrada, y no le llega a quien solo recibe indicaciones', () => {
-    M.guardarElControl({ presion: { alta: 138.5, baja: 85 }, tomas: 2, brazo: 'izquierdo', como: ['reposo'], peso: 61.8 });
+    assert.equal(M.guardarElControl({ tomas: [p(138, 85), p(139, 85)], brazo: 'izquierdo', como: ['reposo'], peso: 61.8 }), null);
     const t = texto(mesa(Enfe.Enfermeria));
     assert.match(t, /Hoy, 138,5\/85\./);
     assert.match(t, /Cinco minutos sentada, tranquila y en silencio\./);
@@ -604,7 +688,7 @@ describe('cada mesa', () => {
   it('anestesia ve lo que hicieron hoy las otras mesas, y lo que mira queda a su nombre', () => {
     M.contestar({ metotrexato: 0, caja: 50 });
     M.tenerListo('ayuno', true);
-    M.guardarElControl({ presion: { alta: 138, baja: 85 }, tomas: 2, brazo: 'izquierdo', como: [], peso: 61.8 });
+    M.guardarElControl({ tomas: [p(138, 85), p(138, 85)], brazo: 'izquierdo', como: [], peso: 61.8 });
     M.mirarUnResultado('creatinina', true, 'anestesia');
     const t = texto(mesa(Anes.Anestesia));
     for (const x of ['La caja que usa dice 50 µg: lo vio Farmacia hoy', 'El lunes, según le dijo a Farmacia', 'Ayuno explicado', '138/85 De hoy, en Enfermería', '61,8 kg']) assert.ok(t.includes(x), x);
