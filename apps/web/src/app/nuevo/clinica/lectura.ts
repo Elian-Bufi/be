@@ -194,7 +194,7 @@ export function loAbierto(historia: Historia, hoy: string = HOY): readonly LoAbi
     const lado = a.punto.lugar === 'por-encima' ? 'por encima' : 'por debajo';
     return {
       id,
-      titulo: c?.titulo ?? `${analisis.nombre}: fuera del rango y sin mirar`,
+      titulo: c?.titulo ?? `${analisis.nombre}: fuera del rango, y ninguna consulta lo nombra`,
       dice: `Hay ${a.cuantos === 1 ? 'un análisis' : `${a.cuantos} análisis`} fuera del rango de su informe, y ninguna consulta ${a.cuantos === 1 ? 'lo' : 'los'} nombra. ${a.cuantos === 1 ? 'Dio' : 'El más nuevo dio'} ${numero(a.punto)} ${analisis.unidad}, ${lado}, ${elDia(a.punto.fecha)}.`,
       toca: c?.toca ?? 'clinica',
       de: c?.de ?? [a.punto.hecho.id],

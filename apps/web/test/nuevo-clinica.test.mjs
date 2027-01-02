@@ -57,6 +57,14 @@ describe('la historia', () => {
     assert.match(abiertos.find((a) => a.id === 'repetir-tsh').dice, /la fecha ya pasó/);
     assert.match(abiertos.find((a) => a.id === 'repetir-densitometria').dice, /sin decir para cuándo/);
   });
+  it('dice lo que consta, no lo que alguien hizo o dejó de hacer: en lo que se lee nadie «no miró» ni «no anotó»', () => {
+    const carpeta = new URL('../src/app/nuevo/clinica/', import.meta.url);
+    for (const a of readdirSync(carpeta).filter((x) => /\.tsx?$/.test(x))) {
+      const fuente = readFileSync(new URL(a, carpeta), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, '');
+      assert.doesNotMatch(fuente, /nadie (lo |la |los |las )?(ley|mir|anot|junt|nombr|vio|firm|revis|cont)|sin (mirar|leer)\b|no (se|le) (volvió a medir|repitió|midieron)/i, a);
+    }
+    for (const a of L.loAbierto(historia)) assert.doesNotMatch(`${a.titulo} ${a.dice}`, /nadie|sin mirar/i, a.id);
+  });
   it('si una consulta mira la creatinina, deja de estar abierta sin que nadie toque una lista', () => {
     const mira = (reviso) => D.agregarHecho(historia, { id: 'mirada', fecha: '2026-12-30', cargado: '2026-12-30', autor: { nombre: 'Irene Sosa', area: 'clinica' }, origen: 'consulta', clase: 'consulta', titulo: 'Control', reviso });
     const r = mira([{ hecho: 'l6', valor: 'creatinina' }, { hecho: 'l7', valor: 'creatinina' }]);
@@ -588,7 +596,7 @@ describe('cada pantalla entera, como abre', () => {
     assert.match(de('animo', 'otra'), /el título no alcanza/);
     assert.match(de('creatinina', 'hija'), /le dio permiso para ver sus operaciones y lo que toma/);
     assert.match(de('creatinina', 'kinesiologia'), /no es del movimiento/);
-    assert.match(de('creatinina', 'entrenador'), /nadie firmó nada/);
+    assert.match(de('creatinina', 'entrenador'), /no hay ninguna indicación firmada/);
   });
   it('el dibujo del tendón no llega a los renglones de abajo', () => {
     const tendon = E.lasEscenas(historia).find((e) => e.id === 'tendon');

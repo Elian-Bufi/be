@@ -156,16 +156,16 @@ export const HOJA: readonly { readonly titulo: string; readonly renglones: reado
 
 /** Cómo se cuenta lo que BE encuentra solo. La clave es el valor sin mirar o el pedido sin respuesta. */
 export const COMO_SE_CUENTA: Readonly<Record<string, { readonly titulo: string; readonly toca: AreaMedica; readonly de: readonly string[] }>> = {
-  creatinina: { titulo: 'La creatinina pasó el rango y nadie lo anotó', toca: 'clinica', de: ['l6', 'l7', 'antes-de-operar'] },
+  creatinina: { titulo: 'La creatinina pasó el rango y ninguna consulta la nombra', toca: 'clinica', de: ['l6', 'l7', 'antes-de-operar'] },
   hemoglobina: { titulo: 'La hemoglobina viene bajando', toca: 'clinica', de: ['l1', 'l5', 'l7'] },
-  'repetir-tsh': { titulo: 'Se cambió la dosis y no se volvió a medir', toca: 'endocrinologia', de: ['l6', 'tiroides-26'] },
-  'repetir-eco': { titulo: 'La ecografía de tiroides no se repitió', toca: 'endocrinologia', de: ['eco-tiroides'] },
+  'repetir-tsh': { titulo: 'Se cambió la dosis y no hay otra TSH cargada', toca: 'endocrinologia', de: ['l6', 'tiroides-26'] },
+  'repetir-eco': { titulo: 'Se sugirió repetir la ecografía de tiroides y no hay otra', toca: 'endocrinologia', de: ['eco-tiroides'] },
   'repetir-densitometria': { titulo: 'Se pidió una densitometría y falta el resultado', toca: 'reumatologia', de: ['dmo', 'control-25'] },
 };
 /** Lo que una máquina no puede saber sola: lo anotó Irene Sosa al armar la hoja. */
 export const ANOTADO: readonly { readonly id: string; readonly titulo: string; readonly dice: string; readonly toca: AreaMedica; readonly de: readonly string[] }[] = [
-  { id: 'ibuprofeno', titulo: 'El ibuprofeno de marzo sigue', dice: 'La guardia lo indicó por 7 días. En septiembre Nora contó que lo toma los días de dolor. Ninguna consulta médica lo anotó entre los remedios.', toca: 'traumatologia', de: ['guardia', 'kine-2'] },
-  { id: 'peso', titulo: 'Bajó 6 kilos y nadie lo juntó', dice: 'De 68,4 a 62,1 en tres años. El peso está en cinco consultas de cuatro áreas, y cada una anotó solo el suyo.', toca: 'clinica', de: ['control-23', 'control-24', 'control-25', 'tiroides-26', 'antes-de-operar'] },
+  { id: 'ibuprofeno', titulo: 'El ibuprofeno de marzo sigue', dice: 'La guardia lo indicó por 7 días. En septiembre Nora contó que lo toma los días de dolor. Ninguna consulta médica lo nombra entre los remedios.', toca: 'traumatologia', de: ['guardia', 'kine-2'] },
+  { id: 'peso', titulo: 'Bajó 6 kilos y ninguna consulta lo nombra', dice: 'De 68,4 a 62,1 en tres años. El peso está en cinco consultas de cuatro áreas, y cada una anotó solo el suyo.', toca: 'clinica', de: ['control-23', 'control-24', 'control-25', 'tiroides-26', 'antes-de-operar'] },
   { id: 'alergia', titulo: 'Dos papeles no coinciden sobre la alergia', dice: 'Reumatología anotó una erupción por dipirona. La hoja de la guardia dice «niega alergias».', toca: 'clinica', de: ['dipirona', 'guardia'] },
   { id: 'levotiroxina', titulo: 'Dos dosis de levotiroxina', dice: 'Endocrinología la pasó a 75 µg en junio. Cardiología anotó 50 en diciembre.', toca: 'endocrinologia', de: ['tiroides-26', 'antes-de-operar'] },
   { id: 'papel-del-94', titulo: 'Falta el papel de la operación de 1994', dice: 'Solo está lo que contó Nora. Se le puede pedir a la institución donde se operó, si todavía lo guarda.', toca: 'cirugia', de: ['vesicula'] },
@@ -224,7 +224,7 @@ export const DATOS: readonly DatoDelEquipo[] = [
     id: 'creatinina',
     clase: 'analisis',
     titulo: 'Llegó una creatinina',
-    detalle: '1,24 mg/dl en el análisis del 24 de noviembre. Rango del informe: de 0,5 a 1,1. Todavía no la miró ninguna consulta.',
+    detalle: '1,24 mg/dl en el análisis del 24 de noviembre. Rango del informe: de 0,5 a 1,1. Ninguna consulta la nombra todavía.',
     parte: { farmacia: { titulo: 'Un resultado para revisar lo que toma', detalle: 'Creatinina 1,24 mg/dl, del 24 de noviembre. Sirve para revisar la lista con quien la indicó.' }, enfermeria: { titulo: 'Hay un análisis para avisar', detalle: 'Es del 24 de noviembre y tiene que verlo Clínica médica.' } },
     indicacion: null,
   },
@@ -252,10 +252,10 @@ export const DATOS: readonly DatoDelEquipo[] = [
   },
 ];
 
-/** Lo que cuenta la dirección: de un mes cerrado, cuántas personas tienen un resultado fuera de rango que nadie miró. */
+/** Lo que cuenta la dirección: de un mes cerrado, cuántas personas tienen un resultado fuera de rango que ninguna consulta nombró. */
 export const TABLERO: { readonly mes: string; readonly que: string; readonly grupos: readonly GrupoContado[]; readonly distintas: { readonly personas: number; readonly casos: number } } = {
   mes: '2026-11',
-  que: 'Resultados fuera de rango que nadie miró en 15 días',
+  que: 'Resultados fuera de rango que ninguna consulta nombró en 15 días',
   grupos: [
     { nombre: 'Clínica médica', personas: 212, casos: 19 },
     { nombre: 'Cardiología', personas: 148, casos: 11 },

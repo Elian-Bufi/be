@@ -255,7 +255,7 @@ export function lasEscenas(historia: Historia): readonly Escena[] {
       cuenta: (esta, primera) => enFrases(pasosDeLaOrden(esta, primera)),
       dicho: (esta, primera) => `La orden es de ${esta.escrito} mUI/l.${esta === primera ? '' : ` La primera vez, el ${cuando(primera.fecha)}, ${primera.escrito}.`} La respuesta de la tiroides está sin medir.`,
       enCasa: EL_TERMOSTATO,
-      elDibujo: `Hay más puntos cuando la orden es más fuerte. La respuesta va cortada porque a ${PERSONA.nombre} no le midieron T4 libre.`,
+      elDibujo: `Hay más puntos cuando la orden es más fuerte. La respuesta va cortada porque en los papeles de ${PERSONA.nombre} no hay T4 libre.`,
       noDecir: 'La tiroides te cambió el peso.',
       porQueNo: 'Este análisis solo no explica un cambio de peso.',
       preguntale: COMO_LA_TOMAS,
