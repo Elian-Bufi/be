@@ -10,7 +10,6 @@
 
 /* La ficha de otra persona: con solo mirar arriba se ve que no es la misma. */
 .be-clinica__otra {
-  flex-wrap: nowrap;
   padding: 0.75rem 1rem;
   border: 1px solid var(--ahora);
   border-radius: var(--be-radio);
@@ -29,7 +28,7 @@
 }
 
 .be-clinica__otra > div {
-  flex: 1 1 auto;
+  flex: 1 1 min(16rem, calc(100% - 4.5rem));
   min-width: 0;
 }
 

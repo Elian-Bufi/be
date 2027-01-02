@@ -22,7 +22,7 @@ export function GlucosaDeNora({ alAbrirAlOtro }: { alAbrirAlOtro: () => void }) 
         ) : (
           <p>Ningún papel la nombra.</p>
         )}
-        <p>En su historia no figura diabetes, y en casa no se la mide.</p>
+        <p>En su historia no figura diabetes, y no comparte mediciones de glucosa hechas en su casa.</p>
       </section>
       <section aria-labelledby="seguir-glucosa-otra">
         <h2 id="seguir-glucosa-otra">Día por día, con sensor y por dedo</h2>
