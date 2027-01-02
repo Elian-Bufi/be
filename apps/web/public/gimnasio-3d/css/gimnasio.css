@@ -703,6 +703,9 @@ details .nota { margin-top: 10px !important; }
 .maq h3 { font-family: Poppins, sans-serif; font-weight: 400; font-size: 18px; line-height: 24px; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .gy .maq .cifras dd { font-size: 20px; line-height: 27px; white-space: nowrap; }
 .maq .maq__c { letter-spacing: .01em; }
+/* La fila de abajo entra entera: si no, el botón de la máquina siguiente queda afuera. */
+@media (max-width: 389px) { .gy .man .bo--no { padding: 0 8px; font-size: 12px; } .gy .man .seg--quien button { min-width: 38px; padding: 0 8px; font-size: 12px; } }
+@media (max-width: 359px) { .gy .man .bo--solo { width: 36px; } .gy .man .bo--no { padding: 0 6px; } .gy .man .seg--quien button { min-width: 34px; padding: 0 6px; } }
 .man--ubica .man__t { min-width: 0; }
 @media (max-width: 819px) {
   .gy[data-be] .gy-der { grid-column: 2; }
@@ -735,3 +738,18 @@ details .nota { margin-top: 10px !important; }
   .gy[data-be] .gy-hero p:not(.mono) { font-size: 14px; line-height: 20px; }
   .gy[data-be] .gy-hero .fila { gap: 8px; margin-top: 2px; }
 }
+
+/* ─── La ficha de una máquina: fotos que se tocan ─── */
+:root { --qr-fondo: #ffffff; --qr-modulo: #000000; }
+.solo-voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gy .fi__c--eq { align-items: start; } .gy .fi__c--eq h2 { font-weight: 300; font-size: 24px; line-height: 29px; letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: balance; } .gy .fi__c--eq > div { display: grid; gap: 3px; min-width: 0; padding-top: 4px; }
+.maq__c { font: 500 13px/18px "IBM Plex Mono", monospace; letter-spacing: .04em; color: var(--tinta); }
+.gy .maq__qr { width: 64px; height: 64px; padding: 0; border-radius: 12px; overflow: hidden; background: var(--qr-fondo); border: 1px solid var(--pa-b); transition: transform .2s cubic-bezier(.2, .8, .2, 1); } .gy .maq__qr:hover { transform: scale(1.06); } .maq__qr svg { display: block; width: 100%; height: 100%; fill: var(--qr-modulo); }
+.maq__v { font-size: 14px; line-height: 22px; color: var(--tenue); } .maq__v b { font-family: Poppins, sans-serif; font-weight: 300; font-size: 22px; letter-spacing: -.02em; color: var(--tinta); }
+.fot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 9px; } .fot li { min-width: 0; }
+.gy .fot button { position: relative; display: grid; gap: 7px; align-content: start; width: 100%; height: 100%; padding: 0; text-align: left; border-radius: 16px; }
+.gy .fot .fe, .gy .fot .fq { width: 100%; height: auto; aspect-ratio: 1; border-radius: 16px; transition: box-shadow .2s; } .fot b { font-weight: 500; font-size: 12px; line-height: 15px; color: var(--tenue); overflow-wrap: anywhere; }
+.gy .fot button:hover .fe { box-shadow: 0 0 0 2px var(--borde-control); } .gy .fot button[aria-pressed="true"] .fe, .gy .fot button[aria-pressed="true"] .fq { box-shadow: 0 0 0 2px var(--accion); } .gy .fot button:is(:hover, [aria-pressed="true"]) b { color: var(--tinta); }
+.fot__m { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--pa); color: var(--tinta); border: 1px solid var(--pa-b); } .gy .fot button[aria-pressed="true"] .fot__m { background: var(--accion); color: var(--sobre-accion); border-color: transparent; }
+@media (min-width: 820px) { .fot:not(.fot--todas) .fot__mas { display: none; } }
+@media (max-width: 819px) { .gy .fot { display: flex; gap: 10px; margin: 0 -16px; padding: 3px 16px 6px; overflow-x: auto; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain; } .fot li { flex: 0 0 92px; } .gy .fi__c--eq h2 { font-size: 21px; line-height: 26px; } .gy .fot__t { display: none; } }

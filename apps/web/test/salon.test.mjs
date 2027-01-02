@@ -20,6 +20,7 @@ const { avisoAlPerderla, avisoDe, destinoSeguro, retornoDeLaPagina } = await imp
 const { salonesAbiertos } = await import('../src/app/nuevo/datos/salones-abiertos.ts');
 const { loQueSePierde, siQuedaAlgoSinGuardar } = await import('../src/lib/al-salir-de-la-sesion.ts');
 const { Cuentas, EstadoDelGuardado, SiNoSeGuardo } = await import('../src/app/nuevo/maquinas/salon/salon.tsx');
+const { dibujoDelQr } = await import('../src/components/codigo-qr.tsx');
 const { Plano } = await import('../src/app/abrir/maquina/donde-esta.tsx');
 const html = (que, props) => renderToStaticMarkup(createElement(que, props));
 const unRato = () => new Promise((r) => setTimeout(r, 5));
@@ -876,6 +877,48 @@ test('tocar la ficha de un equipo que ya no está no rompe nada', async () => {
   for (const datos of [{ ej: 'Trote en cinta' }, { solo: 'cuadriceps' }, { hace: 'girar' }, { hace: 'duplicar' }, { hace: 'quitar' }, { junto: '2' }]) m.toca(datos);
   m.manda('mostrar', { equipo: 77 });
   assert.deepEqual([ids(m), m.fallas], [[1], []]);
+});
+
+const laFicha = (m) => m.raiz.querySelector('.gy-dere').innerHTML;
+test('la ficha de una máquina: su nombre y su código arriba, y cada ejercicio es una foto que se toca', async () => {
+  const suya = { ...S.paraElMotor(maquina(1, 'Prensa del fondo', { spot: 'Al lado de las poleas' })), nombre: `${ATAQUE} 7` };
+  const m = await abierto([eq(1, 'rack', { x: -3, maq: id(1) }), eq(2, 'cinta', { x: 3 })], { modo: 'recorrer', maquinas: [suya] });
+  m.manda('mostrar', { equipo: 1 });
+  const todos = m.dijo('listo')[0].clases.rack.ejercicios;
+  const t = laFicha(m);
+  assert.match(t, /<h2>&quot;&gt;&lt;img src=x onerror=alert\(1\)&gt; 7<\/h2>/);
+  assert.match(t, /Al lado de las poleas/);
+  assert.match(t, new RegExp(`${suya.codigo}</p>`));
+  const fotos = [...t.matchAll(/<button type="button" data-ej="([^"]*)" aria-pressed="(?:true|false)"><span class="f[eq]/g)];
+  assert.ok(todos.length > 3);
+  assert.deepEqual(fotos.map((f) => f[1]).toSorted(), todos.toSorted(), 'todos los ejercicios, cada uno con su foto');
+  m.toca({ ej: todos[2] });
+  assert.deepEqual([...laFicha(m).matchAll(/data-ej="([^"]*)" aria-pressed="true"/g)].map((f) => f[1]), [todos[2]]);
+  assert.match(laFicha(m), new RegExp(`<h3 aria-live="polite">${todos[2]}</h3>`));
+  // Lo que se podía hacer sigue: abrirla, separarla, y elegirla si todavía no tiene.
+  for (const d of ['data-be-abre', 'data-be-suelta', 'data-hace="cerrar"', 'data-solo=']) assert.ok(laFicha(m).includes(d), d);
+  m.manda('mostrar', { equipo: 2 });
+  assert.match(laFicha(m), /data-be-une/);
+  assert.doesNotMatch(laFicha(m), /maq__qr/);
+});
+
+test('el QR de la que se mira lo arma la página: se pide una vez, entra solo si es un QR, y una fuera de uso no lo muestra', async () => {
+  const camino = 'M0 0h1v1h-1zM20 20h1v1h-1z';
+  const m = await abierto([eq(1, 'prensa', { x: -3, maq: id(1) }), eq(2, 'cinta', { x: 3, maq: id(2) })], { modo: 'recorrer', maquinas: [S.paraElMotor(maquina(1, 'Prensa')), S.paraElMotor(maquina(2, 'Cinta', { state: 'RETIRED' }))] });
+  m.manda('mostrar', { equipo: 1 });
+  m.manda('maquinas', { maquinas: [S.paraElMotor(maquina(1, 'Prensa')), S.paraElMotor(maquina(2, 'Cinta', { state: 'RETIRED' }))] });
+  assert.deepEqual(m.dijo('qr').map((d) => d.maquina), [id(1)]);
+  for (const malo of [{ lado: 21, camino: `${camino}"/><img src=x>` }, { lado: 3, camino }, { lado: '21', camino }, { lado: 21, camino: null }]) m.manda('qr', { maquina: id(1), ...malo });
+  assert.doesNotMatch(laFicha(m), /<path d="M0 0h1/);
+  assert.doesNotMatch(laFicha(m), /<img src=x/);
+  m.manda('qr', { maquina: id(1), lado: 21, camino });
+  assert.ok(laFicha(m).includes(`<path d="${camino}"/>`));
+  m.manda('mostrar', { equipo: 2 });
+  assert.doesNotMatch(laFicha(m), /maq__qr/);
+  assert.match(laFicha(m), /fuera de uso/);
+  const { lado, camino: suyo } = dibujoDelQr(D.enlaceDeLaMaquina('https://be.example', 'K7QM2XWP'));
+  assert.ok(lado >= 21 && /^(?:M\d{1,3} \d{1,3}h1v1h-1z)+$/.test(suyo), 'el de la página es de los que entran');
+  assert.match(leer('nuevo/maquinas/salon/salon.tsx'), /d\.que === 'qr'[^]{0,260}mandar\.current\?\.\('qr', \{ maquina: m\.machineId, \.\.\.dibujoDelQr\(enlaceDeLaMaquina\(window\.location\.origin, m\.code\)\) \}\)/);
 });
 
 /** Arma el edificio, con un desnivel contra la pared del fondo. `tira` agarra una manija y la lleva por esos puntos, en metros. */

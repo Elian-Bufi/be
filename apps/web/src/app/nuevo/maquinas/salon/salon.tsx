@@ -4,9 +4,10 @@
  * El salón de un gimnasio en 3D: se arma, se guarda solo en BE y cada equipo puede ser una de las máquinas cargadas. El dibujo es el
  * motor (`components/gimnasio-3d.tsx`); acá está lo que es de BE: qué se guarda, cómo va, y qué máquina es cada equipo.
  */
-import type { Gimnasio, Maquina, Salon } from '@be/domain';
+import { enlaceDeLaMaquina, type Gimnasio, type Maquina, type Salon } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { dibujoDelQr } from '../../../../components/codigo-qr';
 import { Enlace } from '../../../../components/enlace';
 import { Gimnasio3D, type LoQueDice, type MandarAlGimnasio } from '../../../../components/gimnasio-3d';
 import { Icono } from '../../../../components/icono';
@@ -131,6 +132,11 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
     if (d.que === 'cambio') return recibir(guardado, d, vuelta.current);
     if (d.que === 'elegir' && typeof d.equipo === 'number') return setHaciendo({ que: 'elegir', equipo: d.equipo });
     if (d.que === 'maquina' && typeof d.maquina === 'string') return setHaciendo({ que: 'una', machineId: d.maquina });
+    // El QR de la que se mira lo arma la página, que sabe qué dirección lleva.
+    if (d.que === 'qr') {
+      const m = maquinas.find((x) => x.machineId === d.maquina) ?? recien.current.get(String(d.maquina));
+      if (m) mandar.current?.('qr', { maquina: m.machineId, ...dibujoDelQr(enlaceDeLaMaquina(window.location.origin, m.code)) });
+    }
   };
   /** Las que se acaban de crear: la lista puede tardar un dibujo en traerlas. */
   const recien = useRef(new Map<string, Maquina>());

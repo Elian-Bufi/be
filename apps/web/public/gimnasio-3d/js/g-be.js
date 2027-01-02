@@ -36,15 +36,22 @@ window.ANFITRION = (() => {
   addEventListener('message', (ev) => { if (ev.source !== parent || ev.origin !== self.origin || ev.data?.be !== 'pagina') return; if (ev.data.que === 'abrir') return llego(ev.data); if (escucha) escucha(ev.data); else cola.push(ev.data); });
   let ultimo = ''; const MAQ = new Map(); const pone = (l) => { MAQ.clear(); for (const m of l ?? []) MAQ.set(m.id, m); };
   const nombreDe = (q) => (q?.maq && MAQ.get(q.maq)?.nombre) || null;
-  /** Qué es el equipo en BE: su máquina, con su código y lo que muestra, o que todavía no tiene. `ubica`: la que se está ubicando. */
+  const suya = (q) => (como === 'salon' && q?.maq && MAQ.get(q.maq)) || null;
+  /**
+   * El QR lo arma la página, que sabe qué dirección lleva: se le pide el de la máquina que se mira, una vez, y llegan el lado en cuadraditos
+   * y su dibujo. Hasta que está, su lugar queda guardado. Una fuera de uso no lo muestra: no abre nada.
+   */
+  const QR = new Map(); const qr = (m) => { if (!m.enUso) return ''; const q = QR.get(m.id); if (!q && !QR.has(m.id)) { QR.set(m.id, null); dice('qr', { maquina: m.id }); } return `<button type="button" class="maq__qr" data-be-abre="${e(m.id)}" aria-label="Ver el código QR de «${e(m.nombre)}»">${q ? `<svg viewBox="-2 -2 ${q.lado + 4} ${q.lado + 4}" shape-rendering="crispEdges" aria-hidden="true"><path d="${q.camino}"/></svg>` : ''}</button>`; };
+  const ponQr = ({ maquina, lado, camino }) => { if (!QR.has(maquina) || !Number.isInteger(lado) || lado < 21 || lado > 177 || typeof camino !== 'string' || !/^(?:M\d{1,3} \d{1,3}h1v1h-1z)+$/.test(camino)) return false; QR.set(maquina, { lado, camino }); return true; };
+  /** Qué es el equipo en BE: lo que muestra su máquina y cuánto se abrió, o que todavía no tiene. `ubica`: la que se está ubicando. */
   const ficha = (q, ubica) => {
     if (como !== 'salon' || esMueble(q.k)) return ''; const m = MAQ.get(q.maq);
-    if (m) return `<section class="maq"><p class="mono">La máquina de BE</p><h3>${e(m.nombre)}</h3>${m.lugar ? `<p class="nota">${e(m.lugar)}</p>` : ''}${m.enUso ? `<dl class="cifras"><div><dt>Código</dt><dd class="maq__c">${e(m.codigo)}</dd></div><div><dt>Se abrió</dt><dd>${nn(m.veces)}<small> ${m.veces === 1 ? 'vez' : 'veces'} en 30 días</small></dd></div></dl>` : '<p class="nota">Está fuera de uso: su código no abre.</p>'}<p class="nota">Muestra ${e(enLista(m.ejercicios))}.</p><div class="acc acc--2"><button type="button" class="bo bo--no" data-be-abre="${e(m.id)}">Ver la máquina</button><button type="button" class="bo bo--no" data-be-suelta>Separarla</button></div></section>`;
+    if (m) return `<section class="maq"><p class="mono">Al escanearla</p>${m.enUso ? `<p class="maq__v"><b>${nn(m.veces)}</b> ${m.veces === 1 ? 'vez' : 'veces'} en 30 días</p>` : '<p class="nota">Está fuera de uso: su código no abre.</p>'}<p class="nota">Muestra ${e(enLista(m.ejercicios))}.</p><div class="acc acc--2"><button type="button" class="bo bo--no" data-be-abre="${e(m.id)}" data-entera>Ver la máquina</button><button type="button" class="bo bo--no" data-be-suelta>Separarla</button></div></section>`;
     if (ubica) return `<section class="maq"><p class="mono">La máquina de BE</p><h3>¿Es «${e(ubica.nombre)}»?</h3><button type="button" class="bo bo--si bo--ancho" data-be-es>${I('tilde', 17)}Sí, es esta</button><button type="button" class="bo bo--no bo--ancho" data-be-deja>Dejarla para después</button></section>`;
     return `<section class="maq"><p class="mono">La máquina de BE</p><p class="nota">Este equipo todavía no tiene una: nadie puede escanearlo.</p><button type="button" class="bo bo--si bo--ancho" data-be-une>Elegir su máquina</button></section>`;
   };
   return {
-    como, soloSalon, sePasa, dice, abierto, pone, nombreDe, ficha, equipo: null, nombre: '', ejercicio: '',
+    como, soloSalon, sePasa, dice, abierto, pone, nombreDe, suya, qr, ponQr, ficha, equipo: null, nombre: '', ejercicio: '',
     /** Cuál de los salones que mandó BE está puesto. Vuelve con cada cambio: así la página sabe si se hizo sobre uno que ya no es el último. */
     vuelta: 0,
     oye: (f) => { escucha = f; for (const m of cola.splice(0)) f(m); },
