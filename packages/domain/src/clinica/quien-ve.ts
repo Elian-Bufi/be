@@ -51,7 +51,7 @@ export const FRASES = {
   brazoArriba: { para: 'entrenador', cuando: 'todavia-no', dice: 'Levantar el brazo derecho por encima del hombro' },
   empujar: { para: 'entrenador', cuando: 'todavia-no', dice: 'Empujar o tirar con carga del lado derecho' },
   colgarse: { para: 'entrenador', cuando: 'todavia-no', dice: 'Colgarse o apoyar el peso en las manos' },
-  avisarDolor: { para: 'entrenador', cuando: 'avisar', dice: 'Si el dolor del hombro pasa de 3 sobre 10 o sigue al día siguiente' },
+  avisarDolor: { para: 'entrenador', cuando: 'avisar', dice: 'Si el dolor del hombro aumenta al hacerlo o sigue al día siguiente' },
   avisarFuerza: { para: 'entrenador', cuando: 'avisar', dice: 'Si de golpe no puede levantar el brazo' },
   avisarMareo: { para: 'entrenador', cuando: 'avisar', dice: 'Si se marea, le falta el aire o le duele el pecho: se frena y se llama' },
   comidasRepartidas: { para: 'nutricion', cuando: 'puede', dice: 'Repartir la comida en varias veces' },

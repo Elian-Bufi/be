@@ -270,9 +270,22 @@ describe('explicar', () => {
   });
 });
 
+describe('el filtrado, como lo pide la norma citada', () => {
+  it('con creatinina trazable va el número hasta 90; sin ella, «mayor o igual a 60». La cita dice las dos cosas', () => {
+    const con = (trazable) => D.filtrado({ creatinina: 0.78, edad: 56, sexo: 'mujer', trazable });
+    assert.deepEqual([con(true).formula, con(true).texto], ['ckd-epi-2021', '89']);
+    assert.deepEqual([con(false).formula, con(false).texto], ['mdrd-4', 'mayor o igual a 60']);
+    assert.match(D.FUENTES_CLINICAS.ckdarTope.cita, /mayor o igual a 60.*CKD-EPI \(2021\), se podrá informar hasta 90/);
+    for (const h of C.HECHOS) if (h.valores?.creatinina) assert.equal(h.valores.creatinina.trazable, true, h.id);
+  });
+});
+
 describe('el equipo', () => {
   const ve = (u, d) => D.queVe(u.quien, d, C.HOY);
   const uno = (id) => Q.losDelEquipo().find((u) => u.id === id);
+  it('una indicación no lleva un corte que no tenga fuente', () => {
+    for (const f of Object.values(D.FRASES)) assert.doesNotMatch(f.dice, /sobre 10|\d+ ?(kg|kilos|minutos)/, f.dice);
+  });
   it('el entrenador y la nutricionista nunca reciben el dato: solo frases de la lista, firmadas', () => {
     const frases = new Set(Object.values(D.FRASES).map((f) => f.dice));
     for (const id of ['entrenador', 'nutricion'])

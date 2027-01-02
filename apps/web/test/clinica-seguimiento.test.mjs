@@ -207,6 +207,24 @@ describe('lo que se lee', () => {
     assert.ok(texto(pintar('juntos')).includes(D.COINCIDE_NO_ES_CAUSA));
     assert.match(readFileSync(new URL('../src/app/nuevo/clinica/seguir-glucosa.tsx', import.meta.url), 'utf8'), /function UnDia[\s\S]*COINCIDE_NO_ES_CAUSA[\s\S]*function PorDedo/);
   });
+  it('del informe van sus cuatro medidas tal cual; el QT corregido va aparte y dice quién lo calculó', () => {
+    const t = texto(pintar('electro'));
+    const aparte = t.indexOf('Esto no está en el informe: lo calculó BE');
+    const delInforme = t.slice(t.indexOf('Las medidas de su informe'), aparte);
+    const papel = N.HECHOS.find((h) => h.id === C.ELECTRO.hecho).texto;
+    assert.ok(aparte > 0);
+    for (const n of [C.ELECTRO.latidos, C.ELECTRO.pr, C.ELECTRO.qrs, C.ELECTRO.qt]) assert.ok(new RegExp(`\\b${n}\\b`).test(delInforme) && papel.includes(String(n)), `${n}`);
+    const qt = D.qtCorregido({ qt: C.ELECTRO.qt, latidos: C.ELECTRO.latidos, sexo: N.PERSONA.sexo }).fridericia;
+    assert.ok(!delInforme.includes(String(qt)) && !papel.includes(String(qt)), 'el corregido no es del informe');
+    assert.match(t.slice(aparte), new RegExp(`QT corregido.*${qt} ms.*QT de ${C.ELECTRO.qt} y los ${C.ELECTRO.latidos} latidos.*Fridericia`));
+  });
+  it('un valor de 70 cuenta como bajo y la frase lo dice al derecho; la línea del sensor es el valor del medio', () => {
+    assert.equal(D.glucosaDelDedo([{ ...C.DEDO_DE_ERNESTO[0], valor: 70 }], C.ERNESTO.metaDelDedo).bajas.length, 1);
+    const fuente = readFileSync(new URL('../src/app/nuevo/clinica/seguir-glucosa.tsx', import.meta.url), 'utf8');
+    assert.match(fuente, /70 o menos ya es baja/);
+    assert.doesNotMatch(fuente, /desde 70|más común/);
+    assert.match(texto(sensor()), /La línea es el valor del medio a cada hora/);
+  });
   it('el trazo dice que no es el papel original, y el irregular, que no es de ella', () => {
     assert.match(texto(pintar('electro')), /No es el papel original/);
     assert.match(readFileSync(new URL('../src/app/nuevo/clinica/seguir-electro.tsx', import.meta.url), 'utf8'), /\{PERSONA\.nombre\} no tiene esto:/);
