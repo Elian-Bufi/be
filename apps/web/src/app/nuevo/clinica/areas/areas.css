@@ -140,8 +140,8 @@
 }
 
 .be-areas__sistema small {
+  display: block;
   font-size: inherit;
-  white-space: nowrap;
 }
 
 .be-areas__sistema:hover {

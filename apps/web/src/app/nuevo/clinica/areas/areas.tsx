@@ -31,7 +31,7 @@ import { Kinesiologia } from './kinesiologia';
 import { Laboratorio } from './laboratorio';
 import { cuantas, lasCosas, lasFrasesDe, loQueSeMuestra, NADA_PARA_MOSTRAR, soloIndicaciones, type PorSistema } from './lectura-areas';
 import { dondeSeVe, Lienzo, type LoQueSeVe } from './lienzo';
-import { marcasDelAro } from './mesa';
+import { LoMuyAltoDeHoy, marcasDelAro } from './mesa';
 import { historiaDeHoy, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Nutricion } from './nutricion';
 import { Reumatologia } from './reumatologia';
@@ -59,7 +59,12 @@ export function Areas() {
     const Suya = LA_MESA[mesa];
     return <Suya alVolver={volver} />;
   }
-  return <Entrada elegido={elegido} alElegir={setElegido} alAbrir={abrir} />;
+  return (
+    <>
+      <LoMuyAltoDeHoy quien={elegido?.que === 'quien' ? profesional(elegido.id) : null} />
+      <Entrada elegido={elegido} alElegir={setElegido} alAbrir={abrir} />
+    </>
+  );
 }
 
 /** Qué se enciende: lo del elegido o, sin elegir, los sistemas donde hay algo de ella. */

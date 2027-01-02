@@ -6,15 +6,15 @@
  * alrededor van los años, con una marca por papel: al recorrerlos, la hoja muestra lo que se sabía ese día. En las otras dos partes,
  * acompaña y enciende lo que se mira.
  */
-import { crucesDeRemedios, DICHO_DEL_NIVEL, FUENTES_CLINICAS, loQueDiceAlLado, serieDe, SI_ES_MUY_ALTA, versionesDe, vigentes, type Hecho, type Lugar } from '@be/domain/dist/clinica';
+import { crucesDeRemedios, DICHO_DEL_NIVEL, FUENTES_CLINICAS, loQueDiceAlLado, serieDe, versionesDe, vigentes, type Hecho, type Lugar } from '@be/domain/dist/clinica';
 import { useCallback, useMemo, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { Falla } from '../piezas/falla';
 import { Segmento } from '../piezas/segmento';
 import { useMedida } from '../piezas/usar-medida';
 import { Ventana } from '../piezas/ventana';
-import { laPresionDeHoy, loQueSeHizoHoy } from './areas/lectura-areas';
-import { historiaDeHoy, lasMuyAltas, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy } from './areas/memoria';
+import { loQueSeHizoHoy } from './areas/lectura-areas';
+import { historiaDeHoy, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy } from './areas/memoria';
 import { EQUIPO, HOJA, TOMA, VIENE, type Renglon } from './caso';
 import { Fecha } from './comunes';
 import { Cuerpo, type AdondeVa } from './cuerpo';
@@ -314,14 +314,6 @@ function LoDeHoyEnLasMesas() {
   return (
     <section className="be-clinica__elegido" aria-labelledby="clinica-hoy">
       <h2 id="clinica-hoy">Hoy, en las mesas</h2>
-      {lasMuyAltas(hoy).length ? (
-        <div className="be-mesa__urgente">
-          <p>
-            <Icono nombre="aviso" tamano={18} /> <strong>{laPresionDeHoy(hoy)!.dato.titulo}.</strong>
-          </p>
-          <p>{SI_ES_MUY_ALTA}</p>
-        </div>
-      ) : null}
       <ul>
         {van.map((x) => (
           <li key={x.que}>

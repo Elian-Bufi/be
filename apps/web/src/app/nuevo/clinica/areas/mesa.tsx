@@ -63,6 +63,23 @@ function LoQueNoEspera({ quien }: { quien: Profesional }) {
   ) : null;
 }
 
+/**
+ * Lo mismo en la ficha de ella, sea cual sea la sección: va arriba de todo, también en el teléfono. Cada mesa tiene el suyo.
+ * Si se mira como un profesional (`quien`), solo cuando la presión le toca.
+ */
+export function LoMuyAltoDeHoy({ quien = null }: { quien?: Profesional | null }) {
+  const hoy = useLoDeHoy();
+  const presion = lasMuyAltas(hoy).length ? laPresionDeHoy(hoy) : null;
+  return presion && (!quien || queVe(quien.quien, presion.dato, HOY).nivel === 'todo') ? (
+    <section className="be-mesa__urgente" aria-label="Para ver hoy">
+      <p>
+        <Icono nombre="aviso" tamano={18} /> <strong>{presion.dato.titulo}.</strong> {presion.dato.detalle}
+      </p>
+      <p>{SI_ES_MUY_ALTA}</p>
+    </section>
+  ) : null;
+}
+
 /** Cada documento una sola vez, aunque de él salgan varias cosas. */
 const sinRepetir = (fuentes: readonly FuenteALaVista[]): readonly FuenteALaVista[] => [...new Map(fuentes.map((f) => [f.url, f])).values()];
 /** Un bloque con su título. Las fuentes y los cuidados de una cuenta van un paso más adentro. */

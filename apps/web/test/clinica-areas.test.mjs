@@ -45,6 +45,7 @@ const Permisos = await import('../src/app/nuevo/clinica/permisos-de-nora.ts');
 const DeBe = await de('lo-de-be.ts');
 const { Historia } = await import('../src/app/nuevo/clinica/historia.tsx');
 const { SeguirPresion } = await import('../src/app/nuevo/clinica/seguir-presion.tsx');
+const { LoMuyAltoDeHoy } = await de('mesa.tsx');
 const Cardio = await de('cardiologia.tsx');
 const Nutri = await de('nutricion.tsx');
 const Clinica = await de('clinica-medica.tsx');
@@ -111,15 +112,31 @@ describe('una presión muy alta, de hoy', () => {
     const sigue = () => texto(pintar(SeguirPresion));
     assert.doesNotMatch(sigue(), /Hoy, en el consultorio/);
     tomar(p(138, 84), p(136, 82));
-    assert.match(sigue(), /Hoy, en el consultorio 137\/83 La tomó Enfermería hoy\./);
+    assert.match(sigue(), /Hoy, en el consultorio 137\/83 ?, el promedio de 138\/84 y 136\/82 ?\. La tomó Enfermería\./);
     M.empezarDeNuevo();
     tomar(p(190, 125), p(192, 126));
     for (const apagada of [false, true]) {
       if (apagada) Permisos.tocarElPermiso('presion');
       const t = sigue();
-      assert.match(t, /Hoy, en el consultorio Presión 192\/126, muy alta\. Hoy en Enfermería le dio 190\/125 y 192\/126\./);
-      assert.ok(t.includes(QUE_HACER) && t.indexOf(QUE_HACER) < t.indexOf(apagada ? 'no se ve' : 'Semana del'), 'antes que lo demás');
+      assert.ok(t.indexOf('191/125,5') > 0 && t.indexOf('191/125,5') < t.indexOf(apagada ? 'no se ve' : 'Semana del'), 'antes que lo demás');
     }
+  });
+  it('en la ficha va arriba de todo, en cualquier sección, y dice qué hacer', () => {
+    const arriba = () => texto(pintar(LoMuyAltoDeHoy));
+    assert.equal(arriba(), '');
+    tomar(p(138, 84), p(136, 82));
+    assert.equal(arriba(), '');
+    M.empezarDeNuevo();
+    tomar(p(190, 125), p(192, 126));
+    assert.match(arriba(), /Presión 192\/126, muy alta\. Hoy en Enfermería le dio 190\/125 y 192\/126\./);
+    assert.ok(arriba().includes(QUE_HACER));
+    // Mirando como alguien del equipo, solo si la presión le toca.
+    for (const [id, va] of [...MEDICOS.map((m) => [m, true]), ['enfermeria', true], ['nutricion', false], ['entrenador', false], ['kinesiologia', false]]) assert.equal(texto(pintar(LoMuyAltoDeHoy, { quien: S.profesional(id) })).includes(QUE_HACER), va, id);
+    assert.match(readFileSync(new URL('areas.tsx', CARPETA), 'utf8'), /<LoMuyAltoDeHoy quien=\{elegido\?\.que === 'quien' \? profesional\(elegido\.id\) : null\} \/>\n\s*<Entrada/);
+    // Una sola vez por pantalla, y antes que la sección: cada mesa de Las áreas trae el suyo.
+    assert.ok(!texto(pintar(Historia)).includes(QUE_HACER) && texto(pintar(SeguirPresion)).split(QUE_HACER).length === 2);
+    const ficha = readFileSync(new URL('../src/app/nuevo/clinica/clinica.tsx', import.meta.url), 'utf8');
+    assert.match(ficha, /<\/header>\n\s*\{ver === 'areas' \? null : <LoMuyAltoDeHoy \/>\}\n\s*\{ver === 'historia'/);
   });
   it('sin una toma muy alta no aparece en ningún lado', () => {
     tomar(p(180, 120), p(178, 118));
@@ -840,11 +857,9 @@ describe('la historia se entera de lo que se hizo hoy en las mesas', () => {
     for (const x of ['Miró creatinina Irene Sosa, Clínica médica', 'Presión 138,5/85, promedio de 138/85 y 139/85, en el brazo izquierdo Rosa Medina, Enfermería', 'Peso 61,8 kg Rosa Medina', 'La caja de levotiroxina que usa dice 50 µg Marcos Vega', 'Toma el metotrexato los sábados', 'hasta 95° Lucía Ferro']) assert.ok(t.includes(x), x);
     assert.ok(!t.includes(D.SI_ES_MUY_ALTA));
   });
-  it('una presión muy alta de hoy también se dice ahí', () => {
+  it('la presión de hoy se dice ahí, con sus dos tomas; si es muy alta, qué hacer va arriba de la ficha', () => {
     tomar(p(190, 125), p(192, 126));
-    const t = texto(enLaHistoria());
-    assert.match(t, /Presión 192\/126, muy alta\./);
-    assert.ok(t.includes(D.SI_ES_MUY_ALTA));
+    assert.match(texto(enLaHistoria()), /Presión 191\/125,5, promedio de 190\/125 y 192\/126/);
   });
   it('lo que se cerró ya no ofrece ver lo que quedó abierto', () => {
     const ofrece = () => (enLaHistoria().match(/Ver lo que quedó abierto/g) ?? []).length;

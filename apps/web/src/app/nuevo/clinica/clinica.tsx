@@ -17,6 +17,7 @@ import { EsperandoSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
 import { Segmento } from '../piezas/segmento';
 import { Areas } from './areas/areas';
+import { LoMuyAltoDeHoy } from './areas/mesa';
 import { HOY, PERSONA } from './caso';
 import { ERNESTO } from './caso-seguimiento';
 import './clinica.css';
@@ -101,6 +102,7 @@ export function Clinica() {
         </p>
         <Segmento etiqueta="Qué se mira" valor={ver} opciones={SECCIONES} alElegir={ir} />
       </header>
+      {ver === 'areas' ? null : <LoMuyAltoDeHoy />}
       {ver === 'historia' ? <Historia /> : ver === 'seguimiento' ? <Seguimiento parte={sigue} alElegir={setSigue} alAbrirAlOtro={() => ir(SENSOR)} /> : ver === 'explicar' ? <Explicar /> : ver === 'areas' ? <Areas /> : <Equipo />}
     </div>
   );
