@@ -19,6 +19,12 @@ export interface EnPantalla {
 export interface AdondeVa extends EnElCuerpo {
   readonly enPantalla?: EnPantalla;
   readonly medio?: number;
+  /** Un punto del cuerpo, en metros, que va en el centro: cuando lo que se mira no es una pieza entera. */
+  readonly punto?: readonly [number, number, number];
+  /** Cuánto se ve la piel; 1 es lo normal. */
+  readonly piel?: number;
+  /** Lo que se pone sobre el cuerpo. Lo arma `public/medir-3d/instrumentos.js`, que lo trae quien lo usa. */
+  readonly encima?: readonly { readonly que: string }[];
 }
 export interface CuerpoVivo {
   readonly pon: (p: AdondeVa) => void;
@@ -30,6 +36,8 @@ export interface CuerpoVivo {
   readonly viajar: (p: AdondeVa, ms: number, alLlegar?: () => void) => void;
   /** Dónde se ve ahora una pieza, y cuánto mide de verdad, en metros. */
   readonly donde: (pieza: string, lado?: 1 | -1) => EnPantalla & { readonly metros: number };
+  /** Dónde se ve ahora un punto del cuerpo. */
+  readonly enPantalla: (punto: readonly [number, number, number]) => EnPantalla;
   readonly girar: (radianes: number) => void;
   readonly acercar: (por: number) => void;
   readonly fuera: () => void;
@@ -80,7 +88,7 @@ export function Aro({ avance = null }: { avance?: number | null }) {
 }
 
 /** Lo mismo que se miraba, con otra cosa encendida: la cámara no tiene por qué moverse. */
-const mismaMirada = (a: AdondeVa, b: AdondeVa): boolean => (['alto', 'giro', 'arriba', 'centro', 'medio'] as const).every((k) => a[k] === b[k]) && String(a.foco) === String(b.foco);
+const mismaMirada = (a: AdondeVa, b: AdondeVa): boolean => (['alto', 'giro', 'arriba', 'centro', 'medio'] as const).every((k) => a[k] === b[k]) && String(a.foco) === String(b.foco) && String(a.punto) === String(b.punto);
 
 export function Cuerpo({
   mira,

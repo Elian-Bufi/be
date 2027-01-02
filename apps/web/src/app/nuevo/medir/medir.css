@@ -1,0 +1,256 @@
+/* Medir bien. Usa la disposición de BE Clínica: a la izquierda el cuerpo, a la derecha los pasos. */
+.be-medir .be-medir__elige,
+.be-medir .be-clinica__lee > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.be-medir__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  width: 100%;
+}
+
+.be-medir .be-medir__dice {
+  color: var(--tenue);
+}
+
+/* ─── El aro, un tramo por paso ─── */
+.be-medir__aro > [data-va] {
+  stroke: var(--ahora);
+  stroke-width: 1.1;
+}
+
+.be-medir__aro > [data-va='hecho'] {
+  opacity: 0.55;
+}
+
+.be-medir__aro > [data-va='espera'] {
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1.1;
+}
+
+.be-medir__aro .be-medir__brillo {
+  opacity: 0.25;
+}
+
+/* ─── Los nombres, al lado de su punto ─── */
+.be-medir .be-medir__nombres {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.be-medir__nombres > li {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--be-radio-chico);
+  background: var(--be-vidrio);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+/* ─── Los segundos antes de leer ─── */
+.be-medir .be-medir__cuenta {
+  position: absolute;
+  inset: 0.625rem 0.625rem auto auto;
+  display: grid;
+  justify-items: center;
+  min-width: 5.5rem;
+  padding: 0.375rem 0.75rem 0.5rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-vidrio);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-medir__cuenta > strong {
+  font-family: var(--be-titulo);
+  font-size: 2.5rem;
+  font-weight: 300;
+  line-height: 2.75rem;
+}
+
+.be-medir__cuenta[data-listo] > :is(strong, span) {
+  color: var(--ahora);
+}
+
+/* ─── Los pasos ─── */
+.be-medir__pasos {
+  display: grid;
+  width: 100%;
+}
+
+.be-medir__pasos > li > button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: var(--be-radio-chico);
+  background: none;
+  color: var(--tenue);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-medir__pasos > li > button:hover {
+  background: var(--be-velo);
+}
+
+.be-medir__pasos > li > button > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 50%;
+  font-family: var(--be-titulo);
+  font-size: 0.875rem;
+  font-style: normal;
+}
+
+.be-medir__pasos > li[data-hecho] > button > i {
+  border-color: var(--ahora);
+}
+
+.be-medir__pasos > li[data-va] > button {
+  color: var(--texto);
+  font-family: var(--be-titulo);
+  font-size: 1.1875rem;
+  line-height: 1.5rem;
+}
+
+.be-medir__pasos > li[data-va] > button > i {
+  border-color: var(--ahora);
+  color: var(--ahora);
+}
+
+.be-medir__pasos > li > p {
+  padding: 0 0 0.75rem 2.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.5625rem;
+}
+
+.be-medir__manejo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-medir__juntas {
+  display: grid;
+  width: 100%;
+}
+
+.be-medir__juntas > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--borde);
+}
+
+.be-medir__juntas strong {
+  font-family: var(--be-titulo);
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 2.125rem;
+}
+
+/* En el teléfono los pasos van en una fila de números, pegada al cuerpo: el nombre del que va ya está sobre la figura. */
+@container (max-width: 52rem) {
+  .be-medir > header > .be-nota,
+  .be-medir__titulo > h2 {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .be-medir .be-clinica__lamina {
+    height: clamp(17rem, 46dvh, 26rem);
+  }
+
+  .be-medir .be-medir__dice {
+    order: 3;
+  }
+
+  .be-medir .be-clinica__lee .be-nota {
+    order: 4;
+  }
+
+  .be-medir__pasos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0;
+  }
+
+  .be-medir__pasos > li {
+    display: contents;
+  }
+
+  .be-medir__pasos > li > button {
+    gap: 0.5rem;
+    width: auto;
+    min-width: 2.75rem;
+    justify-content: center;
+  }
+
+  .be-medir__pasos > li > button > span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .be-medir__pasos > li[data-va] > button > i {
+    background: var(--ahora);
+    color: var(--fondo);
+  }
+
+  .be-medir__pasos > li > p {
+    flex-basis: 100%;
+    order: 1;
+    padding: 0.125rem 0 0.25rem;
+  }
+}
+
+/* Con la letra al doble, los cuatro controles del cuerpo entran en una fila y cada acción ocupa su renglón. */
+@container (max-width: 15rem) {
+  .be-medir .be-clinica__manejo {
+    gap: 0.125rem;
+    inset-block-end: 0.25rem;
+  }
+
+  .be-medir .be-clinica__manejo > .be-redondo {
+    width: 2.25rem;
+    min-width: 0;
+    height: 2.25rem;
+    min-height: 0;
+  }
+
+  .be-medir__manejo > button {
+    width: 100%;
+    padding-inline: 0.5rem;
+  }
+}
