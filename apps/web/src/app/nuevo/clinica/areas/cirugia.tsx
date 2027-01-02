@@ -5,82 +5,23 @@
  * Lo que se pregunta al abrir: para el día de la operación, ¿qué falta y quién lo tiene en la mano?
  * Lo contesta Nora acostada, vista de arriba, con las ocho áreas que la preparan alrededor: cada una con lo suyo, lleno o vacío.
  * - **El hombro lo opera Traumatología, no Cirugía.** De esta área hay una sola cosa, la vesícula de 1994, y la contó ella: se dice.
- * - Lo que falta sale de la historia, de lo que quedó abierto y de lo que hoy marcaron las demás mesas. Acá no se agrega nada.
+ * - Muestra entera la lista de `antes-de-operar.ts`: las otras mesas muestran de ahí lo suyo.
  * - No dice con qué técnica, ni qué riesgo tiene, ni qué hacer con un remedio.
  */
-import type { Historia, IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
 import { useMemo, useState } from 'react';
 import { useMedida } from '../../piezas/usar-medida';
 import { Ventana } from '../../piezas/ventana';
-import { DEL_HOMBRO, HOY, VIENE } from '../caso';
 import { Papel } from '../historia';
 import { cuando, loAbierto } from '../lectura';
-import { enAniosYMeses, fuentesDeAreas, sinMirar } from './lectura-areas';
+import { faltanDe, LA_OPERACION, losQueLaPreparan, type AlLado } from './antes-de-operar';
+import { enAniosYMeses, fuentesDeAreas } from './lectura-areas';
 import { Lienzo, useLugares, type LoQueSeVe } from './lienzo';
-import { historiaDeHoy, useLoDeHoy, type LoDeHoy } from './memoria';
+import { historiaDeHoy, useLoDeHoy } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
 
 const YO = profesional('cirugia');
-const [LA_CONSULTA, LA_OPERACION] = [VIENE[0].fecha, VIENE[1].fecha];
 
-export interface EnLaMano {
-  /** Como entra en su tarjeta. */
-  readonly corto: string;
-  readonly que: string;
-  readonly dice: string;
-  readonly esta: boolean;
-  /** Los papeles que lo dicen. */
-  readonly de?: readonly string[];
-  readonly fuentes?: readonly IdFuenteDeLasAreas[];
-  /** Qué cosas abiertas de la historia son, si son. */
-  readonly abiertas?: readonly string[];
-}
-export interface AlLado {
-  readonly id: 'anestesia' | 'cardiologia' | 'clinica' | 'reumatologia' | 'traumatologia' | 'cirugia' | 'enfermeria' | 'endocrinologia';
-  readonly hace?: string;
-  readonly tiene: readonly EnLaMano[];
-}
-/** Las ocho, en el lugar en que se paran: Anestesia en la cabeza y quien opera del lado del hombro. */
-export function losQueLaPreparan(historia: Historia, hoy: Pick<LoDeHoy, 'listo' | 'contesto'>): readonly AlLado[] {
-  const abiertas = loAbierto(historia);
-  const cerrada = (id: string) => !abiertas.some((a) => a.id === id);
-  const loQueDice = (id: string) => abiertas.find((a) => a.id === id)?.dice ?? 'Ya está.';
-  const leido = !sinMirar(historia, 'creatinina') && !sinMirar(historia, 'hemoglobina');
-  const firmado = hoy.listo.includes('consentimiento');
-  const explicado = hoy.listo.includes('ayuno') && hoy.listo.includes('banio');
-  return [
-    { id: 'anestesia', hace: 'La duerme y la cuida.', tiene: [{ corto: 'Su consulta, 14\u00a0ene', que: 'Su consulta', dice: `Es el ${cuando(LA_CONSULTA)}. Todavía no la vio.`, esta: HOY > LA_CONSULTA }] },
-    {
-      id: 'cardiologia',
-      tiene: [
-        { corto: 'El electro', que: 'El electrocardiograma', dice: 'Del 26 nov, sin alteraciones.', esta: true, de: ['electro'] },
-        { corto: 'Su consulta, 3\u00a0dic', que: 'Su consulta', dice: 'El 3 dic anotó que puede operarse. No nombra el análisis.', esta: true, de: ['antes-de-operar'] },
-      ],
-    },
-    {
-      id: 'clinica',
-      tiene: [
-        { corto: 'Leer el análisis', que: 'Leer el análisis del 24 nov', dice: leido ? 'Ya lo leyeron hoy.' : 'Tiene algo fuera de su rango que nadie leyó.', esta: leido, de: ['l7'], abiertas: ['creatinina', 'hemoglobina'] },
-        { corto: 'La alergia a la dipirona', que: 'Confirmar la alergia a la dipirona', dice: loQueDice('alergia'), esta: cerrada('alergia'), de: ['dipirona', 'guardia'], fuentes: ['quirofanoAlergias'], abiertas: ['alergia'] },
-      ],
-    },
-    { id: 'reumatologia', tiene: [{ corto: 'Metotrexato y prednisona', que: 'Qué hacer ese día con el metotrexato y la prednisona', dice: 'Los indicó Reumatología. Ningún papel lo dice.', esta: false, de: ['control-25'], fuentes: ['prednisonaTarjeta'] }] },
-    {
-      id: 'traumatologia',
-      hace: 'La opera.',
-      tiene: [
-        { corto: 'Los estudios', que: 'Los estudios del hombro', dice: `Radiografía, ecografía y resonancia. La última, del ${cuando(DEL_HOMBRO[1].fecha)}.`, esta: true, de: ['rx', 'eco-hombro', 'resonancia'] },
-        { corto: 'El consentimiento', que: 'El consentimiento firmado', dice: firmado ? 'Enfermería lo marcó listo hoy.' : 'No hay ninguno cargado.', esta: firmado, fuentes: ['quirofanoConsentimiento'] },
-        { corto: 'El ibuprofeno', que: 'Revisar el ibuprofeno de la guardia', dice: loQueDice('ibuprofeno'), esta: cerrada('ibuprofeno'), de: ['guardia', 'kine-2'], abiertas: ['ibuprofeno'] },
-      ],
-    },
-    { id: 'cirugia', tiene: [{ corto: 'El papel de 1994', que: 'El papel de la operación de 1994', dice: 'Anestesia le va a preguntar cómo le fue esa vez, y solo está lo que contó ella.', esta: cerrada('papel-del-94'), de: ['vesicula'], abiertas: ['papel-del-94'] }] },
-    { id: 'enfermeria', tiene: [{ corto: 'El ayuno y el baño', que: 'Explicarle el ayuno y el baño', dice: explicado ? 'Los marcó listos hoy.' : 'Nadie anotó que se los explicó.', esta: explicado }] },
-    { id: 'endocrinologia', tiene: [{ corto: 'La levotiroxina', que: 'Qué dosis de levotiroxina toma', dice: `${loQueDice('levotiroxina')}${hoy.contesto.caja ? ` La caja que usa dice ${hoy.contesto.caja}: lo vio Farmacia hoy.` : ''}`, esta: cerrada('levotiroxina'), de: ['tiroides-26', 'antes-de-operar'], abiertas: ['levotiroxina'] }] },
-  ];
-}
-export const faltanDe = (a: AlLado): readonly EnLaMano[] => a.tiene.filter((t) => !t.esta);
 const elPedido = (a: AlLado): string => `Para la operación del ${cuando(LA_OPERACION)} falta: ${faltanDe(a).map((t) => t.que.charAt(0).toLowerCase() + t.que.slice(1)).join('; ')}.`;
 
 export function Cirugia({ alVolver }: { alVolver: () => void }) {

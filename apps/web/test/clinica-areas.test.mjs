@@ -56,6 +56,7 @@ const Anes = await de('anestesia.tsx');
 const Ima = await de('imagenes.tsx');
 const Reuma = await de('reumatologia.tsx');
 const Ciru = await de('cirugia.tsx');
+const Antes = await de('antes-de-operar.ts');
 const Entre = await de('entrenamiento.tsx');
 const { Entrada, yaElegida } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
@@ -226,12 +227,12 @@ describe('reumatología', () => {
 
 describe('cirugía', () => {
   const t = () => texto(mesa(Ciru.Cirugia));
-  const van = () => Ciru.losQueLaPreparan(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
-  const faltan = () => van().flatMap((a) => Ciru.faltanDe(a).map((x) => x.corto));
+  const van = () => Antes.losQueLaPreparan(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
+  const faltan = () => van().flatMap((a) => Antes.faltanDe(a).map((x) => x.corto));
   it('dice cuántas cosas faltan y en manos de cuántas áreas, y son las que muestra', () => {
-    assert.deepEqual(faltan(), ['Su consulta, 14\u00a0ene', 'Leer el análisis', 'La alergia a la dipirona', 'Metotrexato y prednisona', 'El consentimiento', 'El ibuprofeno', 'El papel de 1994', 'El ayuno y el baño', 'La levotiroxina']);
-    assert.match(t(), /Para operarla el 11 feb 2027 faltan 9 cosas, en manos de 7 áreas\. La opera Traumatología\./);
-    assert.equal((mesa(Ciru.Cirugia).match(/: falta\.<\/span>/g) ?? []).length, 9);
+    assert.deepEqual(faltan(), ['Su consulta, 14\u00a0ene', 'Leer el análisis', 'La alergia a la dipirona', 'Metotrexato y prednisona', 'El consentimiento', 'El ibuprofeno', 'El papel de 1994', 'El ayuno', 'El baño previo', 'La levotiroxina']);
+    assert.match(t(), /Para operarla el 11 feb 2027 faltan 10 cosas, en manos de 7 áreas\. La opera Traumatología\./);
+    assert.equal((mesa(Ciru.Cirugia).match(/: falta\.<\/span>/g) ?? []).length, 10);
   });
   it('de Cirugía hay una sola cosa, y lo que no se sabe de ella queda vacío', () => {
     assert.deepEqual(C.HECHOS.filter((h) => h.clase === 'cirugia' || h.autor.area === 'cirugia').map((h) => h.id), ['vesicula']);
@@ -257,12 +258,39 @@ describe('cirugía', () => {
   it('lo que hacen las otras mesas la va llenando', () => {
     M.tenerListo('consentimiento', true);
     M.tenerListo('ayuno', true);
-    assert.equal(faltan().length, 8, 'el ayuno sin el baño no alcanza');
+    assert.equal(faltan().length, 8);
     M.tenerListo('banio', true);
     M.mirarUnResultado('creatinina', true, 'clinica');
     assert.ok(faltan().includes('Leer el análisis'), 'falta la hemoglobina');
     M.mirarUnResultado('hemoglobina', true, 'clinica');
     assert.match(t(), /faltan 6 cosas, en manos de 6 áreas/);
+  });
+  it('la cuenta es una sola: cada mesa dice cuántas son suyas de las mismas que cuenta Cirugía, y son las que muestra', () => {
+    const LA_DE = { enfermeria: Enfe.Enfermeria, traumatologia: Trauma.Traumatologia };
+    const seComparan = (cuando) => {
+      const todas = Number(/falta(?:n (\d+) cosas| una cosa), en manos/.exec(t())[1] ?? 1);
+      assert.equal(todas, faltan().length, cuando);
+      for (const [id, pieza] of Object.entries(LA_DE)) {
+        const suyas = Antes.faltanDe(van().find((a) => a.id === id)).length;
+        const d = texto(mesa(pieza));
+        if (suyas) assert.match(d, new RegExp(`De las ${todas} cosas que faltan, ${suyas === 1 ? 'una es tuya' : `${suyas} son tuyas`}\\.`), `${id}, ${cuando}`);
+        else assert.match(d, new RegExp(`Lo tuyo ya está\\. Faltan ${todas} cosas, de otras áreas\\.`), `${id}, ${cuando}`);
+        for (const x of van().find((a) => a.id === id).tiene) assert.ok(d.includes(x.que), `${id}: ${x.que}`);
+      }
+    };
+    seComparan('al entrar');
+    M.tenerListo('ayuno', true);
+    seComparan('con el ayuno');
+    M.tenerListo('consentimiento', true);
+    seComparan('con el consentimiento');
+    M.tenerListo('banio', true);
+    M.mirarUnResultado('creatinina', true, 'traumatologia');
+    M.mirarUnResultado('hemoglobina', true, 'traumatologia');
+    seComparan('con lo de Enfermería entero');
+  });
+  it('los estudios del hombro están, y Enfermería no los pide', () => {
+    assert.equal(Antes.unaDeEllas(van(), 'estudios').esta, true);
+    assert.doesNotMatch(texto(mesa(Enfe.Enfermeria)), /estudios del hombro/);
   });
   it('no dice con qué técnica, ni qué riesgo tiene la operación, ni qué hacer con un remedio', () => {
     assert.doesNotMatch(t(), /artrosc|laparosc|\bASA\b|riesgo (bajo|medio|moderado|alto|quir)|puntaje|suspend|dejar de tomar|conviene/i);
@@ -677,7 +705,7 @@ describe('cada mesa', () => {
     assert.match(texto(entrada(null)), /Presión 138,5\/85, de hoy.*Peso 61,8/);
     for (const id of ['entrenador', 'nutricion']) assert.doesNotMatch(texto(comoLaVe(id)), /138,5|61,8/, id);
     M.tenerListo('consentimiento', true);
-    assert.match(texto(mesa(Enfe.Enfermeria)), /Para la operación faltan 3 cosas: los estudios del hombro, el ayuno, el baño previo/);
+    assert.match(texto(mesa(Enfe.Enfermeria)), /Para la operación, a Enfermería le falta explicarle el ayuno y explicarle el baño previo\./);
   });
   it('anestesia: está lleno lo que tiene papel, y lo que se contradice es lo que dicen los dos papeles', () => {
     const p = Anes.losPuntos(M.historiaDeHoy([]), M.loDeHoy());

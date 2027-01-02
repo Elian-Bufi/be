@@ -15,10 +15,11 @@ import { Icono } from '../../../../components/icono';
 import { Campo, Casilla } from '../../piezas/campo';
 import { Segmento } from '../../piezas/segmento';
 import { conVariables } from '../../piezas/variables';
-import { DATOS, HOY, VIENE } from '../caso';
+import { DATOS, HOY } from '../caso';
 import { Fuentes } from '../comunes';
 import { cuando, escrito, fuentesDe } from '../lectura';
 import { EN_EL_CONSULTORIO as CONSULTORIO } from '../caso-seguimiento';
+import { cuantasSonTuyas, faltanDe, LA_OPERACION, losQueLaPreparan, unaDeEllas } from './antes-de-operar';
 import { conSigno, diasDesde, diaYMes, enAniosYMeses, enLista, fuentesDeAreas, laPresion, numero } from './lectura-areas';
 import { useLoDeBe } from './lo-de-be';
 import { corregirElControl, escribirElControl, guardarElControl, historiaDeHoy, lasMuyAltas, tenerListo, tomarlaDeNuevo, useLoDeHoy, type Aviso, type LoDeHoy, type LoQueSeEscribe } from './memoria';
@@ -57,13 +58,6 @@ export function losControles({ control }: Pick<LoDeHoy, 'control'>, enCasa: read
   return [...[...casa, aca].sort((a, b) => (a.cuando < b.cuando ? -1 : 1)), { id: 'hoy', cuando: HOY, donde: 'Hoy', corte: CORTE_ACA, vale: control?.presion ?? null, sabe: control ? (['brazo', 'dos', ...control.como] as IdDeComo[]) : [] }];
 }
 
-/** Lo que hay que tener antes de entrar. `hay`: lo que ya dice un papel. */
-const ANTES = [
-  { id: 'consentimiento', que: 'El consentimiento firmado', falta: 'No está cargado' },
-  { id: 'estudios', que: 'Los estudios del hombro, para tenerlos a la vista en el quirófano', falta: 'Pedírselos a Traumatología' },
-  { id: 'ayuno', que: 'El ayuno, explicado', falta: 'Desde qué hora, lo dice Anestesia' },
-  { id: 'banio', que: 'El baño previo, explicado', falta: 'Según el protocolo del centro' },
-] as const;
 const ESE_DIA = ['Preguntarle su nombre, qué le operan y de qué lado', 'El lado marcado en la piel', 'Preguntarle a qué es alérgica, aunque esté anotado', 'Las uñas sin esmalte'] as const;
 /** La escala de siempre. Si un valor no entra con su número, se agranda. */
 const [PISO, TECHO] = [60, 165];
@@ -113,8 +107,10 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
     const v = queVe(YO.quien, d, HOY);
     return v.nivel === 'todo' || v.nivel === 'su-parte' ? [{ id: d.id, ...v }] : [];
   });
-  const faltan = ANTES.filter((a) => !hoy.listo.includes(a.id));
-  const operacion = VIENE[1].fecha;
+  const laPreparan = losQueLaPreparan(historia, hoy);
+  const lasMias = laPreparan.find((a) => a.id === 'enfermeria')!;
+  const consentimiento = unaDeEllas(laPreparan, 'consentimiento');
+  const faltan = faltanDe(lasMias);
   return (
     <Mesa
       quien={YO}
@@ -138,23 +134,21 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
         </>
       }
     >
-      <Bloque titulo={`Antes de la operación, en ${-diasDesde(operacion)} días`} cuidado="La lista es la de verificación del Ministerio de Salud. Cada centro le suma su protocolo." fuentes={fuentesDeAreas('quirofanoConsentimiento')}>
+      <Bloque titulo={`Antes de la operación, en ${-diasDesde(LA_OPERACION)} días`} cuidado="La lista es la de verificación del Ministerio de Salud. Cada centro le suma su protocolo." fuentes={fuentesDeAreas('quirofanoConsentimiento')}>
+        <p>{cuantasSonTuyas(laPreparan, 'enfermeria')}</p>
         <ul className="be-preguntas">
           <li data-ya="">
-            Hombro derecho, el {cuando(operacion)}
+            Hombro derecho, el {cuando(LA_OPERACION)}
             <small>Lo anotó Traumatología</small>
           </li>
-          {ANTES.map((a) => {
-            const ya = hoy.listo.includes(a.id);
-            return (
-              <li key={a.id} data-ya={ya ? '' : undefined}>
-                <button type="button" aria-pressed={ya} onClick={() => tenerListo(a.id, !ya)}>
-                  {a.que}
-                  <small>{ya ? 'Listo, de hoy' : a.falta}</small>
-                </button>
-              </li>
-            );
-          })}
+          {[...lasMias.tiene, consentimiento].map((a) => (
+            <li key={a.id} data-ya={a.esta ? '' : undefined}>
+              <button type="button" aria-pressed={a.esta} onClick={() => tenerListo(a.id, !a.esta)}>
+                {a.que}
+                <small>{a.esta ? 'Listo, de hoy' : a === consentimiento ? `${a.dice} Lo trae Traumatología` : a.dice}</small>
+              </button>
+            </li>
+          ))}
         </ul>
       </Bloque>
       <Bloque titulo="Ese mismo día" fuentes={fuentesDeAreas('quirofanoAlergias', 'quirofanoUnias')}>
@@ -195,7 +189,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
             id: 'enfermeria-turno',
             de: 'enfermeria',
             para: 'enfermeria',
-            dice: `${hoy.control ? `Presión de hoy, ${laPresion(hoy.control.presion)}, en el brazo ${hoy.control.brazo}.${muyAltas.length ? ` Le dio ${enLista(muyAltas)}, muy alta.` : ''}` : 'La presión de hoy queda sin tomar.'} ${faltan.length ? `Para la operación ${faltan.length === 1 ? 'falta una cosa' : `faltan ${faltan.length} cosas`}: ${faltan.map((f) => f.que.toLowerCase().split(',')[0]).join(', ')}.` : 'Para la operación ya está todo lo de antes.'}`,
+            dice: `${hoy.control ? `Presión de hoy, ${laPresion(hoy.control.presion)}, en el brazo ${hoy.control.brazo}.${muyAltas.length ? ` Le dio ${enLista(muyAltas)}, muy alta.` : ''}` : 'La presión de hoy queda sin tomar.'} ${faltan.length ? `Para la operación, a Enfermería le falta ${enLista(faltan.map((f) => f.que.toLowerCase()))}.` : 'Para la operación, lo de Enfermería ya está.'}${consentimiento.esta ? '' : ' El consentimiento, de Traumatología, todavía no está cargado.'}`,
           }}
           texto="Dejárselo al turno siguiente"
         />

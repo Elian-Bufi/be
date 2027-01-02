@@ -14,10 +14,11 @@ import { Icono } from '../../../../components/icono';
 import { Segmento } from '../../piezas/segmento';
 import { useMedida } from '../../piezas/usar-medida';
 import { Ventana } from '../../piezas/ventana';
-import { ANOTADO, DEL_HOMBRO, VIENE } from '../caso';
+import { DEL_HOMBRO } from '../caso';
 import type { CuerpoVivo } from '../cuerpo';
 import { Papel } from '../historia';
 import { cuando } from '../lectura';
+import { cuantasSonTuyas, LA_OPERACION, losQueLaPreparan, unaDeEllas, type EnLaMano } from './antes-de-operar';
 import { BRAZO_MEDIDO, EL_OTRO_BRAZO } from './caso-areas';
 import { diasDesde, enAniosYMeses, fuentesDeAreas, lasFrasesDe, sinMirar } from './lectura-areas';
 import { dondeSeVe, Lienzo, type LoQueSeVe } from './lienzo';
@@ -37,18 +38,16 @@ export const ESTUDIOS = [
 type IdDeEstudio = (typeof ESTUDIOS)[number]['id'];
 /** Los tres valores del análisis que pidió esta mesa. */
 const LOS_QUE_PIDIO: readonly ValorQueSeMiraHoy[] = ['creatinina', 'hemoglobina', 'potasio'];
-const LA_OPERACION = VIENE[1].fecha;
 
 export function Traumatologia({ alVolver }: { alVolver: () => void }) {
   const hoy = useLoDeHoy();
   const historia = useMemo(() => historiaDeHoy(hoy.mirados), [hoy.mirados]);
   const [cual, setCual] = useState<IdDeEstudio>('resonancia');
-  const [papel, setPapel] = useState<{ readonly id: string; readonly titulo: string } | null>(null);
+  const [papel, setPapel] = useState<LosPapeles | null>(null);
   const estudio = ESTUDIOS.find((e) => e.id === cual)!;
   const delGimnasio = useMemo(() => lasFrasesDe(profesional('entrenador').quien, hoy), [hoy]);
   const suyas = (l: typeof delGimnasio.puede) => l.filter((f) => !f.nueva);
   const medido = BRAZO_MEDIDO.at(-1)!;
-  const ibuprofeno = ANOTADO.find((a) => a.id === 'ibuprofeno')!;
   return (
     <>
       <Mesa
@@ -64,14 +63,13 @@ export function Traumatologia({ alVolver }: { alVolver: () => void }) {
         costado={
           <>
             <ElCamino historia={historia} alAbrir={setPapel} />
-            <Bloque titulo="Para hoy">
-              <ul className="be-mesa__lista">
-                <LoQueLeDejaronHoy para="traumatologia" />
-                <li>
-                  <strong>{ibuprofeno.titulo}.</strong> {ibuprofeno.dice}
-                </li>
-              </ul>
-            </Bloque>
+            {hoy.avisos.some((a) => a.para === 'traumatologia') ? (
+              <Bloque titulo="Para hoy">
+                <ul className="be-mesa__lista">
+                  <LoQueLeDejaronHoy para="traumatologia" />
+                </ul>
+              </Bloque>
+            ) : null}
           </>
         }
       >
@@ -127,52 +125,60 @@ export function Traumatologia({ alVolver }: { alVolver: () => void }) {
       </Mesa>
       {papel ? (
         <Ventana ancho="cajon" titulo={papel.titulo} bajada="De dónde sale" queMuestra={papel.titulo} alCerrar={() => setPapel(null)}>
-          <Papel historia={historia} id={papel.id} />
+          {papel.ids.map((id) => (
+            <Papel key={id} historia={historia} id={id} />
+          ))}
         </Ventana>
       ) : null}
     </>
   );
 }
 
-/** Lo que tiene que estar antes de operarla, en orden. Lleno lo que está; vacío lo que falta. */
-function ElCamino({ historia, alAbrir }: { historia: ReturnType<typeof historiaDeHoy>; alAbrir: (p: { readonly id: string; readonly titulo: string }) => void }) {
+interface LosPapeles {
+  readonly titulo: string;
+  readonly ids: readonly string[];
+}
+/** Lo suyo de la lista de antes de operar y, aparte, lo de otras áreas que quien opera espera ver. Lleno lo que está; vacío lo que falta. */
+function ElCamino({ historia, alAbrir }: { historia: ReturnType<typeof historiaDeHoy>; alAbrir: (p: LosPapeles) => void }) {
   const hoy = useLoDeHoy();
-  const sinLeer = sinMirar(historia, 'creatinina') || sinMirar(historia, 'hemoglobina');
+  const van = losQueLaPreparan(historia, hoy);
   const suyos = LOS_QUE_PIDIO.filter((v) => loMiroHoy(hoy, v) === 'traumatologia');
-  const quien = loMiroHoy(hoy, 'creatinina');
   const mirar = (va: boolean) => LOS_QUE_PIDIO.filter((v) => !va || !loMiroHoy(hoy, v)).forEach((v) => mirarUnResultado(v, va, 'traumatologia'));
-  const pasos: readonly { readonly que: string; readonly dice: string; readonly esta: boolean; readonly papel?: string; readonly boton?: 'mirar' }[] = [
-    { que: 'Análisis de sangre', dice: sinLeer ? 'Llegaron el 24 nov. Creatinina y hemoglobina, fuera de su rango: nadie los miró.' : quien === 'traumatologia' ? 'Los miraste hoy.' : 'Del 24 nov. Ya los miraron hoy.', esta: !sinLeer, papel: 'l7', boton: 'mirar' },
-    { que: 'Electrocardiograma', dice: 'Del 26 nov, sin alteraciones.', esta: true, papel: 'electro' },
-    { que: 'Cardiología', dice: 'El 3 dic anotó que puede operarse. No nombra los análisis.', esta: true, papel: 'antes-de-operar' },
-    { que: 'Consentimiento por escrito', dice: 'No hay ninguno cargado.', esta: false },
-    { que: 'Anestesia', dice: `La ve el ${cuando(VIENE[0].fecha)}.`, esta: false },
-  ];
+  const uno = (p: EnLaMano, que: string = p.que) => {
+    const seMira = p.id === 'analisis' && (!p.esta || suyos.length > 0);
+    return (
+      <li key={p.id} data-esta={p.esta ? '' : undefined}>
+        <strong>{que}</strong>
+        <span>{seMira && suyos.length ? 'Los miraste hoy.' : p.dice}</span>
+        {p.de ? (
+          <span className="be-mesa__acciones">
+            {seMira ? (
+              <button type="button" className={`be-boton be-boton--compacto ${suyos.length ? 'be-boton--quieto' : ''}`} onClick={() => mirar(!suyos.length)}>
+                {suyos.length ? null : <Icono nombre="tilde" tamano={18} />}
+                {suyos.length ? 'Deshacer' : 'Los miré'}
+              </button>
+            ) : null}
+            <button type="button" className={`be-boton be-boton--compacto ${seMira ? 'be-boton--secundario' : 'be-boton--quieto'}`} aria-haspopup="dialog" onClick={() => alAbrir({ ids: p.de!, titulo: que })}>
+              Ver<span className="visualmente-oculto">: {que}</span>
+            </button>
+          </span>
+        ) : null}
+      </li>
+    );
+  };
   return (
     <Bloque titulo={`Faltan ${-diasDesde(LA_OPERACION)} días para la operación`} cuidado="La ley 26.529 pide que el consentimiento para una operación sea por escrito y firmado." fuentes={fuentesDeAreas('consentimiento')}>
+      <p>{cuantasSonTuyas(van, 'traumatologia')}</p>
+      <ol className="be-camino">{van.find((a) => a.id === 'traumatologia')!.tiene.map((p) => uno(p))}</ol>
+      <h4>De otras áreas</h4>
       <ol className="be-camino">
-        {pasos.map((p) => (
-          <li key={p.que} data-esta={p.esta ? '' : undefined}>
-            <strong>{p.que}</strong>
-            <span>{p.dice}</span>
-            {p.papel ? (
-              <span className="be-mesa__acciones">
-                {p.boton && (sinLeer || suyos.length) ? (
-                  <button type="button" className={`be-boton be-boton--compacto ${suyos.length ? 'be-boton--quieto' : ''}`} onClick={() => mirar(!suyos.length)}>
-                    {suyos.length ? null : <Icono nombre="tilde" tamano={18} />}
-                    {suyos.length ? 'Deshacer' : 'Los miré'}
-                  </button>
-                ) : null}
-                <button type="button" className={`be-boton be-boton--compacto ${p.boton ? 'be-boton--secundario' : 'be-boton--quieto'}`} aria-haspopup="dialog" onClick={() => alAbrir({ id: p.papel!, titulo: p.que })}>
-                  Ver<span className="visualmente-oculto"> el papel de {p.que}</span>
-                </button>
-              </span>
-            ) : null}
-          </li>
-        ))}
+        {uno(unaDeEllas(van, 'analisis'), 'Los análisis que pediste')}
+        {uno(unaDeEllas(van, 'electro'))}
+        {uno(unaDeEllas(van, 'consulta-cardiologia'), 'La consulta de Cardiología')}
+        {uno(unaDeEllas(van, 'consulta-anestesia'), 'La consulta de Anestesia')}
         <li data-fin="">
           <strong>{cuando(LA_OPERACION)}</strong>
-          <span>La operación</span>
+          <span>La operación. La lista entera está en la mesa de Cirugía.</span>
         </li>
       </ol>
     </Bloque>
