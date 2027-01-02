@@ -117,7 +117,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
       quien={YO}
       alVolver={alVolver}
       dice={muyAltas.length ? `Hoy le dio ${enLista(muyAltas)}: es muy alta. ${avisados.length ? `Ya le avisaste a ${enLista(avisados.map((a) => profesional(a.para).nombre))}.` : 'Se avisa hoy.'}` : hoy.control ? `Hoy, ${laPresion(hoy.control.presion)}. ${primera && ultima ? `En casa venía de ${laPresion(primera.vale)} a ${laPresion(ultima.vale)}` : `En el consultorio, ${laPresion(CONSULTORIO)} el ${cuando(CONSULTORIO.fecha)}`}.` : `${primera && ultima ? `En casa pasó de ${laPresion(primera.vale)} a ${laPresion(ultima.vale)} en ${enAniosYMeses(primera.cuando, ultima.cuando)}` : `En el consultorio dio ${laPresion(CONSULTORIO)} el ${cuando(CONSULTORIO.fecha)}`}. Hoy falta tomarla.`}
-      dibujo={<LaPresion controles={controles} cual={cual} alElegir={setCual} seEscribe={!hoy.control && hoy.escribe.van.flat().some(Boolean)} />}
+      dibujo={<LaPresion controles={controles} cual={cual} alElegir={setCual} />}
       costado={
         <>
           {alEscribir ? null : alerta}
@@ -201,7 +201,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
   );
 }
 
-function LaPresion({ controles, cual, alElegir, seEscribe }: { controles: readonly Control[]; cual: string; alElegir: (id: string) => void; seEscribe: boolean }) {
+function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[]; cual: string; alElegir: (id: string) => void }) {
   const alto = laEscala(controles);
   return (
     <>
@@ -228,7 +228,7 @@ function LaPresion({ controles, cual, alElegir, seEscribe }: { controles: readon
                   <span>{numero(c.vale.baja)}</span>
                 </b>
               ) : (
-                <em>{seEscribe ? 'Sin guardar' : 'Falta'}</em>
+                <em>Falta</em>
               )}
             </span>
             {COMO_SE_TOMA.map((x) => (

@@ -91,7 +91,6 @@ describe('una presión muy alta, de hoy', () => {
     const t = enfe();
     assert.ok(t.includes(QUE_HACER));
     assert.match(t, /Hoy le dio 191\/125: es muy alta\. Se avisa hoy/);
-    assert.match(t, /31 dic Sin guardar/);
     assert.ok(t.indexOf(QUE_HACER) < t.indexOf('Guardar la toma'));
     for (const [van, dice] of [[['181', ''], '181 de alta'], [['150', '121'], '150/121'], [['180', '120'], null], [['18', '12'], null], [['80', '130'], null], [['999', ''], null]]) assert.deepEqual(Enfe.loMuyAltoEscrito([van]), dice ? [dice] : [], van.join('/'));
   });

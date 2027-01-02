@@ -3300,6 +3300,11 @@
   position: static;
 }
 
+.be-areas__cuerpo .be-areas__espera .icono circle {
+  fill: currentColor;
+  stroke: none;
+}
+
 .be-areas__espera .icono path {
   fill: none;
   stroke: currentColor;
@@ -3988,10 +3993,12 @@
 @container (max-width: 18rem) {
   .be-controles {
     grid-template-columns: 4.5rem repeat(var(--cuantos), minmax(0, 1fr));
+    height: 31rem;
   }
 
+  /* «Cinco minutos sentada» entra en tres renglones. */
   .be-controles > * {
-    grid-template-rows: 3.75rem minmax(0, 1fr) repeat(5, 2.25rem);
+    grid-template-rows: 3.75rem minmax(0, 1fr) repeat(5, 3rem);
   }
 
   .be-controles__cuando > :is(strong, small) {
