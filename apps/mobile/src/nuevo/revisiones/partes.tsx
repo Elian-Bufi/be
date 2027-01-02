@@ -18,7 +18,7 @@ import { sinPartirLaMedida } from '../que-entre';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
-import { ALTO_ALREDEDOR_DE_LA_ESPERA, altoAlrededorDelPeriodo, AroDeLaEspera, AroDelPeriodo, periodoParaLeer } from './aro';
+import { ALTO_ALREDEDOR_DEL_ARO, AroDeLaEspera, AroDelPeriodo, lugarDelCentro, periodoParaLeer } from './aro';
 import { LosAvances, LosCambios } from './cambios';
 import { ImagenesParaCompartir } from './compartir/imagenes';
 import { CintaDeLosDias, EvidenciaDelHallazgo, LosCambiosDelCuerpo, marcasEnLosRenglones } from './evidencia';
@@ -111,11 +111,14 @@ const FUERA_DEL_ARO = 84;
 /** El más chico que deja leer lo que va adentro. */
 const RADIO_MINIMO = 130;
 
+/** Con menos diámetro libre, el nombre del profesional va debajo del aro: adentro se encimaría con las letras. */
+const LUGAR_PARA_EL_NOMBRE = 146;
+
 /** El radio de un aro. En la computadora sale del alto que queda, con sus letras adentro de la vista: entra entero o crece. */
-function useRadio(telefono: number, grande: number, alrededor: number): number {
+function useRadio(telefono: number, grande: number): number {
   const esCompu = useEsCompu();
   const vista = useAltoDeLaVista() ?? 500;
-  return esCompu ? Math.max(RADIO_MINIMO, Math.min(grande, Math.floor((vista - FUERA_DEL_ARO - alrededor) / 2))) : telefono;
+  return esCompu ? Math.max(RADIO_MINIMO, Math.min(grande, Math.floor((vista - FUERA_DEL_ARO - ALTO_ALREDEDOR_DEL_ARO) / 2))) : telefono;
 }
 
 /** Un dibujo que necesita saber su ancho. */
@@ -129,24 +132,36 @@ function ConAncho({ children }: { children: (ancho: number) => ReactNode }) {
 function LaDecision({ token, area, r, informe, dias, irALaLetra, junto }: LoDeLaRevision) {
   const compu = useEsCompu();
   const marcas = marcasDelInforme(informe, r.period);
-  const tope = useRadio(124, 270, altoAlrededorDelPeriodo(marcas.length > 0));
+  const tope = useRadio(136, 270);
   const registro = dias ? diasConRegistro(area, r.period, dias) : null;
   return (
     <DosLados
       mira={
         <View accessibilityLabel={periodoParaLeer(area, r.period, dias, marcas)}>
           <ConAncho>
-            {(ancho) => (
-              <AroDelPeriodo ancho={ancho} tope={tope} area={area} periodo={r.period} dias={dias} marcas={marcas} alTocarLaLetra={irALaLetra}>
-                <Avatar token={token} identidad={r.author.identityId} nombre={r.author.displayName} diametro={compu ? 104 : 68} />
-                <Texto clase="nombre" numberOfLines={2} maxFontSizeMultiplier={1.2} style={estilos.alMedio}>
-                  {r.author.displayName}
-                </Texto>
-                <Texto clase="nota" color="tenue" numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                  {NOMBRE_DEL_AREA[area]}
-                </Texto>
-              </AroDelPeriodo>
-            )}
+            {(ancho) => {
+              const libre = lugarDelCentro(r.period, ancho, tope, marcas.length > 0);
+              const quien = (
+                <>
+                  <Texto clase="nombre" numberOfLines={2} maxFontSizeMultiplier={1.2} style={estilos.alMedio}>
+                    {r.author.displayName}
+                  </Texto>
+                  <Texto clase="nota" color="tenue" numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                    {NOMBRE_DEL_AREA[area]}
+                  </Texto>
+                </>
+              );
+              const adentro = libre >= LUGAR_PARA_EL_NOMBRE;
+              return (
+                <>
+                  <AroDelPeriodo ancho={ancho} tope={tope} area={area} periodo={r.period} dias={dias} marcas={marcas} alTocarLaLetra={irALaLetra}>
+                    <Avatar token={token} identidad={r.author.identityId} nombre={r.author.displayName} diametro={compu ? Math.min(104, Math.round(libre * 0.44)) : adentro ? 60 : 68} />
+                    {adentro ? quien : null}
+                  </AroDelPeriodo>
+                  {adentro ? null : <View style={estilos.quien}>{quien}</View>}
+                </>
+              );
+            }}
           </ConAncho>
         </View>
       }
@@ -380,7 +395,7 @@ function LaRuta({ pasos }: { pasos: readonly PasoDeLaRuta[] }) {
 
 function LaProxima({ token, r, informe, hoy, junto, sesionPerdida }: LoDeLaRevision) {
   const compu = useEsCompu();
-  const tope = useRadio(112, 240, ALTO_ALREDEDOR_DE_LA_ESPERA);
+  const tope = useRadio(124, 240);
   const [imagenes, setImagenes] = useState(false);
   const proxima = proximaRevision(r, hoy);
   const cierra = r.result === 'FINALIZE';
@@ -415,6 +430,11 @@ function LaProxima({ token, r, informe, hoy, junto, sesionPerdida }: LoDeLaRevis
       lee={
         <View style={estilos.lee}>
           <TituloDeLaParte frase={proxima ? proxima.frase : cierra ? { antes: 'Tu historia', realce: 'se conserva' } : { antes: 'La próxima,', realce: 'sin fecha todavía' }} junto={junto} />
+          {proxima && desde < proxima.fecha ? (
+            <Texto clase="nota" color="tenue">
+              {`De una revisión a la otra: ${tramoEscrito(desde, proxima.fecha).toLocaleLowerCase('es-AR')}.`}
+            </Texto>
+          ) : null}
           {que ? (
             <View style={estilos.titulo}>
               {cierra ? null : (
@@ -443,6 +463,7 @@ const estilos = estilosPorTema((C) => ({
   lee: { gap: ESPACIO.medio },
   titulo: { gap: ESPACIO.minimo },
   alMedio: { textAlign: 'center', marginTop: ESPACIO.chico },
+  quien: { alignItems: 'center' },
   aLaIzquierda: { alignSelf: 'flex-start' },
   marcas: { gap: ESPACIO.chico },
   marca: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, minHeight: TOQUE + 8, paddingVertical: ESPACIO.chico },

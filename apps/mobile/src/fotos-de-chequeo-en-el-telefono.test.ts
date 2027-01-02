@@ -18,9 +18,8 @@ import {
   diaPosterior,
   etiquetaDeLaFoto,
   guiaDeLaPose,
-  MEDIDAS_DE_LA_FIGURA,
   modoDeLaGuia,
-  OPACIDAD_DE_LA_GUIA,
+  LIENZO_DE_LA_GUIA,
   pasoDeLaPose,
   pedidoDelChequeo,
   poseSiguiente,
@@ -28,9 +27,9 @@ import {
   quienesLasVen,
   sePuedeGuardar,
   sexoDeLaGuia,
-  SILUETA_DE_LA_POSE,
   tamanoDeLaFigura,
 } from './fotos-de-chequeo-en-el-telefono';
+import { CONTORNO_DE_LA_POSE } from './contornos-de-la-pose';
 import { anterior, moduloDe, textoDeVolverA } from './navegacion';
 
 // Como en las demás pruebas de la APK: sin los tipos de Node en el tsconfig de Expo.
@@ -48,7 +47,6 @@ describe('la captura, pose por pose', () => {
     expect(poseSiguiente('SIDE')).toBe('BACK');
     expect(poseSiguiente('BACK')).toBeNull();
     expect(pasoDeLaPose('SIDE')).toBe('Perfil · foto 2 de 3');
-    expect(Object.keys(SILUETA_DE_LA_POSE)).toEqual(['FRONT', 'SIDE', 'BACK']);
   });
 
   test('se guarda con una foto al menos; el pedido va en el orden de las poses y solo con todas subidas', () => {
@@ -75,16 +73,31 @@ describe('la captura, pose por pose', () => {
   });
 });
 
-describe('la silueta de Antropometría como guía (pedido del 21/12)', () => {
-  // Mutaciones que ponen esto en rojo: usar la figura de frente para la espalda de una mujer, elegir un cuerpo cuando el
+describe('el cuerpo de BE como guía de la pose (pedidos del 21/12 y del 1/1)', () => {
+  // Mutaciones que ponen esto en rojo: mostrar de frente a quien tiene que pararse de espalda, elegir un cuerpo cuando el
   // perfil no dice el sexo, o dibujar la figura encima de una foto de la galería (puede tener otro encuadre).
-  test('de frente, la figura de mujer o de hombre según el perfil; de espalda, solo la de hombre; de perfil, el contorno', () => {
-    expect(guiaDeLaPose('FRONT', 'MUJER')).toEqual({ tipo: 'FIGURA', figura: 'MUJER_FRENTE', sexo: 'MUJER' });
-    expect(guiaDeLaPose('FRONT', 'HOMBRE')).toEqual({ tipo: 'FIGURA', figura: 'HOMBRE_FRENTE', sexo: 'HOMBRE' });
-    expect(guiaDeLaPose('BACK', 'HOMBRE')).toEqual({ tipo: 'FIGURA', figura: 'HOMBRE_ESPALDA', sexo: 'HOMBRE' });
-    expect(guiaDeLaPose('BACK', 'MUJER')).toEqual({ tipo: 'CONTORNO' });
-    expect(guiaDeLaPose('SIDE', 'MUJER')).toEqual({ tipo: 'CONTORNO' });
-    expect(guiaDeLaPose('SIDE', 'HOMBRE')).toEqual({ tipo: 'CONTORNO' });
+  test('cada pose tiene su figura, de mujer y de hombre', () => {
+    for (const sexo of ['MUJER', 'HOMBRE'] as const) {
+      expect(guiaDeLaPose('FRONT', sexo)).toEqual({ tipo: 'FIGURA', figura: `${sexo}_FRENTE`, sexo });
+      expect(guiaDeLaPose('SIDE', sexo)).toEqual({ tipo: 'FIGURA', figura: `${sexo}_PERFIL`, sexo });
+      expect(guiaDeLaPose('BACK', sexo)).toEqual({ tipo: 'FIGURA', figura: `${sexo}_ESPALDA`, sexo });
+    }
+  });
+
+  test('los nueve contornos son curvas cerradas que entran en su lienzo, y el neutro no es ninguno de los dos', () => {
+    for (const pose of ['FRONT', 'SIDE', 'BACK'] as const) {
+      for (const quien of ['MUJER', 'HOMBRE', 'NEUTRA'] as const) {
+        const d = CONTORNO_DE_LA_POSE[quien][pose];
+        expect(d).toMatch(/^M[\d. CMZ-]+Z$/);
+        const n = (d.match(/-?[\d.]+/g) ?? []).map(Number);
+        const [x, y] = [n.filter((_, i) => i % 2 === 0), n.filter((_, i) => i % 2 === 1)];
+        expect(Math.min(...x)).toBeGreaterThan(0);
+        expect(Math.max(...x)).toBeLessThan(100);
+        // El cuerpo ocupa el alto que dice el lienzo: así la figura y su contorno caen en el mismo lugar.
+        expect((Math.max(...y) - Math.min(...y)) / 150).toBeCloseTo(LIENZO_DE_LA_GUIA.cuerpo, 1);
+      }
+      expect(new Set(Object.values(CONTORNO_DE_LA_POSE).map((c) => c[pose])).size).toBe(3);
+    }
   });
 
   test('sin el sexo del perfil («Prefiero no decirlo», sin leer), el contorno en las tres poses', () => {
@@ -102,25 +115,23 @@ describe('la silueta de Antropometría como guía (pedido del 21/12)', () => {
     expect(modoDeLaGuia({ origen: 'galeria' }, true)).toBe('REFERENCIA');
     expect(modoDeLaGuia(null, false)).toBe('OCULTA');
     expect(modoDeLaGuia({ origen: 'camara' }, false)).toBe('OCULTA');
-    // Encima de la foto, semitransparente: la foto se tiene que ver.
-    expect(OPACIDAD_DE_LA_GUIA.ENCIMA).toBeLessThan(0.6);
-    expect(OPACIDAD_DE_LA_GUIA.ENCIMA).toBeGreaterThan(0.2);
+    // Encima de la foto va el contorno sin relleno, nunca la figura: la foto se tiene que ver.
+    const silueta = leer('silueta-de-la-pose.tsx');
+    expect(silueta).toMatch(/guia\.tipo === 'FIGURA' && modo !== 'ENCIMA'/);
+    expect(silueta).toMatch(/fill=\{encima \? 'none' : color\}/);
   });
 
-  test('las figuras miden lo mismo de cuerpo, y entran en el visor (340 dp)', () => {
-    const frente = tamanoDeLaFigura('MUJER_FRENTE', 300);
-    const espalda = tamanoDeLaFigura('HOMBRE_ESPALDA', 300);
-    expect(frente.alto).toBeLessThanOrEqual(340);
-    expect(espalda.alto).toBeLessThanOrEqual(340);
-    expect(Math.abs(frente.alto * MEDIDAS_DE_LA_FIGURA.MUJER_FRENTE.cuerpo - espalda.alto * MEDIDAS_DE_LA_FIGURA.HOMBRE_ESPALDA.cuerpo)).toBeLessThan(2);
-    expect(frente.ancho).toBe(Math.round(frente.alto * (900 / 1350)));
+  test('el dibujo entra en el visor (340 dp) y guarda su proporción', () => {
+    const t = tamanoDeLaFigura(300);
+    expect(t.alto).toBeLessThanOrEqual(340);
+    expect(t.alto * LIENZO_DE_LA_GUIA.cuerpo).toBeCloseTo(300, 0);
+    expect(t.ancho).toBe(Math.round((t.alto * 2) / 3));
   });
 
-  test('la pantalla usa las figuras de Antropometría, lee el perfil, explica la silueta y la oculta con un botón', () => {
+  test('la pantalla usa el cuerpo de BE, lee el perfil, explica la silueta y la oculta con un botón', () => {
     const pantalla = leer('pantallas/fotos-de-chequeo.tsx');
-    expect(pantalla).toContain("require('../../assets/figura/mujer-entero.png')");
-    expect(pantalla).toContain("require('../../assets/figura/hombre-entero.png')");
-    expect(pantalla).toContain("require('../../assets/zonas/be-body-m-back.webp')");
+    const silueta = leer('silueta-de-la-pose.tsx');
+    for (const quien of ['mujer', 'hombre']) for (const lado of ['frente', 'perfil', 'espalda']) expect(silueta).toContain(`require('../assets/figura/guia-${quien}-${lado}.webp')`);
     expect(pantalla).toMatch(/sexoDeLaGuia\(perfil\.r\?\.ok \? perfil\.r\.datos\.data\.sex : null\)/);
     expect(pantalla).toMatch(/<Parrafo tenue>\{modo === 'REFERENCIA' \? `\$\{C\.siluetaDeReferencia\} \$\{C\.paraQueLaSilueta\}` : C\.paraQueLaSilueta\}<\/Parrafo>/);
     // Regla del 14/12: ocultarla es una acción, así que es un botón (no un texto tocable).
@@ -199,7 +210,7 @@ describe('la pantalla', () => {
   });
 
   test('la guía de la pose, el consejo del temporizador de la cámara del teléfono, la galería, y borrar con confirmación', () => {
-    expect(pantalla).toMatch(/<GuiaDePose pose=\{pose\}/);
+    expect(pantalla).toMatch(/<SiluetaDeLaPose pose=\{pose\}/);
     // Decisión del 7/12: sin cuenta regresiva propia (no sirve con la cámara del sistema); se sugiere la del teléfono.
     expect(pantalla).toMatch(/C\.consejoDelTemporizador\(LIMITES_DE_FOTOS_DE_CHEQUEO\.temporizadorSegundos\)/);
     expect(pantalla).not.toMatch(/cuentaRegresiva/);

@@ -119,9 +119,57 @@ describe('las imágenes para compartir', () => {
   });
 
   test('la portada no dice qué días faltó un registro: todos los días del aro son iguales', () => {
-    const aro = laminasDeLaRevision(informe(), C).laminas[0]!.piezas.filter((p) => p.t === 'trazo' && p.grosor === 22);
-    expect(aro).toHaveLength(31);
-    expect(new Set(aro.map((p) => p.t === 'trazo' && p.color)).size).toBe(1);
+    const trazos = laminasDeLaRevision(informe(), C).laminas[0]!.piezas.filter((p): p is Extract<Pieza, { t: 'trazo' }> => p.t === 'trazo');
+    // Una marca por día, y la pista encendida pareja en cada semana del período.
+    expect(trazos.filter((p) => p.d.includes('L') && p.color !== C.senal)).toHaveLength(31);
+    // Cinco semanas: los cinco arcos del mismo radio, del mismo color y del mismo grosor. Lo demás en arco es la raya del profesional.
+    const arcos = trazos.filter((p) => p.d.includes('A'));
+    const pista = arcos.filter((p) => p.color !== C.senal);
+    expect(pista.map((p) => [p.color, p.grosor, p.d.split('A')[1]!.split(' ')[0]])).toEqual(Array.from({ length: 5 }, () => [C.nutricion2, pista[0]!.grosor, pista[0]!.d.split('A')[1]!.split(' ')[0]]));
+    // Con otros registros, la misma portada.
+    const base = informe();
+    const otros = informe({ chartData: { ...base.chartData!, charts: [{ ...base.chartData!.charts[0]!, series: [{ ...base.chartData!.charts[0]!.series[0]!, values: valoresDeLosPuntos([['2026-11-30', 900]], P) }] }] }, progress: { ...base.progress, consistency: null } });
+    expect(laminasDeLaRevision(otros, C).laminas[0]!.piezas).toEqual(laminasDeLaRevision(base, C).laminas[0]!.piezas);
+  });
+
+  test.each([
+    ['2026-10-11', 3],
+    ['2026-09-10', 4],
+    ['2025-12-10', 13],
+  ])('la portada desde el %s: la pista se ve partida en sus meses', (start, partes) => {
+    const portada = laminasDeLaRevision(informe({ period: { start, end: P.end, timeZone: 'America/Argentina/Buenos_Aires' } }), C).laminas[0]!;
+    const pista = portada.piezas.filter((p): p is Extract<Pieza, { t: 'trazo' }> => p.t === 'trazo' && p.color === C.nutricion2);
+    expect(pista).toHaveLength(partes);
+    const puntas = pista.map((p) => p.d.match(/-?[\d.]+/g)!.map(Number)).map((n) => ({ a: [n[0]!, n[1]!], b: [n[n.length - 2]!, n[n.length - 1]!] }));
+    // Entre la punta redonda de una y la de la otra queda fondo a la vista.
+    puntas.slice(1).forEach((s, i) => expect(Math.hypot(s.a[0]! - puntas[i]!.b[0]!, s.a[1]! - puntas[i]!.b[1]!) - pista[0]!.grosor).toBeGreaterThan(8));
+  });
+
+  test('en la portada, la raya del profesional no toca la pista ni la tapa su letra', () => {
+    const { piezas } = laminasDeLaRevision(informe(), C).laminas[0]!;
+    const radioDe = (p: Extract<Pieza, { t: 'trazo' }>) => Number(p.d.split('A')[1]!.split(' ')[0]);
+    const arcos = piezas.filter((p): p is Extract<Pieza, { t: 'trazo' }> => p.t === 'trazo' && p.d.includes('A'));
+    const [pista, raya] = [arcos.find((p) => p.color === C.nutricion2)!, arcos.find((p) => p.color === C.senal)!];
+    const corona = piezas.find((p): p is Extract<Pieza, { t: 'circulo' }> => p.t === 'circulo' && p.borde === C.aroRaya)!;
+    const letra = piezas.find((p): p is Extract<Pieza, { t: 'circulo' }> => p.t === 'circulo' && p.relleno === C.senal)!;
+    expect(radioDe(pista) - radioDe(raya)).toBeGreaterThan((pista.grosor + raya.grosor) / 2);
+    expect(radioDe(raya) - Math.hypot(letra.x - corona.x, letra.y - corona.y)).toBeGreaterThan(letra.r + raya.grosor / 2);
+  });
+
+  test('en la portada, las marcas de los días son finas y las fechas van por fuera de ellas', () => {
+    const { piezas } = laminasDeLaRevision(informe(), C).laminas[0]!;
+    const corona = piezas.find((p): p is Extract<Pieza, { t: 'circulo' }> => p.t === 'circulo' && p.borde === C.aroRaya)!;
+    const lejos = (x: number, y: number) => Math.hypot(x - corona.x, y - corona.y);
+    const marcas = piezas.filter((p): p is Extract<Pieza, { t: 'trazo' }> => p.t === 'trazo' && p.d.includes('L') && p.color !== C.senal);
+    for (const m of marcas) expect(m.grosor).toBeLessThan(4);
+    const punta = Math.max(...marcas.map((m) => lejos(...(m.d.split('L')[1]!.split(' ').map(Number) as [number, number]))));
+    const fechas = piezas.filter((p): p is Texto => p.t === 'texto' && p.letra === 'dato' && /^\d{1,2}( [a-z]{3})?$/.test(p.texto));
+    expect(fechas.length).toBeGreaterThan(2);
+    for (const f of fechas) {
+      const c = caja(f);
+      const [x, y] = [Math.min(Math.max(corona.x, c.x0), c.x1), Math.min(Math.max(corona.y, c.y0), c.y1)];
+      expect([f.texto, lejos(x, y) > punta]).toEqual([f.texto, true]);
+    }
   });
 
   test('la constancia prende tantos tramos como hubo, sobre su base', () => {
