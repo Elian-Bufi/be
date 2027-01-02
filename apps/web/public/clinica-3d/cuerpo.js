@@ -5,6 +5,8 @@
  * - Con «menos movimiento» pedido en el aparato, no viaja: aparece donde va.
  * - `alDibujar` avisa después de cada cuadro, con cuánto va del viaje: con `donde` se sabe en qué lugar de la caja quedó una pieza.
  * - De una pieza se puede nombrar un pedazo: `aorta@y:1.06:1.13` es lo que queda entre esas dos alturas.
+ * - `piel` es cuánto se ve la piel, si tiene que verse más que de costumbre (1 es lo normal).
+ * - `encima` es lo que se pone sobre el cuerpo (una cinta, un calibre). Lo arma `public/medir-3d/instrumentos.js`, si está traído.
  * - Una pieza puede estar encendida (`luz`), encendida suave (`suave`) o de porcelana (`loza`).
  */
 'use strict';
@@ -291,6 +293,13 @@
       G.add(manguito);
     }
 
+    /** Los instrumentos de medir, si esa página los trajo. */
+    let instrumentos = null;
+    function ponerEncima(lista) {
+      if (!instrumentos && lista && window.BE_INSTRUMENTOS) instrumentos = window.BE_INSTRUMENTOS.armar({ T, G, celeste, loza, quieto });
+      instrumentos?.pon(lista);
+    }
+
     // ── La cámara: dónde está (V) y a dónde va (M)
     const V = { x: 0, y: 0.9, z: 0.02, d: 5, a: 0, e: 0.04 };
     const M = { ...V };
@@ -332,6 +341,7 @@
         for (const k of pide.foco.flatMap((n) => (PEDAZO.test(n) ? [n] : abrir([n])))) b.union(cajaDe(k, pide.lado));
         if (!b.isEmpty()) b.getCenter(c);
       }
+      if (pide.punto) c.fromArray(pide.punto);
       const P = pide.enPantalla;
       if (P) {
         // Cuánto mide un píxel a la distancia de la pieza. Con eso se corre la mirada hasta que la pieza cae donde se pidió.
@@ -359,6 +369,7 @@
       suaves = new Set(abrir(p.suave ?? []));
       deLoza = new Set(abrir(p.loza ?? []));
       for (const n of [...encendidas, ...suaves, ...deLoza]) pieza(n);
+      ponerEncima(p.encima);
       despertar();
     }
     function pon(p) {
@@ -396,6 +407,12 @@
       return u === 1;
     }
     const lugar = new T.Vector3();
+    /** En qué lugar de la caja se ve un punto del cuerpo, en píxeles. */
+    function enPantalla(punto) {
+      lugar.fromArray(punto).applyMatrix4(cam.matrixWorldInverse);
+      const px = caja.clientHeight / (2 * TAN * -lugar.z);
+      return { x: caja.clientWidth / 2 + lugar.x * px, y: caja.clientHeight / 2 - lugar.y * px, porMetro: px };
+    }
     function donde(clave, lado) {
       const b = cajaDe(clave, lado);
       const [w, h] = [caja.clientWidth, caja.clientHeight];
@@ -415,6 +432,7 @@
       ambiente.groundColor.set(o ? 0x33506b : 0x8fa3ba);
       R.toneMappingExposure = o ? 0.92 : 1.12;
       manguito?.userData.pinta();
+      instrumentos?.pinta();
       despertar();
     }
 
@@ -447,7 +465,7 @@
       }
       huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, deLoza.size ? (oscuro() ? 0.28 : 0.1) : 0.5);
       const enLaPiel = pide.luz.includes('PIEL');
-      const cuantaPiel = enLaPiel ? 2.4 : deLoza.size ? (oscuro() ? 0.45 : 0.3) : 1;
+      const cuantaPiel = pide.piel ?? (enLaPiel ? 2.4 : deLoza.size ? (oscuro() ? 0.45 : 0.3) : 1);
       piel.uniforms.k.value = ir(piel.uniforms.k.value, cuantaPiel);
       ropa.uniforms.k.value = ir(ropa.uniforms.k.value, Math.min(1, cuantaPiel));
       piel.uniforms.c.value.lerp(enLaPiel ? celeste : aire, k);
@@ -461,6 +479,7 @@
         m.material.color.copy(loza).lerp(celeste, luz * 0.85);
         m.material.emissive.copy(celeste).multiplyScalar(luz * (oscuro() ? 0.16 : 0.08));
       }
+      if (instrumentos?.anda(dt)) falta = 1;
       const ce = Math.cos(V.e);
       cam.position.set(V.x + Math.sin(V.a) * ce * V.d, V.y + Math.sin(V.e) * V.d, V.z + Math.cos(V.a) * ce * V.d);
       cam.lookAt(V.x, V.y, V.z);
@@ -542,6 +561,7 @@
       preparar,
       viajar,
       donde,
+      enPantalla,
       girar,
       acercar,
       fuera: () => {

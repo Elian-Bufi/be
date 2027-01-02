@@ -13,6 +13,7 @@
  *   entrar, la mesa lo ofrece. Se sigue con eso o se descarta: nada se pone ni se guarda solo.
  */
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, edadPropuesta, type EvaluacionAntropometricaApi, type MetodoApi } from '@be/domain';
+import dynamic from 'next/dynamic';
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { figuraDelSexo } from '../../../../pro/advisees/anthropometry/figura-del-sexo';
 import { FECHA_DE_TOMA_FUTURA } from '../../../../pro/advisees/anthropometry/rechazos-de-antropometria';
@@ -70,7 +71,9 @@ import type { LoLeido } from './usar-lo-leido';
 
 /** Cómo terminó: quedó en la historia, quedó para seguirla, o se deja lo de acá y se mira la que se registró desde otro lado. */
 export type ComoQuedo = { readonly registrada: string; readonly seguidos: Seguidos | null } | { readonly paraDespues: number } | { readonly deAlla: string };
-type Abierta = 'que-se-mide' | 'datos' | 'todo' | 'registrar' | 'donde';
+/** Trae el cuerpo en 3D: recién cuando se lo pide. */
+const ComoSeToma = dynamic(() => import('../../../medir/como-se-toma').then((m) => m.ComoSeToma), { ssr: false });
+type Abierta = 'que-se-mide' | 'datos' | 'todo' | 'registrar' | 'donde' | 'como';
 
 /** «2 medidas distintas de lo guardado (Peso y Cintura)», «1 medida escrita (Peso)», «la nota o el momento de la toma». */
 const loQueQuedo = (medidas: readonly string[], nombreDe: (clave: string) => string, hayGuardada: boolean): string => {
@@ -616,7 +619,8 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
         />
       ) : null}
       {abierta === 'todo' ? <TodoLoQueVaSaliendo valores={valores} siguen={siguen} ecuaciones={{ sexo, conversion }} sexoSabido={sexoSabido} alElegirElSexo={setSexoDeAca} alCerrar={() => setAbierta(null)} /> : null}
-      {abierta === 'donde' && cual ? <DondeSeMide leido={leido} renglon={cual} antes={antesDe(cual)} unidad={laUnidad(mesa, cual)} alCerrar={() => setAbierta(null)} /> : null}
+      {abierta === 'donde' && cual ? <DondeSeMide leido={leido} renglon={cual} antes={antesDe(cual)} unidad={laUnidad(mesa, cual)} alVerComo={() => setAbierta('como')} alCerrar={() => setAbierta(null)} /> : null}
+      {abierta === 'como' && cual ? <ComoSeToma clave={cual.metrica} alCerrar={() => setAbierta(null)} /> : null}
       {abierta === 'registrar' ? (
         <RegistrarLaToma
           cuando={`${mesa.dia === hoy ? 'hoy' : `el ${elDiaCivil(mesa.dia, hoy)}`}, ${mesa.hora}`}

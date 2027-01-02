@@ -294,3 +294,44 @@
     height: 16rem;
   }
 }
+
+/* ─── La entrada a «Medir bien» ─── */
+.be-aprender__medir {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  max-width: 44rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+  color: var(--texto);
+  text-decoration: none;
+  transition: border-color var(--be-rapido) var(--be-curva);
+}
+
+.be-aprender__medir:hover {
+  border-color: var(--be-linea-fuerte);
+}
+
+.be-aprender__medir > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 50%;
+  color: var(--ahora);
+}
+
+.be-aprender__medir strong {
+  display: block;
+  font: 500 1.0625rem/1.5rem var(--be-titulo);
+}
+
+.be-aprender__medir small {
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}

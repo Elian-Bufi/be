@@ -149,6 +149,19 @@ function LaPortada({ motor, indice }: { motor: Motor; indice: Indice }) {
           ))}
         </ul>
       </section>
+      <section aria-labelledby="para-medir">
+        <h2 id="para-medir">Para medir</h2>
+        <Enlace href="/nuevo/medir" className="be-aprender__medir">
+          <span aria-hidden="true">
+            <Icono nombre="ver" tamano={20} />
+          </span>
+          <span>
+            <strong>Medir bien</strong>
+            <small>Dónde se toma cada medida y cómo, paso por paso sobre el cuerpo: cintas, pliegues, diámetros, peso y talla.</small>
+          </span>
+          <Icono nombre="derecha" tamano={18} />
+        </Enlace>
+      </section>
       <section aria-labelledby="los-temas">
         <h2 id="los-temas">Los temas</h2>
         <div className="be-aprender__filtros">
