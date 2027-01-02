@@ -4,7 +4,7 @@
  * - Un resultado mirado entra en la historia como un hecho más, con las reglas del dominio. Nada se pisa.
  * - Un aviso escrito va solo a quien puede leer un dato de salud. Al gimnasio y a la mesa les llegan frases firmadas, y nada más.
  */
-import { type AreaMedica, agregarHecho, firmaParaAfuera, historiaDesde, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type IdDeFrase, type Presion } from '@be/domain/dist/clinica';
+import { type AreaMedica, agregarHecho, firmaParaAfuera, FRASES, historiaDesde, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type IdDeFrase, type Presion } from '@be/domain/dist/clinica';
 import { useSyncExternalStore } from 'react';
 import { DATOS, EQUIPO, HECHOS, HOY, PERSONA } from '../caso';
 import { VALORES } from '../lectura';
@@ -58,8 +58,10 @@ export interface LoDeHoy {
   /** Lo que ya está listo para la operación. */
   readonly listo: readonly string[];
   readonly articulaciones: Articulaciones | null;
+  /** Cuánto hizo hoy de cada ejercicio, en series o en minutos. */
+  readonly sesion: Readonly<Record<string, number>>;
 }
-const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null }, control: null, listo: [], articulaciones: null };
+const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null }, control: null, listo: [], articulaciones: null, sesion: {} };
 let hoy: LoDeHoy = NADA;
 const escuchan = new Set<() => void>();
 const cambiar = (v: Partial<LoDeHoy>): void => {
@@ -84,6 +86,8 @@ export const marcarUnaArticulacion = (que: keyof Articulaciones, id: string): vo
   const ya = hoy.articulaciones ?? { hinchadas: [], duelen: [] };
   cambiar({ articulaciones: { ...ya, [que]: con(ya[que], id, !ya[que].includes(id)) } });
 };
+/** Con cero, el ejercicio sale de la sesión. */
+export const anotarEnLaSesion = (ejercicio: string, cuanto: number): void => cambiar({ sesion: Object.fromEntries(Object.entries({ ...hoy.sesion, [ejercicio]: cuanto }).filter(([, n]) => n > 0)) });
 export const medirElBrazo = (grados: number | null): void => cambiar({ grados });
 /** Devuelve si salió. A quien solo recibe indicaciones no se le escribe: ahí no hay forma de saber qué diría el texto. */
 export function avisar(a: Aviso): boolean {
@@ -91,6 +95,11 @@ export function avisar(a: Aviso): boolean {
   if (!para?.quien.laAtiende || SOLO_INDICACIONES.includes(para.quien.rol)) return false;
   cambiar({ avisos: [...hoy.avisos.filter((x) => x.id !== a.id), a] });
   return true;
+}
+/** Del gimnasio a quien firmó esa frase. El área se resuelve acá adentro: quien avisa no se entera de cuál es. */
+export function avisarAQuienFirmo(frase: string, a: Omit<Aviso, 'para'>): boolean {
+  const firmo = [...DATOS, loQueFirmoCardiologia(hoy.frases)].find((d) => d.indicacion?.frases.some((f) => FRASES[f].dice === frase))?.indicacion?.firma.area;
+  return firmo ? avisar({ ...a, para: firmo }) : false;
 }
 export const retirarElAviso = (id: string): void => cambiar({ avisos: hoy.avisos.filter((a) => a.id !== id) });
 export const empezarDeNuevo = (): void => cambiar(NADA);

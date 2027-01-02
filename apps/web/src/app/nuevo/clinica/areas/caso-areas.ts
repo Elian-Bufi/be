@@ -6,10 +6,10 @@
  */
 import { tandasDePresion, type DiaDeComidas, type IdDeFrase } from '@be/domain/dist/clinica';
 import { TOMA } from '../caso';
-import { PRESION_EN_CASA } from '../caso-seguimiento';
+import { ENTRENO_EN_BE, PRESION_EN_CASA } from '../caso-seguimiento';
 
 /** Los que no firman como médicos y también la atienden. */
-export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega', enfermeria: 'Rosa Medina', anestesia: 'Elena Prado', imagenes: 'Diego Luján' } as const;
+export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega', enfermeria: 'Rosa Medina', anestesia: 'Elena Prado', imagenes: 'Diego Luján', entrenador: 'Gonzalo Ruiz' } as const;
 
 // ─── Lo que toma ───
 
@@ -64,6 +64,23 @@ export const EN_EL_GIMNASIO: Partial<Readonly<Record<IdDeFrase, readonly string[
   empujar: ['Press de banca', 'Remo con barra'],
   colgarse: ['Dominadas', 'Plancha alta'],
 };
+
+/** La foto de cada uno, y si se cuenta en series o en minutos. */
+export const EJERCICIOS: Readonly<Record<string, { readonly foto: string; readonly en: 'series' | 'minutos' }>> = {
+  Caminata: { foto: 'caminata', en: 'minutos' },
+  'Bicicleta fija': { foto: 'bicicleta-fija', en: 'minutos' },
+  'Prensa de piernas': { foto: 'prensa-de-piernas', en: 'series' },
+  'Extensión de cuádriceps en máquina': { foto: 'extension-de-cuadriceps', en: 'series' },
+  'Curl concentrado con mancuerna': { foto: 'curl-concentrado', en: 'series' },
+  'Press militar': { foto: 'press-militar', en: 'series' },
+  'Elevaciones laterales con mancuernas': { foto: 'elevaciones-laterales', en: 'series' },
+  'Press de banca': { foto: 'press-de-banca', en: 'series' },
+  'Remo con barra': { foto: 'remo-con-barra', en: 'series' },
+  Dominadas: { foto: 'dominadas', en: 'series' },
+  'Plancha alta': { foto: 'plancha-alta', en: 'series' },
+};
+/** Lo que hizo cada uno de los días que anotó en BE. Las fechas son las del seguimiento. */
+export const LO_QUE_HIZO: readonly { readonly fecha: string; readonly que: 'Caminata' | 'Bicicleta fija'; readonly minutos: number }[] = ENTRENO_EN_BE.map(({ fecha }, i) => ({ fecha, que: i % 3 === 2 ? 'Bicicleta fija' : 'Caminata', minutos: [30, 25, 20, 35, 30][i % 5] }));
 
 // ─── Nutrición ───
 

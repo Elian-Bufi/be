@@ -53,6 +53,7 @@ const Anes = await de('anestesia.tsx');
 const Ima = await de('imagenes.tsx');
 const Reuma = await de('reumatologia.tsx');
 const Ciru = await de('cirugia.tsx');
+const Entre = await de('entrenamiento.tsx');
 const { Entrada } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
@@ -63,7 +64,7 @@ const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").re
 const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
 const comoLaVe = (id) => entrada({ que: 'quien', id });
 const mesa = (pieza) => pintar(pieza, { alVolver: nada });
-const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia, Ima.Imagenes, Reuma.Reumatologia, Ciru.Cirugia];
+const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia, Ima.Imagenes, Reuma.Reumatologia, Ciru.Cirugia, Entre.Entrenamiento];
 const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
@@ -175,6 +176,70 @@ describe('cirugía', () => {
   });
   it('no dice con qué técnica, ni qué riesgo tiene la operación, ni qué hacer con un remedio', () => {
     assert.doesNotMatch(t(), /artrosc|laparosc|\bASA\b|riesgo (bajo|medio|moderado|alto|quir)|puntaje|suspend|dejar de tomar|conviene/i);
+  });
+});
+
+describe('entrenamiento', () => {
+  const t = () => texto(mesa(Entre.Entrenamiento));
+  const frases = () => L.lasFrasesDe(S.profesional('entrenador').quien, M.loDeHoy());
+  it('no le llega nada de salud, tampoco después de avisar ni de armar la sesión', () => {
+    assert.doesNotMatch(t(), DE_SALUD);
+    M.firmarUnaFrase('avisarMareo', true);
+    M.anotarEnLaSesion('Prensa de piernas', 3);
+    for (const f of frases().avisar) assert.equal(M.avisarAQuienFirmo(f.dice, { id: `entrenador-${f.dice}`, de: 'entrenador', dice: 'x' }), true, f.dice);
+    M.avisarAQuienFirmo(frases().puede[0].dice, { id: 'entrenador-sesion', de: 'entrenador', dice: 'x' });
+    assert.doesNotMatch(t(), DE_SALUD);
+    assert.doesNotMatch(t(), /kinesi|endocrin|reumat|m[eé]dica\b|anestesia/i);
+    assert.match(t(), /Ya le llegó a Pablo Rey, de su equipo médico\./);
+    assert.match(t(), /Ya le llegó a Alma Ríos, de su equipo médico\./);
+  });
+  it('lo que avisa llega a la mesa de quien firmó esa frase', () => {
+    M.firmarUnaFrase('avisarMareo', true);
+    M.avisarAQuienFirmo(D.FRASES.avisarFuerza.dice, { id: 'a', de: 'entrenador', dice: 'Pasó hoy' });
+    M.avisarAQuienFirmo(D.FRASES.avisarMareo.dice, { id: 'b', de: 'entrenador', dice: 'Pasó hoy' });
+    assert.deepEqual(M.loDeHoy().avisos.map((a) => a.para), ['traumatologia', 'cardiologia']);
+    assert.match(texto(mesa(Trauma.Traumatologia)), /Entrenamiento, hoy\. Pasó hoy/);
+    assert.equal(M.avisarAQuienFirmo('Una frase que nadie firmó', { id: 'c', de: 'entrenador', dice: 'x' }), false);
+  });
+  it('están todos los ejercicios de las frases, del lado que dice cada una, y cada uno con su foto', () => {
+    const e = Entre.losEjercicios(frases());
+    assert.deepEqual(e.map((x) => x.nombre).sort(), Object.values(A.EN_EL_GIMNASIO).flat().sort());
+    for (const x of e) {
+      assert.equal(x.puede, D.FRASES[Object.keys(A.EN_EL_GIMNASIO).find((k) => A.EN_EL_GIMNASIO[k].includes(x.nombre))].cuando === 'puede', x.nombre);
+      assert.ok(existsSync(new URL(`../public/clinica-3d/ejercicios/${x.foto}.webp`, import.meta.url)), x.foto);
+    }
+    assert.match(t(), /Hoy puede con 5 de estos ejercicios\. Con 6, todavía no\./);
+    assert.equal(readdirSync(new URL('../public/clinica-3d/ejercicios/', import.meta.url)).length, e.length, 'sobra una foto');
+  });
+  it('un ejercicio que cae en las dos no se puede, y lo que no puede no se suma', () => {
+    const f = frases();
+    const caminar = f.puede.find((x) => x.dice === D.FRASES.caminar.dice);
+    assert.ok(!Entre.losEjercicios({ ...f, todaviaNo: [caminar, ...f.todaviaNo] }).some((e) => e.nombre === 'Caminata' && e.puede));
+    const primero = (x) => texto(pintar(Entre.UnEjercicio, { e: x, lleva: 0 }));
+    for (const e of Entre.losEjercicios(f)) assert.equal(/Sumarlo a hoy/.test(primero(e)), e.puede, e.nombre);
+  });
+  it('ninguna frase firmada se pierde: la que no tiene ejercicio se lee entre los dos tableros', () => {
+    for (const f of [...frases().puede, ...frases().todaviaNo]) {
+      const e = Entre.losEjercicios(frases()).find((x) => x.frase.dice === f.dice);
+      assert.ok(e || t().includes(f.dice), f.dice);
+    }
+    assert.match(t(), /Mover el brazo derecho hasta la altura del hombro, sin peso/);
+    assert.match(t(), /Vale hasta el 10 feb 2027/);
+  });
+  it('las series y los minutos se suman por separado, y con cero sale de la sesión', () => {
+    M.anotarEnLaSesion('Prensa de piernas', 3);
+    M.anotarEnLaSesion('Curl concentrado con mancuerna', 2);
+    M.anotarEnLaSesion('Bicicleta fija', 20);
+    assert.match(t(), /Cuánto trabajó: 5 series y 20 min\./);
+    assert.equal(Entre.loQueHizoHoy(M.loDeHoy().sesion), '3 series de prensa de piernas, 2 series de curl concentrado con mancuerna y 20 min de bicicleta fija');
+    M.anotarEnLaSesion('Bicicleta fija', 0);
+    assert.deepEqual(Object.keys(M.loDeHoy().sesion), ['Prensa de piernas', 'Curl concentrado con mancuerna']);
+  });
+  it('lo que hizo tiene las fechas del seguimiento, y solo lo que puede', () => {
+    assert.deepEqual(A.LO_QUE_HIZO.map((x) => x.fecha), Seguimiento.ENTRENO_EN_BE.map((x) => x.fecha));
+    for (const x of A.LO_QUE_HIZO) assert.ok(A.EN_EL_GIMNASIO.caminar.includes(x.que) && x.fecha <= C.HOY);
+    const van = A.LO_QUE_HIZO.filter((x) => x.fecha >= '2026-12-07');
+    assert.equal((mesa(Entre.Entrenamiento).match(/ minutos\."/g) ?? []).length, van.length);
   });
 });
 

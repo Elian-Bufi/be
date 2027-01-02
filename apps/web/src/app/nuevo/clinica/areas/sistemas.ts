@@ -32,8 +32,8 @@ export const SISTEMAS: readonly Sistema[] = [
   { id: 'digestivo', nombre: 'Digestivo', es: 'De la boca al recto, con el hígado y el páncreas.', luz: ['esofago', 'estomago', 'higado', 'pancreas', 'duodeno', 'yeyuno', 'ileon', 'colon', 'recto'], ancla: ['colon', 1], lado: 'derecha' },
 ];
 
-export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia' | 'enfermeria' | 'anestesia' | 'imagenes' | 'reumatologia' | 'cirugia';
-export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'cirugia' }, { valor: 'endocrinologia' }, { valor: 'reumatologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }, { valor: 'farmacia' }, { valor: 'enfermeria' }, { valor: 'anestesia' }, { valor: 'imagenes' }];
+export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia' | 'enfermeria' | 'anestesia' | 'imagenes' | 'reumatologia' | 'cirugia' | 'entrenador';
+export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'cirugia' }, { valor: 'endocrinologia' }, { valor: 'reumatologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'entrenador' }, { valor: 'laboratorio' }, { valor: 'farmacia' }, { valor: 'enfermeria' }, { valor: 'anestesia' }, { valor: 'imagenes' }];
 export interface Profesional {
   readonly id: string;
   readonly nombre: string;
@@ -71,7 +71,7 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
       atiende('imagenes', 'imagenes', 'Imágenes', 'El estudio nuevo, al lado del anterior.', IDS_DE_SISTEMA, { persona: TAMBIEN_LA_ATIENDEN.imagenes, luz: ['h_humero', 'h_escapula', 'h_clavicula', 'LUMBAR', 'tiroides'], mesa: 'imagenes' }),
       atiende('kinesiologia', 'kinesiologia', 'Kinesiología', 'Volver a moverse, por etapas y con medidas.', ['movimiento'], { persona: TAMBIEN_LA_ATIENDEN.kinesiologia, luz: ['HOMBRO', 'm_delant-', 'm_dellat-', 'm_delpos-'], mesa: 'kinesiologia' }),
       atiende('nutricion', 'nutricion', 'Nutrición', 'Qué come, y cómo sostenerlo.', ['digestivo'], { persona: TAMBIEN_LA_ATIENDEN.nutricion, luz: ['estomago', 'yeyuno', 'ileon'], mesa: 'nutricion' }),
-      atiende('entrenador', 'entrenador', 'Entrenamiento', 'La fuerza y el movimiento de todos los días.', ['movimiento'], { luz: ['m_recto', 'm_vastoext', 'm_vastomed', 'm_glmayor', 'm_pecest', 'm_dellat', 'm_bicepsl', 'm_gemint'] }),
+      atiende('entrenador', 'entrenador', 'Entrenamiento', 'La fuerza y el movimiento de todos los días.', ['movimiento'], { persona: TAMBIEN_LA_ATIENDEN.entrenador, luz: ['m_recto', 'm_vastoext', 'm_vastomed', 'm_glmayor', 'm_pecest', 'm_dellat', 'm_bicepsl', 'm_gemint'], mesa: 'entrenador' }),
     ],
   },
   {
