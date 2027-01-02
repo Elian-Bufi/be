@@ -1,0 +1,2 @@
+La mano de «Medir bien» (`mano.bin`) es la del cuerpo de BE: parte de Human Base Meshes, de Blender Studio (CC0), modificada.
+Ya viene armada: no se edita a mano.

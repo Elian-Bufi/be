@@ -129,9 +129,11 @@ function Orden({ w, h, rem, esta }: Lugar) {
 /** Cuánto tendón se dibuja a cada lado, en milímetros: un esquema. Ningún estudio dio el ancho, y por eso esos bordes van cortados. */
 const ALREDEDOR_DEL_TENDON = 16;
 function Tendon({ w, h, rem, esta }: Lugar) {
-  const mm = Math.min((w - 40) / 56, (h - 54 - rem * 4) / (ALREDEDOR_DEL_TENDON * 2 + 3));
+  // Arriba va el título y abajo, hasta tres renglones.
+  const libre = h - 54 - rem * 4;
+  const mm = Math.min((w - 40) / 56, (libre - 16) / (ALREDEDOR_DEL_TENDON * 2));
   const A = ALREDEDOR_DEL_TENDON * mm;
-  const cy = 54 + (h - 54 - rem * 3) / 2;
+  const cy = 54 + libre / 2;
   const hx = w / 2 + 10 * mm;
   const izq = Math.max(16, hx - 42 * mm);
   const B = (esta.dibujo * mm) / 2;
@@ -190,12 +192,14 @@ export function Dibujo({ escena, w, h, rem, esta, primera }: { escena: Escena } 
   );
 }
 
+/** La letra de un dibujo crece hasta acá, como en la hoja de estilo: más grande, se pisaría. Los números se leen grandes al lado. */
+const LETRA_MAS_GRANDE = 21;
 export function PorDentro({ escena, esta, primera }: { escena: Escena; esta: Vez; primera: Vez }) {
   const [ref, { ancho: w, alto: h, rem }] = useMedida<HTMLDivElement>(true);
   const pie = elPie(escena.id, esta, primera);
   return (
     <div ref={ref} className="be-clinica__lamina be-clinica__lamina--dentro">
-      {w && h ? <Dibujo escena={escena} w={w} h={h} rem={rem} esta={esta} primera={primera} /> : null}
+      {w && h ? <Dibujo escena={escena} w={w} h={h} rem={Math.min(rem, LETRA_MAS_GRANDE)} esta={esta} primera={primera} /> : null}
       {pie ? <p className="be-clinica__pie">{pie}</p> : null}
     </div>
   );

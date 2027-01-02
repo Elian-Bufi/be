@@ -115,7 +115,7 @@ export const HOJA: readonly { readonly titulo: string; readonly renglones: reado
       { nombre: 'Ácido fólico', dice: '5 mg, una vez por semana', de: ['ar', 'control-25'] },
       { nombre: 'Prednisona', dice: '5 mg por día', de: ['control-25'] },
       { nombre: 'Losartán', dice: '50 mg por día', de: ['hta', 'antes-de-operar'] },
-      { nombre: 'Levotiroxina', dice: '75 µg por día. Otro papel dice 50.', de: ['tiroides-26', 'antes-de-operar'], abierto: 'levotiroxina' },
+      { nombre: 'Levotiroxina', dice: '75 µg por día. Otro papel dice 50.', de: ['hipo', 'tiroides-26', 'antes-de-operar'], abierto: 'levotiroxina' },
       { nombre: 'Ibuprofeno', dice: 'Los días de dolor. Se indicó por 7 días.', de: ['guardia', 'kine-2'], abierto: 'ibuprofeno' },
     ],
   },
@@ -141,7 +141,7 @@ export const TOMA: readonly { readonly nombre: string; readonly desde: string; r
   { nombre: 'Losartán', desde: '2019-04-02', dosis: '50 mg por día' },
   { nombre: 'Levotiroxina', desde: '2011-06-07', dosis: '50 µg por día', cambia: { fecha: '2026-06-29', dosis: '75 µg por día' } },
   { nombre: 'Prednisona', desde: '2025-11-24', dosis: '5 mg por día' },
-  { nombre: 'Ibuprofeno', desde: '2026-03-02', dosis: '600 mg, los días de dolor' },
+  { nombre: 'Ibuprofeno', desde: '2026-03-02', dosis: '600 mg cada 8 horas, por 7 días', cambia: { fecha: '2026-09-28', dosis: '600 mg, los días de dolor' } },
 ];
 
 /** Cómo se cuenta lo que BE encuentra solo. La clave es el valor sin mirar o el pedido sin respuesta. */
@@ -160,6 +160,30 @@ export const ANOTADO: readonly { readonly id: string; readonly titulo: string; r
   { id: 'levotiroxina', titulo: 'Dos dosis de levotiroxina', dice: 'Endocrinología la pasó a 75 µg en junio. Cardiología anotó 50 en diciembre.', toca: 'endocrinologia', de: ['tiroides-26', 'antes-de-operar'] },
   { id: 'papel-del-94', titulo: 'Falta el papel de la operación de 1994', dice: 'Solo está lo que contó Nora. Se le puede pedir a la institución donde se operó, si todavía lo guarda.', toca: 'cirugia', de: ['vesicula'] },
 ];
+
+/** Qué parte del cuerpo nombra cada papel que no trae valores, con la clave de `DONDE`. El que no nombra ninguna no está. */
+export const EN_QUE_PARTE: Readonly<Record<string, string>> = {
+  vesicula: 'papel-del-94',
+  hipo: 'Hipotiroidismo',
+  ar: 'Artritis reumatoidea',
+  hta: 'Hipertensión',
+  dmo: 'repetir-densitometria',
+  'eco-tiroides': 'Hipotiroidismo',
+  'control-24': 'Artritis reumatoidea',
+  ecocardio: 'corazon',
+  'control-25': 'Artritis reumatoidea',
+  guardia: 'hombro',
+  rx: 'hombro',
+  'hombro-1': 'hombro',
+  'eco-hombro': 'Tendón roto en el hombro derecho',
+  resonancia: 'Tendón roto en el hombro derecho',
+  'hombro-2': 'hombro',
+  'tiroides-26': 'Hipotiroidismo',
+  'kine-1': 'hombro',
+  'kine-2': 'hombro',
+  'hombro-3': 'Tendón roto en el hombro derecho',
+  electro: 'corazon',
+};
 
 /** Lo que midieron los estudios del hombro. `corrida`: cuánto se fue la punta hacia adentro, si el estudio lo dice. */
 export const DEL_HOMBRO = [

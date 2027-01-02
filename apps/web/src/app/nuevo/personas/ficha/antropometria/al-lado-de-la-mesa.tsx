@@ -9,6 +9,7 @@
 import { COPY_ANTROPOMETRIA, numero, type EdadPropuesta, type SexoDeLaLamina } from '@be/domain';
 import { useMemo } from 'react';
 import { Icono } from '../../../../../components/icono';
+import { TIENE_COMO_SE_TOMA } from '../../../medir/cuales';
 import { Segmento } from '../../../piezas/segmento';
 import { useMedida } from '../../../piezas/usar-medida';
 import { conVariables } from '../../../piezas/variables';
@@ -59,7 +60,7 @@ export function AlLado({
   alTocar: (clave: string) => void;
   alCambiarLaUnidad: (clave: string, unidad: string) => void;
   alMedirOtraVez: (clave: string) => void;
-  alAbrir: (cual: 'que-se-mide' | 'datos' | 'todo') => void;
+  alAbrir: (cual: 'que-se-mide' | 'datos' | 'todo' | 'como') => void;
 }) {
   const { hoy } = useFicha();
   const hechas = useMemo(() => new Set(renglones.filter((r) => loQueVale(mesa.escritos[r.clave], r.grupo).valor !== null).map((r) => r.clave)), [renglones, mesa.escritos]);
@@ -107,6 +108,7 @@ export function AlLado({
               <h3>{r.completo.replace(/ \(.+\)$/, '')}</h3>
               {donde ? <p>{donde}</p> : null}
               {r.clave === 'edad' && propuesta ? <p>{COPY_ANTROPOMETRIA.edadPropuesta(propuesta.edad, propuesta.anterior.edad, elDiaCivil(propuesta.anterior.fecha, hoy), propuesta.anios)}</p> : cual?.antes ? <p>{laPasada(cual.antes, laUnidad(mesa, r), hoy)}</p> : null}
+              {TIENE_COMO_SE_TOMA.has(r.metrica) ? <ComoSeTomaEsta renglon={r} alAbrir={() => alAbrir('como')} /> : null}
               {r.unidades.length > 1 ? <Segmento etiqueta={`En qué se mide: ${r.completo}`} valor={laUnidad(mesa, r)} opciones={r.unidades.map((u) => ({ valor: u, texto: unidadALaVista(u) || 'sin unidad' }))} alElegir={(u) => alCambiarLaUnidad(r.clave, u)} /> : null}
               {r.clave !== 'edad' && cual!.veces < VECES && hechas.has(r.clave) ? (
                 <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={() => alMedirOtraVez(r.clave)}>
@@ -202,8 +204,16 @@ function Figura({ sexo, renglones, hechas, activa, alTocar }: { sexo: SexoDeLaLa
   );
 }
 
+const ComoSeTomaEsta = ({ renglon: r, alAbrir }: { renglon: Renglon; alAbrir: () => void }) => (
+  <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={alAbrir}>
+    <Icono nombre="ver" tamano={18} />
+    Cómo se toma
+    <span className="visualmente-oculto">: {r.completo}</span>
+  </button>
+);
+
 /** En una pantalla angosta la figura no entra al lado: se abre desde el renglón. */
-export function DondeSeMide({ leido, renglon: r, antes, unidad, alCerrar }: { leido: LoLeido; renglon: Renglon; antes: Antes | null; unidad: string; alCerrar: () => void }) {
+export function DondeSeMide({ leido, renglon: r, antes, unidad, alVerComo, alCerrar }: { leido: LoLeido; renglon: Renglon; antes: Antes | null; unidad: string; alVerComo: () => void; alCerrar: () => void }) {
   const { hoy } = useFicha();
   const nada = useMemo(() => new Set<string>(), []);
   return (
@@ -212,6 +222,7 @@ export function DondeSeMide({ leido, renglon: r, antes, unidad, alCerrar }: { le
         <Figura sexo={leido.figura} renglones={[r]} hechas={nada} activa={r.clave} />
         {antes ? <p className="be-nota">{laPasada(antes, unidad, hoy)}</p> : null}
         <p className="be-nota">La figura no cambia con las medidas: dice dónde se mide.</p>
+        {TIENE_COMO_SE_TOMA.has(r.metrica) ? <ComoSeTomaEsta renglon={r} alAbrir={alVerComo} /> : null}
       </div>
     </Ventana>
   );

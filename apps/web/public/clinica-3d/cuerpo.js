@@ -5,7 +5,11 @@
  * - Con «menos movimiento» pedido en el aparato, no viaja: aparece donde va.
  * - `esqueleto: true` pone todo el esqueleto de porcelana, de fondo: lo encendido se dibuja encima y no queda tapado.
  * - `brazo` mueve el derecho: `{ grados, cabeza }`, desde la cabeza del húmero.
- * - `alDibujar` avisa después de cada cuadro: con `donde` se sabe en qué lugar de la caja quedó una pieza.
+ * - `alDibujar` avisa después de cada cuadro, con cuánto va del viaje: con `donde` se sabe en qué lugar de la caja quedó una pieza.
+ * - De una pieza se puede nombrar un pedazo: `aorta@y:1.06:1.13` es lo que queda entre esas dos alturas.
+ * - `piel` es cuánto se ve la piel, si tiene que verse más que de costumbre (1 es lo normal).
+ * - `encima` es lo que se pone sobre el cuerpo (una cinta, un calibre). Lo arma `public/medir-3d/instrumentos.js`, si está traído.
+ * - Una pieza puede estar encendida (`luz`), encendida suave (`suave`) o de porcelana (`loza`).
  */
 'use strict';
 (() => {
@@ -15,6 +19,7 @@
   /** Nombres que juntan varias piezas. */
   const JUNTOS = { MANOS: DEDOS, LUMBAR: [1, 2, 3, 4, 5].map((i) => 'h_vL' + i), PIEL: [], HOMBRO: ['m_supraes-', 'm_infraes-', 'm_subesc-', 'm_redmenor-', 'h_humero-', 'h_escapula-', 'h_clavicula-'] };
   const LADO = { '-': -1, '+': 1 };
+  const PEDAZO = /^(.+)@([xyz]):(-?[\d.]+):(-?[\d.]+)$/;
 
   let datos = null;
   /** Los números del cuerpo, una sola vez por visita. Si no llegan, el próximo intento los vuelve a pedir. */
@@ -95,7 +100,23 @@
         vertexShader: 'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
         fragmentShader: 'uniform vec3 c;uniform float k,t;varying vec3 n,v;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(c,(.035+.62*pow(f,2.6)+t*(.05+.10*pow(f,1.5)))*k);}',
       });
-    const porcelana = () => new T.MeshPhysicalMaterial({ roughness: 0.54, clearcoat: 0.16, clearcoatRoughness: 0.46, transparent: true });
+    /** Hasta dónde llegó la onda que sale del corazón, en metros. Lejos, no se nota: la pieza se ve entera. */
+    const SIN_ONDA = 9;
+    const onda = { value: SIN_ONDA };
+    /** Por dónde va el empuje del corazón, mientras se lo cuenta. */
+    const empuje = { value: -1 };
+    const porcelana = (conOnda) => {
+      const m = new T.MeshPhysicalMaterial({ roughness: 0.54, clearcoat: 0.16, clearcoatRoughness: 0.46, transparent: true });
+      if (!conOnda) return m;
+      m.onBeforeCompile = (s) => {
+        Object.assign(s.uniforms, { onda, empuje });
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float lejos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlejos=distance(position,vec3(.015,1.27,.07));');
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float onda,empuje;varying float lejos;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(lejos>onda)discard;totalEmissiveRadiance+=diffuse*.55*(smoothstep(.16,0.,onda-lejos)+exp(-pow((lejos-empuje)/.07,2.)));');
+      };
+      return m;
+    };
     const piel = vidrio(0);
     const ropa = vidrio(1);
     const huesoDeVidrio = vidrio(0.2, 0);
@@ -134,6 +155,7 @@
     }
     const abrir = (nombres) => [...new Set(nombres.flatMap((n) => JUNTOS[n] ?? [n]).flatMap((n) => (fichas[n]?.par ? [n + '-', n + '+'] : fichas[n] || fichas[n.slice(0, -1)] ? [n] : [])))];
 
+    let laPiel = null;
     D.cuerpos[QUIEN].forEach((d, i) => {
       const a = new Int16Array(BUF[QUIEN], d.p, d.nv * 3);
       const pos = new Float32Array(a.length);
@@ -145,6 +167,7 @@
       const m = new T.Mesh(g, i ? ropa : piel);
       m.renderOrder = 8 + i;
       G.add(m);
+      if (!i) laPiel = g;
     });
     // El esqueleto entero en una sola malla, de vidrio: es el fondo.
     // El brazo derecho va al final: cuando se mueve, el de fondo no se dibuja y queda uno solo.
@@ -203,7 +226,7 @@
       if (mallas[clave]) return;
       const g = forma(clave);
       if (!g) return;
-      const m = new T.Mesh(g, porcelana());
+      const m = new T.Mesh(g, porcelana(/^(art_|aorta)/.test(clave)));
       Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, opacity: 0 });
       m.renderOrder = 2;
       Object.assign(m.userData, { luz: 0, hay: 0 });
@@ -211,11 +234,108 @@
       mallas[clave] = m;
     }
 
+    /**
+     * El manguito del tensiómetro en el brazo izquierdo. Sale del mismo cuerpo: sigue al húmero, copia la forma de la piel y su borde de
+     * abajo queda dos centímetros por encima del pliegue del codo.
+     */
+    let manguito = null;
+    function ponerManguito(va) {
+      if (manguito) manguito.visible = Boolean(va);
+      if (!va || manguito) return;
+      const hueso = ['h_humero-', 'h_humero+'].map(forma).find((g) => g.boundingBox.min.x + g.boundingBox.max.x > 0);
+      const b = hueso.boundingBox;
+      const largo = b.max.y - b.min.y;
+      const punta = (sirve) => {
+        const p = hueso.attributes.position.array;
+        const c = new T.Vector3();
+        let n = 0;
+        for (let i = 0; i < p.length; i += 3) if (sirve(p[i + 1])) { c.x += p[i]; c.y += p[i + 1]; c.z += p[i + 2]; n++; }
+        return c.divideScalar(n);
+      };
+      const abajo = punta((y) => y < b.min.y + largo * 0.12);
+      const eje = punta((y) => y > b.max.y - largo * 0.12).sub(abajo).normalize();
+      const u = new T.Vector3(0, 0, 1).addScaledVector(eje, -eje.z).normalize();
+      const w = eje.clone().cross(u);
+      // El pliegue está apenas por encima de donde termina el húmero. Alto: el de un manguito común.
+      const [desde, alto] = [b.min.y + 0.035 - abajo.y, 0.125];
+      const [pisos, lados] = [14, 56];
+      // Solo la piel de alrededor del brazo: buscar en todo el cuerpo sería lento.
+      const cerca = [];
+      const [A, B, C] = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+      const { position, index } = { position: laPiel.attributes.position, index: laPiel.index };
+      for (let i = 0; i < index.count; i += 3) {
+        A.fromBufferAttribute(position, index.getX(i)).sub(abajo);
+        const h = A.dot(eje);
+        if (h > desde - 0.06 && h < desde + alto + 0.06 && A.lengthSq() - h * h < 0.0121) cerca.push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+      }
+      const rayo = new T.Ray();
+      const toca = new T.Vector3();
+      const radio = [];
+      for (let p = 0; p <= pisos; p++) {
+        rayo.origin.copy(abajo).addScaledVector(eje, desde + (alto * p) / pisos);
+        const fila = [];
+        for (let l = 0; l < lados; l++) {
+          const g = (l / lados) * Math.PI * 2;
+          rayo.direction.copy(u).multiplyScalar(Math.cos(g)).addScaledVector(w, Math.sin(g));
+          let r = Infinity;
+          for (let i = 0; i < cerca.length; i += 3) {
+            A.fromBufferAttribute(position, cerca[i]);
+            B.fromBufferAttribute(position, cerca[i + 1]);
+            C.fromBufferAttribute(position, cerca[i + 2]);
+            if (rayo.intersectTriangle(A, B, C, false, toca)) r = Math.min(r, toca.distanceTo(rayo.origin));
+          }
+          fila.push(r);
+        }
+        // Si un rayo se va hacia el tronco, vale lo que midieron los demás de su vuelta.
+        const medio = [...fila].sort((x, y) => x - y)[lados >> 1];
+        radio.push(fila.map((r) => Math.min(r, medio * 1.3)));
+      }
+      const parejo = (p, l) => {
+        let s = 0;
+        let n = 0;
+        for (let i = -2; i <= 2; i++) for (let j = -3; j <= 3; j++) { const fila = radio[p + i]; if (fila) { s += fila[(l + j + lados) % lados]; n++; } }
+        return s / n;
+      };
+      // Por afuera, el canto de arriba, por adentro y el de abajo: es una tela con espesor.
+      const perfil = [...Array.from({ length: pisos + 1 }, (_, p) => [p, 0.0085]), [pisos, 0.0025], ...Array.from({ length: pisos + 1 }, (_, p) => [pisos - p, 0.0015]), [0, 0.0025], [0, 0.0085]];
+      const pos = [];
+      const caras = [];
+      perfil.forEach(([p, aire], i) => {
+        for (let l = 0; l < lados; l++) {
+          const g = (l / lados) * Math.PI * 2;
+          const r = parejo(p, l) + aire;
+          A.copy(abajo).addScaledVector(eje, desde + (alto * p) / pisos).addScaledVector(u, Math.cos(g) * r).addScaledVector(w, Math.sin(g) * r);
+          pos.push(A.x, A.y, A.z);
+          if (!i) continue;
+          const [x, y, x1, y1] = [(i - 1) * lados + l, i * lados + l, (i - 1) * lados + ((l + 1) % lados), i * lados + ((l + 1) % lados)];
+          caras.push(x, x1, y, x1, y1, y);
+        }
+      });
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setIndex(caras);
+      g.computeVertexNormals();
+      const tela = new T.MeshPhysicalMaterial({ roughness: 0.54, clearcoat: 0.16, clearcoatRoughness: 0.46, side: T.DoubleSide });
+      manguito = new T.Mesh(g, tela);
+      manguito.renderOrder = 7;
+      manguito.userData.pinta = () => tela.color.copy(loza);
+      manguito.userData.pinta();
+      G.add(manguito);
+    }
+
+    /** Los instrumentos de medir, si esa página los trajo. */
+    let instrumentos = null;
+    function ponerEncima(lista) {
+      if (!instrumentos && lista && window.BE_INSTRUMENTOS) instrumentos = window.BE_INSTRUMENTOS.armar({ T, G, celeste, loza, quieto });
+      instrumentos?.pon(lista);
+    }
+
     // ── La cámara: dónde está (V) y a dónde va (M)
     const V = { x: 0, y: 0.9, z: 0.02, d: 5, a: 0, e: 0.04 };
     const M = { ...V };
     let pide = { luz: [] };
     let encendidas = new Set();
+    let suaves = new Set();
     let deLoza = new Set();
     let marco = 0;
     let antes = 0;
@@ -226,12 +346,16 @@
 
     /** La caja de una pieza. Con `lado`, la de una sola mitad: los dos riñones son una pieza sola. */
     function cajaDe(clave, lado) {
-      if (!lado) return forma(clave).boundingBox;
+      const [, entera, eje, de, a] = PEDAZO.exec(clave) ?? [];
+      if (!lado && !eje) return forma(clave).boundingBox;
       return (mitades[clave + lado] ??= (() => {
-        const p = forma(clave).attributes.position;
+        const p = forma(entera ?? clave).attributes.position;
         const b = new T.Box3();
         const q = new T.Vector3();
-        for (let i = 0; i < p.count; i++) if (p.getX(i) * lado > 0) b.expandByPoint(q.fromBufferAttribute(p, i));
+        for (let i = 0; i < p.count; i++) {
+          q.fromBufferAttribute(p, i);
+          if (eje ? q[eje] >= de && q[eje] <= a : q.x * lado > 0) b.expandByPoint(q);
+        }
         return b;
       })());
     }
@@ -244,46 +368,68 @@
       const c = new T.Vector3(0, D.alto[QUIEN] / 2, 0.02);
       const b = new T.Box3();
       if (pide.foco) {
-        for (const k of abrir(pide.foco)) b.union(cajaDe(k, pide.lado));
+        for (const k of pide.foco.flatMap((n) => (PEDAZO.test(n) ? [n] : abrir([n])))) b.union(cajaDe(k, pide.lado));
         if (!b.isEmpty()) b.getCenter(c);
       }
+      if (pide.punto) c.fromArray(pide.punto);
       const P = pide.enPantalla;
       if (P) {
         // Cuánto mide un píxel a la distancia de la pieza. Con eso se corre la mirada hasta que la pieza cae donde se pidió.
-        const px = (b.max.y - b.min.y) / P.alto;
+        const px = 1 / P.porMetro;
         const [dx, dy] = [(P.x - w / 2) * px, (P.y - h / 2) * px];
-        Object.assign(M, { x: c.x - Math.cos(M.a) * dx, y: c.y + dy, z: c.z + Math.sin(M.a) * dx, d: (px * h) / 2 / TAN });
-      } else Object.assign(M, { x: c.x, y: c.y, z: c.z, d: Math.max(alto / 2, (alto * 0.42) / (w / h)) / TAN + 0.06 });
+        // Se corre de costado y para arriba como se ve, no como está parada: mirada desde arriba, subirla sería acercarla.
+        const sube = Math.sin(M.e) * dy;
+        Object.assign(M, { x: c.x - Math.cos(M.a) * dx - Math.sin(M.a) * sube, y: c.y + Math.cos(M.e) * dy, z: c.z + Math.sin(M.a) * dx - Math.cos(M.a) * sube, d: (px * h) / 2 / TAN });
+      } else {
+        if (pide.centro) c.y = pide.centro;
+        // `medio`: a qué altura de la caja va el centro, si no es la mitad. Quien lo pide ya contó cuánto entra.
+        const d = pide.medio === undefined ? Math.max(alto / 2, (alto * 0.42) / (w / h)) / TAN + 0.06 : alto / 2 / TAN;
+        const baja = pide.medio === undefined ? 0 : ((pide.medio - h / 2) * 2 * TAN * d) / h;
+        Object.assign(M, { x: c.x, y: c.y + baja, z: c.z, d });
+      }
       // La primera vez aparece donde va: no llega viajando.
       if (!llego) Object.assign(V, M);
       llego = true;
     }
+    /** Cambia lo que está encendido y deja la cámara donde está. */
+    function encender(p) {
+      pide = { ...pide, luz: p.luz, suave: p.suave, loza: p.loza, late: p.late, piel: p.piel, esqueleto: p.esqueleto, brazo: p.brazo };
+      if (!p.late || quieto.matches) empuje.value = -1;
+      encendidas = new Set(abrir(p.luz));
+      suaves = new Set(abrir(p.suave ?? []));
+      deLoza = new Set(abrir(p.loza ?? []));
+      for (const n of [...encendidas, ...suaves, ...deLoza]) pieza(n);
+      ponerEncima(p.encima);
+      moverElBrazo(p.brazo);
+      despertar();
+    }
     function pon(p) {
       viaje = null;
+      onda.value = SIN_ONDA;
       pide = p;
-      encendidas = new Set(abrir(p.luz));
-      deLoza = new Set(abrir(p.loza ?? []));
-      for (const n of [...encendidas, ...deLoza]) pieza(n);
-      moverElBrazo(p.brazo);
+      encender(p);
+      ponerManguito(p.manguito);
       M.a = p.giro ?? 0;
       M.e = p.arriba ?? 0.04;
       // Por el lado más corto, aunque se lo haya dado vuelta varias veces.
       V.a = Math.atan2(Math.sin(V.a - M.a), Math.cos(V.a - M.a)) + M.a;
       encuadrar();
-      despertar();
     }
     /** De donde esté hasta `p`, en `ms`: sale despacio, llega despacio y avisa. */
     function viajar(p, ms, alLlegar) {
       const nueva = !llego;
       pon(p);
-      viaje = { de: { ...V }, desde: 0, ms: nueva || quieto.matches ? 0 : ms, alLlegar };
+      viaje = { de: { ...V }, desde: 0, va: 0, ms: nueva || quieto.matches ? 0 : ms, alLlegar };
+      if (p.recorre && viaje.ms) onda.value = 0.06;
     }
     const curva = (u) => u * u * u * (u * (u * 6 - 15) + 10);
     /** Un paso del viaje. Al acercarse, el lugar cambia junto con la distancia: así lo que se mira va derecho a su sitio. */
     function andar(t) {
       viaje.desde ||= t;
       const u = viaje.ms ? Math.min(1, (t - viaje.desde) / viaje.ms) : 1;
-      const k = curva(u);
+      const k = (viaje.va = curva(u));
+      // La sangre sale del corazón y va llegando: las arterias aparecen a medida que pasa.
+      if (pide.recorre && viaje.ms) onda.value = u < 1 ? 0.06 + 1.5 * u : SIN_ONDA;
       const { de } = viaje;
       V.d = de.d * (M.d / de.d) ** k;
       const falta = Math.abs(de.d - M.d) > 0.02 * M.d ? (V.d - M.d) / (de.d - M.d) : 1 - k;
@@ -292,6 +438,12 @@
       return u === 1;
     }
     const lugar = new T.Vector3();
+    /** En qué lugar de la caja se ve un punto del cuerpo, en píxeles. */
+    function enPantalla(punto) {
+      lugar.fromArray(punto).applyMatrix4(cam.matrixWorldInverse);
+      const px = caja.clientHeight / (2 * TAN * -lugar.z);
+      return { x: caja.clientWidth / 2 + lugar.x * px, y: caja.clientHeight / 2 - lugar.y * px, porMetro: px };
+    }
     function donde(clave, lado) {
       const b = cajaDe(clave, lado);
       const [w, h] = [caja.clientWidth, caja.clientHeight];
@@ -299,7 +451,7 @@
       b.getCenter(lugar).applyMatrix4(cam.matrixWorldInverse);
       const lejos = -lugar.z;
       const px = h / (2 * TAN * lejos);
-      return { x: w / 2 + lugar.x * px, y: h / 2 - lugar.y * px, alto: metros * px, metros };
+      return { x: w / 2 + lugar.x * px, y: h / 2 - lugar.y * px, porMetro: px, metros };
     }
     function colores() {
       const o = oscuro();
@@ -310,6 +462,8 @@
       ropa.uniforms.c.value.set(o ? 0x6fa8d8 : 0x2f5583);
       ambiente.groundColor.set(o ? 0x33506b : 0x8fa3ba);
       R.toneMappingExposure = o ? 0.92 : 1.12;
+      manguito?.userData.pinta();
+      instrumentos?.pinta();
       despertar();
     }
 
@@ -326,15 +480,23 @@
         return a + (b - a) * k;
       };
       let llegada = null;
+      let va = 1;
       if (!viaje) for (const q in V) V[q] = ir(V[q], M[q]);
       else if (andar(t)) {
         Object.assign(V, M);
         llegada = viaje.alLlegar;
         viaje = null;
-      } else falta = 1;
+      } else {
+        falta = 1;
+        va = viaje.va;
+      }
+      if (pide.late && !quieto.matches) {
+        empuje.value = ((t / 1000) % 1.3) * 1.25;
+        falta = 1;
+      }
       huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, pide.esqueleto || deLoza.size ? (oscuro() ? 0.28 : 0.1) : 0.5);
       const enLaPiel = pide.luz.includes('PIEL');
-      const cuantaPiel = enLaPiel ? 2.4 : pide.esqueleto || deLoza.size ? (oscuro() ? 0.45 : 0.3) : 1;
+      const cuantaPiel = pide.piel ?? (enLaPiel ? 2.4 : pide.esqueleto || deLoza.size ? (oscuro() ? 0.45 : 0.3) : 1);
       piel.uniforms.k.value = ir(piel.uniforms.k.value, cuantaPiel);
       ropa.uniforms.k.value = ir(ropa.uniforms.k.value, Math.min(1, cuantaPiel));
       piel.uniforms.c.value.lerp(enLaPiel ? celeste : aire, k);
@@ -344,26 +506,36 @@
       deFondo.material.color.copy(loza).multiplyScalar(oscuro() ? 0.72 : 1);
       for (const n in mallas) {
         const m = mallas[n];
-        const luz = (m.userData.luz = ir(m.userData.luz, encendidas.has(n) ? 1 : 0));
-        const hay = (m.userData.hay = ir(m.userData.hay, encendidas.has(n) || deLoza.has(n) ? 1 : 0));
+        const luz = (m.userData.luz = ir(m.userData.luz, encendidas.has(n) ? 1 : suaves.has(n) ? 0.62 : 0));
+        const hay = (m.userData.hay = ir(m.userData.hay, encendidas.has(n) || deLoza.has(n) ? 1 : suaves.has(n) ? 0.6 : 0));
         m.visible = hay > 0.02;
         m.material.opacity = hay;
         m.material.depthWrite = hay > 0.5;
         m.material.color.copy(loza).lerp(celeste, luz * 0.85);
         m.material.emissive.copy(celeste).multiplyScalar(luz * (oscuro() ? 0.16 : 0.08));
       }
+      if (instrumentos?.anda(dt)) falta = 1;
       const ce = Math.cos(V.e);
       cam.position.set(V.x + Math.sin(V.a) * ce * V.d, V.y + Math.sin(V.e) * V.d, V.z + Math.cos(V.a) * ce * V.d);
       cam.lookAt(V.x, V.y, V.z);
       luces.rotation.y = V.a;
       R.render(E, cam);
-      alDibujar?.();
+      alDibujar?.(va);
       if (falta > 1e-4) despertar();
       else antes = 0;
       llegada?.();
     }
     function despertar() {
       if (vivo && !marco) marco = requestAnimationFrame(cuadro);
+    }
+
+    /** Lo que se va a encender más adelante: se arma ahora, para que después no haya que esperarlo. */
+    function preparar(nombres) {
+      for (const n of abrir(nombres)) pieza(n);
+      for (const m of Object.values(mallas)) m.visible = true;
+      R.compile(E, cam);
+      R.render(E, cam);
+      despertar();
     }
 
     const girar = (a) => {
@@ -420,8 +592,11 @@
 
     return {
       pon,
+      encender,
+      preparar,
       viajar,
       donde,
+      enPantalla,
       girar,
       acercar,
       fuera: () => {

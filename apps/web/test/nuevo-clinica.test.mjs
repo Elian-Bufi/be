@@ -35,10 +35,11 @@ const C = await import('../src/app/nuevo/clinica/caso.ts');
 const L = await import('../src/app/nuevo/clinica/lectura.ts');
 const E = await import('../src/app/nuevo/clinica/escenas.ts');
 const Q = await import('../src/app/nuevo/clinica/quienes.ts');
+const P = await import('../src/app/nuevo/clinica/contar-dibujos.ts');
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const pintar = (pieza, con) => renderToStaticMarkup(createElement(pieza, con));
-const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')), ...(await import('../src/app/nuevo/clinica/contar.tsx')) };
+const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')), ...(await import('../src/app/nuevo/clinica/contar.tsx')), ...(await import('../src/app/nuevo/clinica/indice.tsx')), ...(await import('../src/app/nuevo/clinica/cuerpo.tsx')), ...(await import('../src/app/nuevo/clinica/reparte.tsx')) };
 const archivos = readdirSync(CARPETA).filter((a) => /\.\w+$/.test(a)).map((a) => ({ a, t: readFileSync(new URL(a, CARPETA), 'utf8') }));
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
@@ -152,9 +153,9 @@ describe('la historia', () => {
 describe('el cuerpo', () => {
   it('todo lo que se enciende es una pieza que está en el archivo', () => {
     const piezas = new Set(JSON.parse(readFileSync(new URL('../public/clinica-3d/cuerpo.json', import.meta.url), 'utf8')).piezas.map((p) => p.n));
-    const juntos = new Set(['PIEL', 'MANOS', 'LUMBAR']);
-    const miras = [...Object.values(L.DONDE), ...E.lasEscenas(historia).map((e) => e.cuerpo), ...E.elConjunto(historia).partes.map((p) => p.cuerpo)];
-    for (const n of miras.flatMap((m) => [...m.luz, ...(m.foco ?? []), ...(m.loza ?? [])])) assert.ok(juntos.has(n) || piezas.has(n) || piezas.has(n.replace(/[-+]$/, '')), `no hay una pieza «${n}»`);
+    const juntos = new Set(['PIEL', 'MANOS', 'LUMBAR', 'HOMBRO']);
+    const miras = [...Object.values(L.DONDE), ...E.lasEscenas(historia).map((e) => e.cuerpo), ...E.elConjunto(historia).partes.map((p) => p.cuerpo), ...E.elConjunto(historia).pasos.map((p) => p.cuerpo), ...E.lasEscenas(historia).flatMap((e) => e.pasos(e.veces.at(-1), e.veces[0]).map((p) => p.cuerpo)), ...Object.values(P.PINTURAS).flatMap((p) => (p.pegada ? [p.pegada.cuerpo, { luz: [p.pegada.pieza] }] : [])), { luz: L.INDICE.flatMap((i) => i.anclas.map(([n]) => n)) }];
+    for (const n of miras.flatMap((m) => [...m.luz, ...(m.foco ?? []), ...(m.loza ?? []), ...(m.suave ?? [])]).map((n) => n.replace(/@[xyz]:-?[\d.]+:-?[\d.]+$/, ''))) assert.ok(juntos.has(n) || piezas.has(n) || piezas.has(n.replace(/[-+]$/, '')), `no hay una pieza «${n}»`);
   });
   it('lo que no señala un lugar no enciende ninguno: sería decir de dónde viene', () => {
     assert.deepEqual(L.DONDE.pcr.luz, []);
@@ -239,6 +240,13 @@ describe('explicar', () => {
     assert.ok(Math.abs(alto(deLaReso) / 16 - mm) < 1e-6);
     const [, x0, x1] = /M([\d.]+) [\d.]+H([\d.]+)M/.exec(deLaReso.slice(deLaReso.lastIndexOf('be-clinica__medida')));
     assert.ok(Math.abs((x1 - x0 + 3) / 12 - mm) < 1e-6, 'lo que se corrió la punta');
+  });
+  it('en qué parte del borde está la abertura no lo dice ningún estudio, y la explicación tampoco', () => {
+    const EN_EL_BORDE = /esquina|punta de|adelante|atr[aá]s|anterior|posterior|borde de/i;
+    for (const id of ['eco-hombro', 'resonancia']) assert.doesNotMatch(C.HECHOS.find((h) => h.id === id).texto, EN_EL_BORDE, id);
+    const e = E.lasEscenas(historia).find((x) => x.id === 'tendon');
+    for (const v of e.veces) for (const p of e.pasos(v, e.veces[0])) assert.doesNotMatch(p.dice, EN_EL_BORDE, p.dice);
+    assert.match(e.elDibujo, /Tampoco dicen en qué parte del borde está la abertura: se la dibujó en el medio/);
   });
   it('riñón, presión y lo que toma: los tres sobre el cuerpo, y de ella solo qué coincidió', () => {
     const e = E.elConjunto(historia);
@@ -382,12 +390,18 @@ describe('cada pantalla entera, como abre', () => {
     globalThis.LA_MEDIDA = { ancho, alto, rem: 16, ventana: 800 };
   };
 
-  it('la historia abre en la hoja, sin nada encendido ni por dónde va', () => {
+  it('la historia abre en la hoja, con el cuerpo como índice: cada cosa en su lugar, y ningún día elegido', () => {
+    medir(480, 513);
     const t = pintar(PANTALLA.Historia, {});
     assert.match(t, /Lo último de cada valor/);
-    assert.doesNotMatch(t, /clinica-tiempo|clinica-abierto|be-clinica__punto|role="dialog"/);
-    assert.match(t, /El cuerpo en 3D, sin nada encendido/);
-    assert.match(t, /be-clinica__donde" data-vacio=""/);
+    assert.doesNotMatch(t, /clinica-tiempo|clinica-abierto|be-clinica__punto|role="dialog"|Lo que hay de/);
+    assert.match(t, /Encendido: Lo que dice la historia, cada cosa en su lugar/);
+    assert.doesNotMatch(t, /be-clinica__donde/);
+    assert.deepEqual([...t.matchAll(/data-indice="([^"]+)"/g)].map((m) => m[1]).sort(), L.INDICE.map((i) => i.id).sort());
+    const dias = new Set(D.vigentes(historia).map((p) => p.fecha)).size;
+    assert.match(t, new RegExp(`role="slider"[^>]*aria-valuemin="1" aria-valuemax="${dias + 1}" aria-valuenow="${dias + 1}" aria-valuetext="Hoy, con toda la historia"`));
+    assert.ok(!/data-va="falta"|be-clinica__ultimo" data-falta|>Lo que tomaba<|be-indice__ahi/.test(t), 'hoy no falta nada');
+    assert.doesNotMatch(t, /data-senalado|aria-pressed="true"[^>]*data-indice|data-va="si"/);
   });
   it('la hoja marca afuera lo de afuera, y aparte lo que no se puede comparar', () => {
     const t = pintar(PANTALLA.LaHoja, { historia, alVerElValor: nada, alAbrir: nada, senalar: nada, alVerLoAbierto: nada });
@@ -475,7 +489,15 @@ describe('cada pantalla entera, como abre', () => {
     assert.equal(veces(t, 'aria-label="El tendón del hombro"'), 1);
     assert.match(t, /aria-label="El tendón del hombro"[^>]*>Tendón</);
     assert.match(t, />Creatinina</);
-    assert.match(pintar(PANTALLA.ElConjunto, { escena: E.elConjunto(historia), elegir: null }), /Encendido: El corazón, las arterias, el estómago y los riñones/);
+    const conjunto = pintar(PANTALLA.ElConjunto, { escena: E.elConjunto(historia), elegir: null });
+    assert.match(conjunto, /Encendido: El corazón, las arterias, el estómago y los riñones/);
+    for (const x of [t, conjunto]) assert.doesNotMatch(x, /be-clinica__aro/, 'el aro dice cuánto va: sin nada que recorrer, no está');
+  });
+  it('el aro está solo donde hay un avance, y su punto lo dice', () => {
+    const cuerpo = (mas) => pintar(PANTALLA.Cuerpo, { mira: L.ENTERO, ...mas });
+    assert.doesNotMatch(cuerpo({}), /be-clinica__aro|be-clinica__punto/);
+    assert.match(cuerpo({ avance: 0 }), /be-clinica__aro[^]*rotate\(0deg\)/);
+    assert.match(cuerpo({ avance: 0.25 }), /be-clinica__aro[^]*rotate\(90deg\)/);
   });
   it('el pie de cada dibujo dice contra qué se compara, y nada que no esté dibujado', () => {
     const pie = (id, i) => {
@@ -507,26 +529,86 @@ describe('cada pantalla entera, como abre', () => {
     assert.equal(medida.indexOf(Math.max(...medida)), 5, 'la del medio es la que más se corrió');
     assert.ok(new Set(medida).size > 2);
   });
-  it('el equipo abre en la operación y el entrenador; el rayo llega solo a quien recibe algo', () => {
-    medir(700, 480);
+  const enElEquipo = (dato) => Q.losDelEquipo().map((uno) => ({ uno, ve: D.queVe(uno.quien, dato, C.HOY) }));
+  const losBotones = (t) => [...t.matchAll(/class="be-reparte__quien" data-nivel="([^"]+)"(?: data-lado="([^"]+)")? aria-pressed="([^"]+)"[^>]*>.*?<span>([^<]+)<small>([^<]+)</g)].map((m) => m.slice(1));
+  it('el equipo abre en la operación y el entrenador; el trazo llega solo a quien recibe algo', () => {
+    medir(600, 560);
     const t = pintar(PANTALLA.Equipo, {});
     assert.ok(t.includes(`id="clinica-equipo">${C.DATOS[0].titulo}<`));
     assert.match(t, /be-clinica__recibe" data-nivel="indicaciones"><h3>Entrenamiento</);
-    const llega = Q.losDelEquipo().filter((u) => D.queVe(u.quien, C.DATOS[0], C.HOY).nivel !== 'nada');
-    assert.ok(llega.length < Q.losDelEquipo().length);
-    assert.equal(veces(t, 'be-clinica__rayo'), llega.length);
-    assert.equal(veces(t, 'be-clinica__fluye'), 1);
-    assert.equal(veces(t, '<g data-elegido=""'), 1);
-    const botones = [...t.matchAll(/class="be-clinica__quien" data-nivel="([^"]+)" data-lado="([^"]+)" aria-pressed="([^"]+)"[^>]*>.*?<span>([^<]+)<span class="visualmente-oculto">\. ([^<]+)</g)].map((m) => m.slice(1));
-    assert.equal(botones.length, Q.losDelEquipo().length);
+    const todos = enElEquipo(C.DATOS[0]);
+    const llega = todos.filter((x) => x.ve.nivel !== 'nada');
+    assert.ok(llega.length < todos.length);
+    assert.equal(veces(t, '<g data-llega=""'), llega.length);
+    assert.equal(veces(t, 'be-reparte__trazo'), todos.length, 'a quien no le toca también sale, y se corta');
+    assert.equal(veces(t, 'be-reparte__corte'), todos.length - llega.length, 'y se marca dónde');
+    assert.equal(veces(t, 'data-elegido=""'), 1);
+    assert.match(t, /Encendido: El supraespinoso derecho/);
+    assert.doesNotMatch(t, /be-clinica__aro|be-clinica__manejo/, 'acá no hay nada que recorrer');
+    const botones = losBotones(t);
+    assert.equal(botones.length, todos.length);
     assert.deepEqual(botones.filter((b) => b[2] === 'true').map((b) => b[3]), ['Entrenamiento']);
-    assert.deepEqual(botones.map((b) => b[1]), botones.map((_, i) => (i < botones.length / 2 ? 'derecha' : 'izquierda')));
-    for (const [nivel, , , nombre, dicho] of botones) assert.equal(dicho, nombre === 'La dirección' ? 'Ve cuántos, nunca quién' : Q.NIVEL[nivel]);
-    // El aro entra desde 27 letras de ancho. Con un punto menos van los botones solos.
-    medir(432, 480);
-    assert.match(pintar(PANTALLA.Equipo, {}), /data-enrueda/);
-    medir(431, 480);
-    assert.doesNotMatch(pintar(PANTALLA.Equipo, {}), /data-enrueda|be-clinica__rayo/);
+    assert.deepEqual(botones.map((b) => b[1]), botones.map((_, i) => (i < botones.length / 2 ? 'izquierda' : 'derecha')));
+    assert.deepEqual(botones.map((b) => b[4]), todos.map((x) => Q.loQueLlega(x.uno, x.ve)));
+    // Un punto antes de que entren los dos lados van los nombres solos, y dicen lo mismo.
+    medir(PANTALLA.ENTRAN_LOS_DOS_LADOS * 16, 560);
+    assert.match(pintar(PANTALLA.Equipo, {}), /be-reparte__trazo/);
+    medir(PANTALLA.ENTRAN_LOS_DOS_LADOS * 16 - 1, 560);
+    const solos = pintar(PANTALLA.Equipo, {});
+    assert.doesNotMatch(solos, /be-reparte__trazo|be-clinica__lamina/);
+    assert.deepEqual(losBotones(solos).map((b) => b[4]), botones.map((b) => b[4]));
+  });
+  it('lo que llega es lo que dio el dominio: a quien ve una parte no se le escribe el dato entero', () => {
+    for (const dato of C.DATOS)
+      for (const { uno, ve } of enElEquipo(dato)) {
+        const dice = Q.loQueLlega(uno, ve);
+        if (ve.nivel === 'su-parte') assert.ok(dice === ve.titulo && dice !== dato.titulo, `${dato.id}, ${uno.id}`);
+        else assert.ok(!dice.includes(dato.titulo));
+        if (ve.nivel === 'nada' && uno.id !== 'direccion') assert.equal(dice, 'No le llega');
+      }
+  });
+  it('a quien no le llega se le dice por qué, en una frase y con su motivo', () => {
+    for (const dato of C.DATOS) for (const { uno, ve } of enElEquipo(dato)) assert.equal(pintar(PANTALLA.PorQue, { uno, dato }), pintar('p', { children: ve.nivel === 'nada' ? Q.porQueNoLeLlega(uno, dato) : uno.porQue }), `${dato.id}, ${uno.id}`);
+    const de = (id, quien) => Q.porQueNoLeLlega(Q.losDelEquipo().find((u) => u.id === quien), C.DATOS.find((d) => d.id === id));
+    for (const dato of C.DATOS) {
+      const todos = enElEquipo(dato);
+      const no = todos.filter((x) => x.ve.nivel === 'nada');
+      for (const { uno } of no) assert.match(Q.porQueNoLeLlega(uno, dato), /^[A-ZÁÉÍÓÚ][^.]+\.$/, `${dato.id}, ${uno.id}`);
+      const juntos = Q.aQuienNo(todos, dato);
+      assert.deepEqual(juntos.flatMap((s) => s.quienes.toLowerCase().split(/, | y /)).sort(), no.map((x) => x.uno.nombre.toLowerCase()).sort(), 'cada uno una sola vez');
+      assert.equal(new Set(juntos.map((s) => s.porQue)).size, juntos.length);
+    }
+    // Lo que la persona eligió manda sobre atenderla.
+    assert.equal(de('animo', 'cardiologia'), 'Nora eligió que lo vea solo Clínica médica.');
+    assert.equal(de('animo', 'hija'), 'Nora eligió que lo vea solo Clínica médica.');
+    assert.match(de('animo', 'otra'), /el título no alcanza/);
+    assert.match(de('creatinina', 'hija'), /le dio permiso para ver sus operaciones y lo que toma/);
+    assert.match(de('creatinina', 'kinesiologia'), /no es del movimiento/);
+    assert.match(de('creatinina', 'entrenador'), /nadie firmó nada/);
+  });
+  it('el dibujo del tendón no llega a los renglones de abajo', () => {
+    const tendon = E.lasEscenas(historia).find((e) => e.id === 'tendon');
+    for (const [w, h, rem] of [[280, 264, 16], [350, 422, 16], [310, 544, 21], [477, 500, 16]]) {
+      const t = pintar(PANTALLA.Dibujo, { escena: tendon, w, h, rem, esta: tendon.veces.at(-1), primera: tendon.veces[0] });
+      const [, x, arriba, , , , , abajo] = /be-clinica__hueso" d="M([\d.]+) ([\d.]+)C([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)Z/.exec(t).map(Number);
+      assert.ok(arriba >= 54 - 1e-6 && abajo <= h - rem * 4 + 1e-6 && x < w, `${w}: de ${arriba} a ${abajo}`);
+    }
+  });
+  it('el trazo sale del lugar del cuerpo, llega al borde de cada nombre y, si no le toca, se corta antes', () => {
+    for (const [w, h, rem] of [[640, 585, 16], [470, 585, 16], [390, 520, 16], [372, 520, 16]])
+      for (const parte of [...Object.values(Q.DE_QUE_PARTE), null]) {
+        const R = PANTALLA.elReparto(w, h, rem, 14, parte);
+        assert.ok(R.porMetro * 1.74 <= h && R.porMetro * 0.62 <= w - R.ancho * 2, 'el cuerpo entra entre los nombres');
+        for (const l of R.lugares) {
+          assert.deepEqual(l.curva[0], R.sale);
+          assert.equal(l.curva[3][0], l.lado === 'izquierda' ? R.ancho : w - R.ancho);
+          const corta = PANTALLA.hastaAca(l.curva, PANTALLA.SE_CORTA)[3];
+          assert.ok(Math.abs(corta[0] - l.curva[3][0]) > 20, 'se nota que no llegó');
+        }
+        assert.ok(R.lugares[1].fila - R.lugares[0].fila >= 62, 'cada nombre tiene su renglón');
+      }
+    const [x, y] = PANTALLA.elReparto(640, 585, 16, 14, Q.DE_QUE_PARTE.hombro).sale;
+    assert.ok(x < 320 && y < 585 * 0.35, 'el hombro derecho de ella: a la izquierda de quien mira, y arriba');
   });
   it('quién la atiende y quién no', () => {
     assert.deepEqual(Q.losDelEquipo().filter((u) => !u.quien.laAtiende).map((u) => u.id), ['otra', 'hija', 'direccion']);
@@ -603,105 +685,242 @@ describe('cada pantalla entera, como abre', () => {
 });
 
 describe('contárselo', () => {
-  const e = E.lasEscenas(historia).find((x) => x.id === 'filtro');
-  const [a, b] = e.veces;
-  const pasos = e.pasos(b, a);
-  const w = 1480;
-  const h = 500;
-  const L = PANTALLA.losLugares(w, h, 16);
+  const escenas = Object.fromEntries(E.lasEscenas(historia).map((x) => [x.id, x]));
+  const conjunto = E.elConjunto(historia);
+  const ultima = (e) => e.pasos(e.veces.at(-1), e.veces[0]);
+  const todas = [...Object.values(escenas).map((e) => [e, ultima(e), [e.veces.at(-1), e.veces[0]]]), [conjunto, conjunto.pasos, []]];
+  const [w, h] = [1480, 510];
+  const lugar = P.losLugares(w, h, 16);
   const medir = (ancho, alto) => {
     globalThis.LA_MEDIDA = { ancho, alto, rem: 16, ventana: 800 };
   };
-  const entera = (con = pasos, veces = [b, a]) => pintar(PANTALLA.Contar, { escena: e, pasos: con, veces, alCerrar: () => {} });
-  /** El ancho de una corriente: lo que queda de la caja después de recortarla arriba y abajo. */
-  const ancho = (t, clase) => {
-    const [, alto, arriba, abajo] = new RegExp(`be-contar__${clase}"[^>]*height:([\\d.]+)px;clip-path:inset\\(([\\d.e-]+)px \\S+ ([\\d.e-]+)px`).exec(t);
-    assert.equal(arriba, abajo);
-    return alto - arriba - abajo;
+  const entera = ([escena, pasos, veces]) => pintar(PANTALLA.Contar, { escena, pasos, veces, alCerrar: () => {} });
+  globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
+  const col = { ahora: '#0000a1', texto: '#0000b2', linea: '#0000c3', borde: '#0000d4', superficie: '#0000e5', loza: '#0000f6' };
+  /** Pinta un paso ya quieto y anota qué se dibujó: cada trazo con su color, su grosor, si va cortado y por dónde pasa. */
+  const dibujar = (e, m, { t = 0, esta = true, donde = null, memoria = {} } = {}) => {
+    const hizo = [];
+    let camino = [];
+    let corte = [];
+    const color = (x) => (typeof x === 'string' ? x : x.de);
+    const c = new Proxy({ globalAlpha: 1 }, {
+      get: (o, k) => {
+        if (k in o) return o[k];
+        if (k === 'beginPath') return () => (camino = []);
+        if (k === 'setLineDash') return (d) => (corte = d);
+        if (k === 'createLinearGradient') return () => { const g = { de: '', addColorStop: (_, x) => (g.de = x.slice(0, 7)) }; return g; };
+        if (['moveTo', 'lineTo', 'arc', 'ellipse', 'bezierCurveTo', 'rect'].includes(k)) return (...a) => camino.push([k, ...a]);
+        if (k === 'fillRect') return (...a) => hizo.push({ que: 'caja', color: color(o.fillStyle).slice(0, 7), corte: [], a });
+        if (k === 'fill' || k === 'stroke') return (p) => hizo.push({ que: k, color: color(k === 'fill' ? o.fillStyle : o.strokeStyle).slice(0, 7), grosor: o.lineWidth, corte, corrida: o.lineDashOffset, ve: o.globalAlpha, camino: p ? p.d : camino });
+        return () => {};
+      },
+      set: (o, k, v) => ((o[k] = v), true),
+    });
+    const pintura = P.PINTURAS[e.id];
+    pintura.pinta({ c, w, L: lugar, t, col, veces: [e.veces.at(-1), e.veces[0]], m, memoria, donde }, pintura.quiere(m, esta));
+    return hizo;
   };
-  const dibujar = (muestra, mas = {}) => pintar(PANTALLA.ElDibujo, { muestra, veces: [b, a], lugares: L, w, h, rem: 16, corre: true, ...mas });
+  const conDibujo = (e, pasos = ultima(e)) => pasos.filter((p) => p.dibujo);
+  const igual = (x, y, que = '') => assert.ok(Math.abs(x - y) < 1e-6 * Math.max(1, Math.abs(y)), `${que} ${x} / ${y}`);
 
-  it('dice las mismas palabras que la pantalla de atrás, en el mismo orden, y ninguna frase es larga', () => {
-    for (const v of e.veces) assert.equal(e.pasos(v, a).map((p) => p.dice).join(' '), e.cuenta(v, a).join(' '));
-    for (const p of pasos) assert.ok(p.dice.length <= 100, `${p.dice.length}: ${p.dice}`);
-    assert.deepEqual(pasos.map(PANTALLA.laParte), ['En el cuerpo', 'Por dentro', '24 nov 2026', '24 nov 2026', '14 ago 2023', '24 nov 2026', 'En el cuerpo']);
+  it('dice las mismas palabras que la pantalla de atrás, en el mismo orden; aparte van solo las dos que ya estaban', () => {
+    for (const e of Object.values(escenas)) for (const v of e.veces) assert.equal(e.pasos(v, e.veces[0]).filter((p) => !p.aparte).map((p) => p.dice).join(' '), e.cuenta(v, e.veces[0]).join(' '), e.id);
+    assert.equal(conjunto.pasos.filter((p) => !p.aparte).map((p) => p.dice).join(' '), conjunto.cuenta.join(' '));
+    for (const [e, pasos] of todas) {
+      assert.deepEqual(pasos.filter((p) => p.aparte).map((p) => [p.aparte, p.dice]), [['encasa', e.enCasa], ['pregunta', e.preguntale]], e.nombre);
+      assert.equal(pasos.at(-1).aparte, 'pregunta', 'la última es para que hable ella');
+      assert.equal(pasos.at(-1).cuerpo.foco, undefined, 'y con el cuerpo entero');
+      assert.equal(new Set(pasos.map((p) => p.dice)).size, pasos.length);
+      for (const p of pasos) assert.ok(p.dice.length <= 100, `${p.dice.length}: ${p.dice}`);
+    }
+    const filtro = ultima(escenas.filtro);
+    assert.equal(filtro.findIndex((p) => p.aparte === 'encasa'), 2, 'la canilla va después de la sangre y antes del número');
+    assert.deepEqual(filtro.map((p) => p.parte), ['En el cuerpo', 'Por dentro', 'Por dentro', '24 nov 2026', '24 nov 2026', '14 ago 2023', '24 nov 2026', 'En el cuerpo', 'En el cuerpo']);
   });
   it('no aparece nada de lo que es para quien atiende', () => {
     medir(w, h);
-    const t = entera().replace(/&quot;/g, '"');
-    for (const x of [e.noDecir, e.porQueNo, e.elDibujo, e.preguntale, ...e.fuentes.flatMap((f) => [f.texto, f.url])]) assert.ok(!t.includes(x), x);
-    assert.doesNotMatch(t, /Mejor no|De dónde sale|href=/);
-  });
-  it('el lector oye una sola frase: las otras guardan el lugar, escondidas', () => {
-    medir(w, h);
-    const t = entera();
-    const frases = [...t.matchAll(/<p [^>]*be-contar__(lugar|frase)"([^>]*)>(?:<span>)?([^<]+)/g)].map((m) => [m[1], /aria-hidden="true"/.test(m[2]), m[3]]);
-    assert.deepEqual(frases.filter((f) => !f[1]), [['frase', false, pasos[0].dice]]);
-    assert.equal(frases.length, pasos.length + 1);
-    assert.equal(t.split('aria-live').length - 1, 1);
-    assert.match(t, /role="img" aria-label="En el cuerpo\. Encendido: Los riñones, desde atrás\."/);
-    assert.match(t, /aria-label="Anterior" aria-disabled="true"/);
-    assert.match(t, /aria-label="Siguiente" aria-describedby="[^"]+-frase" aria-disabled="false"/);
-  });
-  it('las dos fechas, la huella y el promedio van a la misma escala y desde cero', () => {
-    const adentro = pasos.map((p) => p.muestra).filter((m) => typeof m === 'object');
-    const porUno = ancho(dibujar({ ...adentro[0], vez: a }), 'corriente') / 87;
-    const igual = (x, y) => assert.ok(Math.abs(x / y - porUno) < 1e-6, `${x} / ${y}`);
-    for (const m of adentro) {
-      const t = dibujar(m);
-      igual(ancho(t, 'corriente'), m.vez.dibujo);
-      assert.equal(/be-contar__huella" data-va/.test(t), m.huella !== null);
-      if (m.huella) igual(ancho(t, 'huella'), 87);
-      const [arriba, abajo] = [...t.matchAll(/be-contar__promedio"[^>]*top:([\d.]+)px/g)].map((x) => +x[1]);
-      igual(abajo - arriba, 85);
-      const mide = /be-contar__mide"[^>]*height:([\d.]+)px;transform:scaleY\(([\d.]+)\)/.exec(t);
-      igual(mide[1] * mide[2], m.vez.dibujo);
+    for (const una of todas) {
+      const [e] = una;
+      const t = entera(una).replace(/&quot;/g, '"');
+      for (const x of [e.noDecir, e.porQueNo, e.elDibujo, ...e.fuentes.flatMap((f) => [f.texto, f.url])]) assert.ok(!t.includes(x), x);
+      assert.doesNotMatch(t, /Mejor no|De dónde sale|href=/);
     }
   });
-  it('antes de decir el número el dibujo no muestra ninguno, y cada número va con su fecha', () => {
-    const [que, dio, promedio, antes, ahora] = pasos.slice(1, 6).map((p) => dibujar(p.muestra).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|'));
-    assert.equal(que, '|');
-    assert.equal(dio, '|49|ml/min/1,73 m²|');
-    assert.equal(promedio, '|49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|');
-    assert.equal(antes, '|87|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|');
-    assert.equal(ahora, '|49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|14 ago 2023: 87|');
-    assert.deepEqual(pasos.slice(1, 6).map((p) => PANTALLA.loQueMuestra(e, p)), [
+  it('el lector oye una sola frase: las otras guardan el lugar, escondidas; y la de casa va con su letra', () => {
+    medir(w, h);
+    for (const una of todas) {
+      const [, pasos] = una;
+      const t = entera(una);
+      const frases = [...t.matchAll(/<p [^>]*be-contar__(lugar|frase)"([^>]*)>(?:<span>)?([^<]+)/g)].map((m) => [m[1], /aria-hidden="true"/.test(m[2]), m[3]]);
+      assert.deepEqual(frases.filter((f) => !f[1]), [['frase', false, pasos[0].dice]]);
+      assert.equal(frases.length, pasos.length + 1);
+      assert.equal(t.split('aria-live').length - 1, 1);
+      assert.equal(t.split('be-contar__lugar" data-aparte="encasa"').length - 1, 1);
+      assert.match(t, /aria-label="Anterior" aria-disabled="true"/);
+      assert.match(t, /aria-label="Siguiente" aria-describedby="[^"]+-frase" aria-disabled="false"/);
+    }
+    assert.match(entera(todas[0]), /role="img" aria-label="En el cuerpo\. Encendido: Los riñones, desde atrás\."/);
+    assert.match(entera(todas[2]), /aria-label="En el cuerpo\. Encendido: La tiroides, en el cuello\."/);
+  });
+  it('una fecha no se parte en dos renglones', () => {
+    medir(w, h);
+    assert.match(entera(todas[2]), /del 15\u00a0jun\u00a02026, la orden es de 6,8\./);
+  });
+  it('no está a la vista ningún número antes de decirlo, y cada uno va con su fecha', () => {
+    const lee = (e, p) => `${p.parte}|${pintar(PANTALLA.LoEscrito, { id: e.id, unidad: e.unidad, muestra: p.dibujo, lugares: lugar, w, h, veces: e.veces }).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')}`;
+    const va = (id) => conDibujo(escenas[id]).map((p) => lee(escenas[id], p));
+    assert.deepEqual(va('filtro'), ['Por dentro|', 'Por dentro|', '24 nov 2026||49|ml/min/1,73 m²|', '24 nov 2026||49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|', '14 ago 2023||87|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|', '24 nov 2026||49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|14 ago 2023: 87|']);
+    assert.deepEqual(va('oxigeno'), ['Por dentro|', 'Por dentro|', ...['24 nov 2026||15,7|', '14 ago 2023||17,6|', ...Array(3).fill('24 nov 2026||15,7|')].map((x, i) => `${x}ml de oxígeno en 100 ml de sangre|Hemoglobina: ${i === 1 ? '13,1' : '11,7'} g/dl|${i > 1 ? '14 ago 2023: 17,6|' : ''}`)], 'al lado de la cuenta, el número que está en su papel');
+    assert.deepEqual(va('orden'), ['En el cuerpo|', ...Array(3).fill('En el cuerpo||Respuesta: sin medir|'), '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|', '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|14 ago 2023: 2,6|', '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|']);
+    assert.deepEqual(va('tendon'), ['Por dentro|', 'Por dentro|', '9 jun 2026||16|mm|', '9 jun 2026||16|mm|12|mm|']);
+    assert.deepEqual(ultima(escenas.filtro).slice(1, 7).map((p) => PANTALLA.loQueMuestra(escenas.filtro, p)), [
+      'Cuánta sangre limpian los riñones.',
       'Cuánta sangre limpian los riñones.',
       '49 ml/min/1,73 m².',
       '49 ml/min/1,73 m². El promedio de 60 a 69 años es 85.',
       '87 ml/min/1,73 m². El promedio de 60 a 69 años es 85.',
       '49 ml/min/1,73 m². El promedio de 60 a 69 años es 85. La primera vez, el 14 ago 2023, 87.',
     ]);
+    const dicho = (id, n = -1) => PANTALLA.loQueMuestra(escenas[id], conDibujo(escenas[id]).at(n));
+    assert.equal(dicho('oxigeno'), '15,7 ml de oxígeno en 100 ml de sangre. Hemoglobina: 11,7 g/dl. La primera vez, el 14 ago 2023, 17,6.');
+    assert.equal(dicho('orden'), 'La orden es de 6,8 mUI/l. La respuesta de la tiroides está sin medir.');
+    assert.equal(dicho('orden', -2), 'La orden es de 6,8 mUI/l. La primera vez, el 14 ago 2023, 2,6. La respuesta de la tiroides está sin medir.');
+    assert.equal(dicho('tendon'), 'Abertura de 16 mm junto al hueso. La punta, corrida 12 mm hacia adentro.');
   });
-  it('hasta llegar no corre nada, y cada cosa aparece con su frase', () => {
-    const hay = (m, mas) => { const t = dibujar(m, mas); return ['entra', 'orilla', 'promedio', 'mide', 'huella'].filter((c) => new RegExp(`be-contar__${c}"[^>]* data-va=""`).test(t)); };
-    assert.deepEqual(pasos.slice(1, 6).map((p) => hay(p.muestra)), [['entra', 'orilla'], ['orilla', 'mide'], ['orilla', 'promedio', 'mide'], ['orilla', 'promedio', 'mide'], ['orilla', 'promedio', 'mide', 'huella']]);
-    for (const p of pasos.slice(1, 5)) {
-      assert.deepEqual(hay(p.muestra, { corre: false }), []);
-      const t = dibujar(p.muestra, { corre: false });
-      const [, largo, derecha] = /be-contar__corriente"[^>]*;width:([\d.]+)px;[^>]*clip-path:inset\([\d.]+px ([\d.]+)px/.exec(t);
-      assert.equal(derecha, largo, 'tapada entera');
-      assert.doesNotMatch(t, /be-contar__numero|be-contar__marca/);
+  it('hasta llegar no aparece nada, y cada cosa aparece con su frase', () => {
+    for (const e of Object.values(escenas)) for (const p of conDibujo(e)) for (const [k, v] of Object.entries(P.PINTURAS[e.id].quiere(p.dibujo, false))) if (!['ancho', 'lleva', 'fuerza'].includes(k)) assert.equal(v, 0, `${e.id} ${k}`);
+    const hay = (id, ...claves) => conDibujo(escenas[id]).map((p) => { const v = P.PINTURAS[id].quiere(p.dibujo, true); return claves.filter((k) => v[k]).join(' '); });
+    assert.deepEqual(hay('filtro', 'entra', 'mide', 'promedio', 'huella'), ['entra', 'entra', 'mide', 'mide promedio', 'mide promedio', 'mide promedio huella']);
+    assert.deepEqual(hay('oxigeno', 'pasan', 'llegan', 'antes', 'viaje'), ['pasan', 'llegan', 'llegan', 'llegan', 'llegan antes', 'llegan antes viaje', 'llegan antes']);
+    assert.deepEqual(hay('orden', 'vuelta', 'reves', 'otra', 'falta'), ['', 'vuelta', 'vuelta', 'vuelta reves', 'vuelta', 'vuelta otra', 'vuelta otra falta']);
+    assert.deepEqual(hay('tendon', 'abre', 'mide', 'corre'), ['', 'abre', 'abre mide', 'abre mide corre']);
+  });
+  it('el riñón: las dos fechas y el promedio, a la misma escala y desde cero; de la otra fecha, solo lo que sobra por fuera', () => {
+    const e = escenas.filtro;
+    const pasos = conDibujo(e).slice(2);
+    const porUno = (lugar.r * P.ANCHO) / 87;
+    for (const { dibujo: m } of pasos) {
+      const hizo = dibujar(e, m);
+      const cajas = hizo.filter((x) => x.que === 'caja' && x.color === col.ahora && x.a[3] > 2).map((x) => x.a);
+      igual(cajas[0][3] / porUno, m.vez.dibujo, 'la corriente');
+      igual(cajas[0][1] + cajas[0][3] / 2, lugar.y);
+      const lineas = hizo.filter((x) => x.color === col.texto && x.corte.length);
+      assert.equal(lineas.length, m.con.includes('promedio') ? 2 : 0);
+      if (lineas.length) igual((lineas[1].camino[0][2] - lineas[0].camino[0][2]) / porUno, 85, 'el promedio');
+      assert.equal(cajas.length, m.otra ? 3 : 1);
+      if (!m.otra) continue;
+      const [ahora, arriba, abajo] = cajas;
+      igual(arriba[1] + arriba[3], ahora[1], 'termina donde empieza la de ahora');
+      igual(abajo[1], ahora[1] + ahora[3]);
+      igual((abajo[1] + abajo[3] - arriba[1]) / porUno, 87, 'y con ella suma lo de la otra vez');
+      assert.ok(lineas.every((l) => l.camino[0][1] >= arriba[0] + arriba[2] - 1e-6), 'el promedio empieza donde eso termina: no se confunden');
     }
   });
-  it('la velocidad no es un dato: los puntos corren igual con cualquier número, y quietos si se pidió menos movimiento', () => {
-    const puntos = (v) => /<div class="be-contar__corriente"[^>]*>([\s\S]*?)<\/div>/.exec(dibujar({ vez: v, conNumero: true, conPromedio: true, huella: null }))[1];
-    const filas = (t) => t.split('data-va').length - 1;
-    assert.equal(puntos(a).replaceAll(' data-va=""', ''), puntos(b).replaceAll(' data-va=""', ''), 'las mismas filas, en el mismo lugar');
-    assert.doesNotMatch(puntos(a), /animation|duration|transform/);
-    assert.ok(filas(puntos(a)) > filas(puntos(b)) && filas(puntos(b)) >= 3, `${filas(puntos(a))} y ${filas(puntos(b))}`);
-    const css = archivos.find((x) => x.a === 'contar.css').t;
-    const [corre, quieto] = css.split('prefers-reduced-motion');
-    const de = (k) => new RegExp(`animation: be-contar-${k} (\\d+)ms linear infinite`).exec(corre)[1];
-    assert.equal(de('corre'), de('baja'));
-    assert.match(quieto, /be-contar__gotas,\s*\.be-contar__corriente > i \{\s*animation: none/);
+  it('la velocidad no es un dato: los puntos van igual de rápido y de separados con cualquier número', () => {
+    const filas = (i, t) => dibujar(escenas.filtro, { vez: escenas.filtro.veces[i], otra: null, con: ['numero'] }, { t }).filter((x) => x.corte[0] === 0);
+    const [a, b] = [filas(0, 0), filas(1, 0)];
+    assert.ok(a.length > b.length && b.length >= 3, `${a.length} y ${b.length}`);
+    assert.deepEqual(new Set([...a, ...b].map((x) => x.corte[1])), new Set([20]));
+    for (const i of [0, 1]) igual(filas(i, 0)[0].corrida - filas(i, 900)[0].corrida, 20);
   });
-  it('el aro: un trazo por frase, el punto en la punta del de ahora, y cerrado al final', () => {
-    for (const va of [0, 3, 6]) {
-      const t = pintar(PANTALLA.AroPorPartes, { partes: 7, va });
-      assert.deepEqual([...t.matchAll(/data-va="(\w+)"/g)].map((m) => m[1]), Array.from({ length: 7 }, (_, i) => (i < va ? 'dicho' : i === va ? 'ahora' : 'falta')));
-      assert.ok(Math.abs(+/rotate\(([\d.]+)deg/.exec(t)[1] - ((va + 1) / 7) * 360) < 3);
+  it('la sangre: una bolita por mililitro, la última hasta donde llega, y cortadas las que había la primera vez', () => {
+    const e = escenas.oxigeno;
+    const cuenta = (m) => {
+      const hizo = dibujar(e, m);
+      const globulos = hizo.filter((x) => x.que === 'stroke' && x.camino[0]?.[0] === 'ellipse');
+      return [globulos.filter((x) => !x.corte.length).length, globulos.filter((x) => x.corte.length && x.ve > 0).length, hizo.filter((x) => x.que === 'fill' && x.camino[0]?.[0] === 'arc').map((x) => x.camino[0][3])];
+    };
+    const [a, b] = e.veces;
+    const con = ['cuenta', 'numero'];
+    const [n, antes, cargas] = cuenta({ vez: b, otra: a, con });
+    assert.deepEqual([n, antes, cargas.length], [16, 2, 16]);
+    igual((cargas.at(-1) / cargas[0]) ** 2, 0.7, 'la última lleva 0,7');
+    assert.deepEqual(cuenta({ vez: a, otra: null, con }).slice(0, 2), [18, 0]);
+    assert.deepEqual(cuenta({ vez: b, otra: null, con }).slice(0, 2), [16, 0], 'sin la otra fecha no hay lugares vacíos');
+    for (let i = 0; i < 18; i++) {
+      const { x, y, cada } = P.laBolita(i, lugar);
+      assert.ok(Math.hypot(Math.abs(x - lugar.x) + cada / 2, Math.abs(y - lugar.y) + cada / 2) < lugar.r);
     }
+  });
+  it('la tiroides: la fuerza de la orden es el número, y lo que no se midió no lleva puntos', () => {
+    const e = escenas.orden;
+    const [a, b] = e.veces;
+    const van = (m, color) => dibujar(e, m).filter((x) => x.camino.length === 1 && x.camino[0][0] === 'arc' && x.camino[0][3] < 5 && x.color === color && x.ve >= 0).length;
+    const con = ['vuelta', 'numero'];
+    igual(van({ vez: b, otra: a, con }, col.ahora), Math.ceil(6.8 * P.PUNTOS_POR_UNIDAD));
+    igual(van({ vez: b, otra: a, con }, col.texto), Math.ceil(2.6 * P.PUNTOS_POR_UNIDAD));
+    const respuesta = dibujar(e, { vez: b, otra: null, con }).filter((x) => x.color === col.texto);
+    assert.ok(respuesta.length === 1 && respuesta[0].corte.length === 2, 'una sola línea, cortada');
+    assert.equal(dibujar(e, { vez: b, otra: null, con: [] }).filter((x) => x.color === col.texto).length, 0);
+    const falta = dibujar(e, { vez: b, otra: a, con: [...con, 'falta'] });
+    assert.ok(falta.filter((x) => x.camino[0]?.[0] === 'arc' && x.camino[0][3] < 5).every((x) => x.ve === 0), 'cambió la dosis y no se volvió a medir: la orden también queda sin puntos');
+    assert.equal(falta.filter((x) => x.corte.length === 2).length, 2);
+    // Sale de la hipófisis y llega a la tiroides, estén donde estén en ese cuadro.
+    const donde = (pieza) => ({ hipofisis: { x: 700, y: 100, porMetro: 1, metros: 1 }, tiroides: { x: 720, y: 300, porMetro: 1, metros: 1 } })[pieza];
+    const camino = dibujar(e, { vez: b, otra: null, con: [] }, { donde })[0].camino;
+    assert.ok(Math.hypot(camino[0][1] - 700, camino[0][2] - 100) < 30 && Math.hypot(camino.at(-1)[1] - 720, camino.at(-1)[2] - 300) < 30);
+  });
+  it('el tendón: las medidas del informe a la misma escala, y sin la de la punta no se dibuja hasta dónde llega', () => {
+    const e = escenas.tendon;
+    const [eco, reso] = e.veces;
+    const { x: hx, mm } = P.laLente(lugar, 1, e.veces);
+    const medidas = (vez, con) => dibujar(e, { vez, otra: null, con }).filter((x) => x.que === 'stroke' && x.color === col.texto && !x.corte.length);
+    const alto = (x) => x.camino.at(-1)[2] - x.camino.at(-2)[2];
+    igual(alto(medidas(eco, ['abertura', 'numero'])[0]) / mm, 14);
+    igual(alto(medidas(reso, ['abertura', 'numero'])[0]) / mm, 16);
+    const [, corrida] = medidas(reso, ['abertura', 'numero', 'corrida']);
+    igual((hx - corrida.camino[1][1]) / mm, 12);
+    assert.equal(medidas(eco, ['abertura']).length, 0, 'la marca no está hasta que se dice el número');
+    assert.ok(!E.lasEscenas(historia).find((x) => x.id === 'tendon').pasos(eco, eco).some((p) => p.dibujo?.con.includes('corrida')));
+    const curva = (vez, con) => dibujar(e, { vez, otra: null, con }).some((x) => x.que === 'stroke' && x.color === col.ahora && x.grosor > 2);
+    assert.equal(curva(eco, ['abertura', 'numero']), false);
+    assert.equal(curva(reso, ['abertura', 'numero', 'corrida']), true);
+    const otros = (v) => e.pasos(v, eco).find((p) => p.dice === v.losOtros).cuerpo.luz.length;
+    assert.deepEqual([otros(eco), otros(reso)], [0, 3], 'los otros tendones se encienden solo si el estudio los nombra');
+    assert.ok(P.laLente(lugar, 1, e.veces).mm > P.laLente(lugar, 0, e.veces).mm * 1.5, 'se acerca');
+  });
+  it('riñón y presión: el aro dice en qué parte va, y lo que coincidió nunca se ve encendido junto', () => {
+    const p = conjunto.pasos;
+    assert.deepEqual(p.slice(0, 7).map((x) => x.parte), ['El corazón', 'Las arterias', 'Los riñones', 'Los riñones', 'El estómago', 'Los riñones', 'En el cuerpo']);
+    const coincide = p.slice(p.findIndex((x) => /^En tus papeles/.test(x.dice)), -1);
+    assert.deepEqual(coincide.map((x) => x.cuerpo.luz), [['rinones'], ['estomago'], []]);
+    assert.ok(coincide.every((x) => !x.cuerpo.late && !x.dibujo));
+    assert.equal(new Set(coincide.map((x) => JSON.stringify([...x.cuerpo.luz, ...x.cuerpo.suave].sort()))).size, 1);
+    for (const x of p) if (/estomago/.test(x.cuerpo.luz) && /rinones/.test(x.cuerpo.luz)) assert.doesNotMatch(x.dice, /creatinina|ibuprofeno, desde/);
+    for (const x of p.slice(0, 6)) assert.ok(x.cuerpo.foco, 'cada frase va a un lugar');
+  });
+  it('el aro: un trazo por frase y el punto en la punta del de ahora; ni uno ni otro caen donde lo cruza el dibujo ni en el nombre', () => {
+    for (const [ww, hh] of [[1480, 510], [390, 560], [320, 300]])
+      for (const cruza of [null, P.ANCHO / 2]) {
+        const L1 = P.losLugares(ww, hh, 16);
+        const huecos = P.losHuecos(L1, 16, cruza);
+        const tramos = P.losTramos(huecos);
+        igual(tramos.reduce((s, [x, y]) => s + y - x, 0) + huecos.reduce((s, [x, y]) => s + y - x, 0), 1, 'los tramos y los huecos dan la vuelta entera');
+        for (const partes of [5, 9, 14])
+          for (let va = 0; va < partes; va++) {
+            const t = pintar(PANTALLA.AroPorPartes, { partes, va, huecos, cruzado: true });
+            assert.deepEqual([...t.matchAll(/data-va="(\w+)"/g)].map((m) => m[1]), Array.from({ length: partes }, (_, i) => (i < va ? 'dicho' : i === va ? 'ahora' : 'falta')));
+            const punto = (+/rotate\(([\d.]+)deg/.exec(t)[1] / 360) % 1;
+            assert.ok(huecos.every(([x, y]) => punto <= x + 1e-6 || punto >= y - 1e-6), `${partes} ${va}: ${punto}`);
+            const puntas = [...t.replace(/<path class="be-contar__marcas[^>]*>/g, '').matchAll(/M(\S+) (\S+)A96 96 0 \d 1 (\S+) (\S+?)["M]/g)].flatMap((m) => [[+m[1], +m[2]], [+m[3], +m[4]]]).map(([x, y]) => (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1);
+            assert.ok(puntas.length >= partes * 4 && puntas.every((q) => huecos.every(([x, y]) => q <= x + 1e-3 || q >= y - 1e-3)));
+          }
+        if (cruza) assert.ok(Math.sin((huecos[0][1] - 0.25) * 2 * Math.PI) * L1.r > (L1.r * P.ANCHO) / 2 + 8, 'el hueco es más ancho que lo que lo cruza');
+      }
+  });
+  it('en cada pantalla el aro entra con su nombre, y lo que dice qué es cada línea no lo toca', () => {
+    for (const [ww, hh, rem] of [[1480, 510, 16], [1230, 490, 16], [900, 500, 16], [412, 560, 16], [390, 560, 16], [390, 590, 32], [320, 300, 16]]) {
+      const l = P.losLugares(ww, hh, rem);
+      assert.ok(l.r * 2.1 < ww && l.y - l.r * 1.06 >= 0 && l.y + l.r + 12 <= hh, `${ww}×${hh}: ${l.r}`);
+      if (ww < 1000) assert.ok(hh - (l.y + l.r * 1.06) <= 16, `${ww}: la frase va junto al dibujo`);
+      const { x, k } = P.elRinon(l);
+      assert.ok(Math.hypot(x - 0.55 * k - l.x, 0.6 * k) < l.r * 0.93 && Math.hypot(x - l.x, k) < l.r * 0.93);
+      const ref = PANTALLA.dondeLaReferencia(l, ww, hh, 60);
+      assert.ok(ref.left + ref.width <= ww && ref.width >= 190, `${ww}: ${ref.width}`);
+      if (ww < 1000) assert.ok(hh - ref.bottom <= l.y - l.r * 1.06 && hh - ref.bottom >= 42, `${ww}×${hh}: arriba del aro, y entra`);
+      else assert.ok(ref.left > l.x + l.r * 1.06 && ref.top + 42 <= hh && ref.width >= 250, 'al costado');
+    }
+    assert.ok(P.losLugares(1480, 510, 16).r > 225, 'lo más grande que entra');
   });
   it('el dibujo nace del órgano: afuera no se entró, adentro del todo, y siempre hacia el mismo lado', () => {
     assert.equal(PANTALLA.cuantoEntro(90, 90, 280), 0);
@@ -709,39 +928,247 @@ describe('contárselo', () => {
     assert.equal(PANTALLA.cuantoEntro(40, 90, 280), 0);
     const van = [100, 150, 200, 250].map((x) => PANTALLA.cuantoEntro(x, 90, 280));
     assert.deepEqual([...van].sort((x, y) => x - y), van);
+    const pasos = ultima(escenas.filtro);
+    const cambia = pasos.map((p) => PANTALLA.laCamara(p, true)).filter((c, i, l) => c !== l[i - 1]);
+    assert.equal(cambia.length, 4, 'un viaje de ida y uno de vuelta: entre medio, la cámara no se mueve');
   });
-  it('en cada pantalla el riñón entra en el aro, y el aro con su nombre, en la escena', () => {
-    for (const [ww, hh] of [[1480, 490], [1230, 480], [412, 560], [390, 560], [320, 300]]) {
-      const l = PANTALLA.losLugares(ww, hh, 16);
-      assert.ok(l.r * 2.1 < ww && l.y + l.r * 1.03 + 30 <= hh, `${ww}×${hh}: ${l.r}`);
-      const { x, y, k } = l.organo;
-      const m = PANTALLA.dondeLaMarca(l, ww, l.r * 0.46, 16);
-      const grande = PANTALLA.dondeLaMarca(l, ww, l.r * 0.46, 32);
-      assert.ok(grande.left + grande.maxWidth <= ww && grande.maxWidth >= m.maxWidth);
-      assert.ok(m.left + m.maxWidth <= ww && m.maxWidth >= 148, `${ww}×${hh}: la referencia entra, ${m.maxWidth}`);
-      assert.ok(m.left > l.x + 70 || m.top + 62 <= l.y + l.r * 1.03 + 6, `${ww}×${hh}: y no pisa el nombre`);
-      assert.ok(Math.hypot(x - 0.55 * k - l.x, 0.6 * k) < l.r * 0.93 && Math.hypot(x - l.x, k) < l.r * 0.93 && y === l.y);
-    }
+  it('un valor que cambia sigue desde donde estaba', () => {
+    const van = new Map();
+    P.encaminar(van, { a: 10 }, 1000, false);
+    assert.equal(P.porDonde(van.get('a'), 1000), 10);
+    P.encaminar(van, { a: 20 }, 2000, false);
+    const medio = P.porDonde(van.get('a'), 2200);
+    assert.ok(medio > 10 && medio < 20);
+    P.encaminar(van, { a: 0 }, 2200, false);
+    igual(P.porDonde(van.get('a'), 2200), medio);
+    assert.equal(P.porDonde(van.get('a'), 2200 + P.TARDA), 0);
+    P.encaminar(van, { a: 7 }, 9000, true);
+    assert.equal(P.porDonde(van.get('a'), 9000), 7, 'con menos movimiento, aparece ahí');
   });
   it('si no es menos, las dos fechas se ven a la vez y no se dice que bajó; con una sola no se compara', () => {
-    const con = (...c) => {
-      const r = D.historiaDesde(c.map((valor, i) => ({ id: `r${i}`, fecha: `202${5 + i}-03-10`, cargado: `202${5 + i}-03-10`, autor: { nombre: 'Irene Sosa', area: 'clinica' }, origen: 'laboratorio', clase: 'laboratorio', titulo: 'x', valores: { creatinina: { valor, trazable: true } } })), C.PERSONA.nacimiento);
-      const x = E.lasEscenas(r.historia)[0];
+    const con = (id, ...c) => {
+      const r = D.historiaDesde(c.map((valor, i) => ({ id: `r${i}`, fecha: `202${5 + i}-03-10`, cargado: `202${5 + i}-03-10`, autor: { nombre: 'Irene Sosa', area: 'clinica' }, origen: 'laboratorio', clase: 'laboratorio', titulo: 'x', valores: { creatinina: { valor, trazable: true }, hemoglobina: { valor: 14 - valor } } })), C.PERSONA.nacimiento);
+      const x = E.lasEscenas(r.historia).find((y) => y.id === id);
       return x.pasos(x.veces.at(-1), x.veces[0]);
     };
-    const mas = con(1.2, 0.9);
-    assert.equal(mas.at(-1).muestra.huella.id, 'r0');
-    assert.equal(mas.at(-1).muestra.vez.id, 'r1');
-    assert.ok(!mas.some((p) => /Ahora es menos/.test(p.dice)));
-    const sola = con(1.2);
-    assert.equal(sola.length, 4);
-    assert.ok(sola.every((p) => typeof p.muestra !== 'object' || !p.muestra.huella));
+    for (const id of ['filtro', 'oxigeno']) {
+      const mas = con(id, 1.2, 0.9);
+      const ultimo = mas.filter((p) => p.dibujo).at(-1).dibujo;
+      assert.deepEqual([ultimo.otra.id, ultimo.vez.id], ['r0', 'r1'], id);
+      assert.ok(!mas.some((p) => /Ahora es menos|menos camionetas/.test(p.dice)), id);
+      const sola = con(id, 1.2);
+      assert.ok(sola.every((p) => !p.dibujo?.otra), id);
+      assert.equal(sola.at(-1).aparte, 'pregunta');
+    }
+  });
+});
+
+describe('el cuerpo como índice', () => {
+  const problemas = C.HOJA.find((b) => b.titulo === 'Problemas de hoy').renglones.map((r) => r.nombre);
+  const papeles = D.vigentes(historia);
+  it('están todos los valores y los problemas que tienen un lugar, y ninguno que no lo tenga', () => {
+    const conLugar = [...L.LOS_VALORES, ...problemas].filter((id) => L.DONDE[id]?.luz.some((n) => n !== 'PIEL'));
+    assert.deepEqual(L.INDICE.map((i) => i.id).sort(), [...conLugar].sort());
+    for (const no of ['pcr', 'peso', 'Ibuprofeno']) assert.ok(!L.INDICE.some((i) => i.id === no), no);
+    assert.deepEqual(L.enSuLugar(['pcr', 'peso', 'Ibuprofeno', 'tsh']), ['tiroides']);
+    for (const i of L.INDICE) for (const [pieza] of i.anclas) assert.ok(L.enSuLugar([i.id]).some((n) => pieza.startsWith(n.replace(/[-+]$/, ''))), `la línea de «${i.id}» llega a algo que enciende`);
+  });
+  it('al entrar las arterias no tapan lo demás; se encienden al señalar lo suyo', () => {
+    const suave = L.enReposo(L.INDICE.map((i) => i.id));
+    assert.ok(['tiroides', 'rinones', 'corazon_i', 'm_supraes-', 'h_palma'].every((n) => suave.includes(n)));
+    assert.ok(!suave.some((n) => /^(aorta|art_)/.test(n)));
+    assert.ok(L.enSuLugar(['hemoglobina']).includes('aorta'));
+  });
+  it('cada papel dice de qué parte habla, y no se le agrega ninguna', () => {
+    const DICE = { 'papel-del-94': /ves[ií]cula/i, Hipotiroidismo: /tiroid/i, 'Artritis reumatoidea': /artritis|mu[ñn]ecas/i, Hipertensión: /hipertensi[oó]n/i, 'repetir-densitometria': /densitometr/i, corazon: /card|electro/i, hombro: /hombro|kinesiolog|20 sesiones/i, 'Tendón roto en el hombro derecho': /supraespinoso|tend[oó]n/i };
+    for (const [id, clave] of Object.entries(C.EN_QUE_PARTE)) {
+      const h = papeles.find((p) => p.id === id);
+      assert.ok(h, id);
+      assert.ok(L.DONDE[clave], clave);
+      assert.match(`${h.titulo} ${h.texto ?? ''}`, DICE[clave], id);
+    }
+    assert.deepEqual(L.deQueHabla(papeles.find((p) => p.id === 'l2')), ['creatinina', 'hemoglobina'], 'la PCR no dice en qué parte');
+    assert.deepEqual(L.deQueHabla(papeles.find((p) => p.id === 'dipirona')), []);
+  });
+  it('el aro tiene una marca por papel, en orden y adentro de su año; abajo queda abierto', () => {
+    const anios = PANTALLA.losAnios(papeles);
+    const marcas = anios.flatMap((a) => a.papeles.map((p) => ({ ...p, a })));
+    assert.equal(marcas.length, papeles.length);
+    assert.deepEqual(anios.map((a) => a.anio), [...new Set(papeles.map((p) => p.fecha.slice(0, 4)))].sort());
+    for (const [i, m] of marcas.entries()) {
+      assert.ok(m.fecha.startsWith(m.a.anio) && m.en > m.a.desde && m.en < m.a.hasta);
+      if (i) assert.ok(m.en > marcas[i - 1].en && m.fecha >= marcas[i - 1].fecha);
+      assert.equal(PANTALLA.elMasCercano(anios, Math.sin(m.en * 2 * Math.PI) * 200, -Math.cos(m.en * 2 * Math.PI) * 200).id, m.id, 'tocar una marca elige ese papel');
+    }
+    assert.ok(anios[0].desde > 0.5 && anios.at(-1).hasta < 1.5);
+  });
+  it('es un solo control: dice el día y qué hay, y los dos papeles de un mismo día van juntos', () => {
+    const t = pintar(PANTALLA.AroDelTiempo, { papeles, lugar: { x: 240, y: 228, r: 210 }, dia: '2026-03-02', alElegir: () => {}, alRecorrer: () => {} });
+    const dias = [...new Set(papeles.map((p) => p.fecha))].sort();
+    assert.match(t, new RegExp(`role="slider" tabindex="0" aria-label="Los días de la historia" aria-valuemin="1" aria-valuemax="${dias.length + 1}" aria-valuenow="${dias.indexOf('2026-03-02') + 1}" aria-valuetext="2 mar 2026: [^"]*Guardia por una caída[^"]*"`));
+    assert.equal(t.split('be-indice__marca" data-va="si"').length - 1, papeles.filter((p) => p.fecha === '2026-03-02').length);
+    assert.equal(papeles.filter((p) => p.fecha === '2026-03-02').length, 2);
+  });
+  it('al recorrer los años se para siempre en un papel: el último que había hasta ahí, y al final, hoy', () => {
+    const anios = PANTALLA.losAnios(papeles);
+    const marcas = anios.flatMap((a) => a.papeles);
+    const hoy = PANTALLA.enHoy(anios);
+    assert.ok(hoy > marcas.at(-1).en && hoy < 1.5, 'hoy va después del último papel y antes de donde se abre el aro');
+    let antes = '';
+    for (let v = 0.5; v < 1.5; v += 0.001) {
+      const p = PANTALLA.elUltimoHasta(anios, v);
+      if (v >= hoy - 1e-6) { assert.equal(p, null); continue; }
+      assert.ok(marcas.some((m) => m.id === p.id) && p.fecha >= antes, 'nunca para atrás');
+      assert.ok(!marcas.some((m) => m.en <= v && m.fecha > p.fecha), 'no se saltea ninguno');
+      antes = p.fecha;
+    }
+    assert.equal(antes, marcas.at(-1).fecha);
+    // Por abajo, donde el aro está abierto, no se pasa de una punta a la otra.
+    const en = (v, venia) => PANTALLA.porDondeVa(anios, Math.sin(v * 2 * Math.PI) * 200, -Math.cos(v * 2 * Math.PI) * 200, venia);
+    assert.ok(Math.abs(en(1.2, 1.1) - 1.2) < 1e-6);
+    assert.equal(en(0.55, 1.45), hoy);
+    assert.ok(en(1.45, 0.55) < marcas[0].en);
+    assert.equal(PANTALLA.elMasCercano(anios, Math.sin(hoy * 2 * Math.PI) * 200, -Math.cos(hoy * 2 * Math.PI) * 200), null, 'tocar el punto cuando está en hoy no abre un día');
+  });
+  it('el aro está encendido hasta el punto, y desde ahí no', () => {
+    const l = PANTALLA.elAroDelIndice(477, 511, 16);
+    const anios = PANTALLA.losAnios(papeles);
+    const ver = (dia) => pintar(PANTALLA.AroDelTiempo, { papeles, lugar: l, dia, alElegir: () => {}, alRecorrer: () => {} });
+    const donde = (v) => `${(Math.sin(v * 2 * Math.PI) * l.r).toFixed(2)} ${(-Math.cos(v * 2 * Math.PI) * l.r).toFixed(2)}`;
+    assert.doesNotMatch(ver(null), /data-va="ya"|data-va="antes"|data-falta/, 'hoy no hay nada recorrido');
+    for (const dia of ['1994', '2019-04-02', '2026-03-02']) {
+      const t = ver(dia);
+      const ya = [...t.matchAll(/data-va="ya" d="M[^A]+A[^"]* 0 [01] 1 ([^"]+)"/g)].map((m) => m[1]);
+      assert.equal(ya.length, anios.filter((a) => a.anio <= dia.slice(0, 4)).length);
+      assert.doesNotMatch(t, /data-va="" data-falta/, 'el año en el que está no se apaga');
+      assert.equal(ya.at(-1), donde(anios.flatMap((a) => a.papeles).findLast((p) => p.fecha === dia).en), 'termina en el punto');
+      assert.equal(t.split('<g data-falta=""').length - 1, anios.filter((a) => a.anio > dia.slice(0, 4)).length);
+    }
+  });
+  it('el día que se muestra es el último al que llegó el punto, nunca uno de más adelante', () => {
+    const anios = PANTALLA.losAnios(papeles);
+    const todos = anios.flatMap((a) => a.papeles);
+    for (const [n, p] of todos.entries()) {
+      assert.equal(PANTALLA.elUltimoHasta(anios, p.en).en, p.en);
+      if (n) assert.equal(PANTALLA.elUltimoHasta(anios, p.en - 0.004).en, todos[n - 1].en, `${p.fecha}: todavía no llegó`);
+    }
+    assert.equal(PANTALLA.elUltimoHasta(anios, PANTALLA.enHoy(anios)), null, 'en la punta es hoy');
+  });
+  it('la hoja de un día: de cada valor, el último resultado hasta ahí con su fecha, y nunca uno de después ni uno intermedio', () => {
+    const ver = (dia) => pintar(PANTALLA.LaHoja, { historia, dia, alVerElValor: () => {}, alAbrir: () => {}, senalar: () => {}, alVerLoAbierto: () => {} });
+    const dias = [...new Set(papeles.map((p) => p.fecha))].sort();
+    for (const dia of [...dias, '2024-07-01', '2025-12-31']) {
+      const t = ver(dia);
+      const tarjetas = [...t.matchAll(/class="be-clinica__ultimo"([^>]*)><span>([^<]+)<\/span><strong>([^<]+?)\s*(?:<small>|<\/strong>)(.*?)<\/button>/g)];
+      assert.equal(tarjetas.length, L.LOS_VALORES.length, dia);
+      for (const [n, [, atributos, nombre, valor, resto]] of tarjetas.entries()) {
+        const v = L.LOS_VALORES[n];
+        const habia = D.serieDe(historia, v).filter((p) => p.fecha <= dia);
+        assert.equal(nombre, L.VALORES[v].nombre);
+        assert.equal(valor.replace('&lt;', '<'), habia.length ? L.escrito(v, habia.at(-1)) : 'Sin dato', `${dia}: ${v}`);
+        assert.equal(/data-falta/.test(atributos), !habia.length);
+        assert.equal(/data-senalado/.test(atributos), habia.at(-1)?.fecha === dia, 'se enciende lo de ese día');
+        if (habia.length) {
+          assert.ok(resto.includes(L.cuando(habia.at(-1).fecha)), `${dia}: ${v} lleva su fecha`);
+          assert.equal(/Más de un año/.test(resto), D.esViejo(habia.at(-1).fecha, dia), 'viejo, mirado desde ese día');
+        }
+      }
+      assert.match(t, new RegExp(`Lo último de cada valor, hasta ${dia.length === 10 ? 'el ' : ''}${L.cuando(dia)}<`));
+      assert.match(t, /class="be-clinica__hoja" hidden=""/, 'lo demás de la hoja es de hoy');
+    }
+    assert.ok(!/>Lo que tomaba<|be-clinica__hoja" hidden|be-clinica__ultimo" data-falta|, hasta el/.test(ver(null)));
+  });
+  it('lo que tomaba ese día sale de los papeles que ya había', () => {
+    const el = (dia) => Object.fromEntries(L.tomabaEseDia(historia, dia).map((t) => [t.nombre, t.dosis]));
+    const remedios = C.HOJA.find((b) => b.titulo === 'Lo que toma').renglones;
+    assert.deepEqual(Object.values(el('1994')), remedios.map(() => null));
+    assert.deepEqual(el('2018-05-11'), { Metotrexato: '15 mg, una vez por semana', 'Ácido fólico': '5 mg, una vez por semana', Prednisona: null, Losartán: null, Levotiroxina: '50 µg por día', Ibuprofeno: null });
+    assert.equal(el('2026-06-28').Levotiroxina, '50 µg por día');
+    assert.equal(el('2026-06-29').Levotiroxina, '75 µg por día');
+    assert.equal(el('2026-03-02').Ibuprofeno, '600 mg cada 8 horas, por 7 días', 'lo de los días de dolor se supo en septiembre');
+    assert.match(el('2026-09-28').Ibuprofeno, /días de dolor/);
+    assert.deepEqual(el(C.HOY), Object.fromEntries(remedios.map((r) => [r.nombre, r.dice])), 'con todos los papeles, lo mismo que la hoja');
+  });
+  it('en el cuerpo, lo que todavía no estaba en ningún papel va apagado', () => {
+    const desde = Object.fromEntries(L.INDICE.map((i) => [i.id, L.desdeCuando(historia, i.id)]));
+    assert.deepEqual(desde, { tsh: '2023-08-14', hemoglobina: '2023-08-14', potasio: '2025-05-12', creatinina: '2023-08-14', Hipotiroidismo: '2011-06-07', 'Tendón roto en el hombro derecho': '2026-04-28', Hipertensión: '2019-04-02', 'Artritis reumatoidea': '2016-09-05' });
+    const l = PANTALLA.elAroDelIndice(477, 511, 16);
+    const t = pintar(PANTALLA.LosNombres, { indice: L.INDICE, lineas: { capa: { current: null } }, lugar: l, cada: 30, rem: 16, senalados: [], mirado: null, deEseDia: ['Hipertensión'], faltan: ['tsh', 'potasio'], alSenalar: () => {}, alMirar: () => {} });
+    assert.deepEqual([...t.matchAll(/data-indice="([^"]+)"[^>]*data-falta/g)].map((m) => m[1]).sort(), ['potasio', 'tsh']);
+    assert.deepEqual([...t.matchAll(/data-linea="([^"]+)" data-va="falta"/g)].map((m) => m[1]).sort(), ['potasio', 'tsh']);
+    assert.match(t, /data-linea="Hipertensión" data-va="si"/);
+    // Sin lugar para los nombres, los de ese día tampoco salen: caerían encima del cuerpo.
+    const chico = pintar(PANTALLA.LosNombres, { indice: L.INDICE, lineas: { capa: { current: null } }, lugar: PANTALLA.elAroDelIndice(280, 330, 32), cada: 44, rem: 32, senalados: [], mirado: null, deEseDia: ['Hipertensión', 'tsh'], faltan: [], alSenalar: () => {}, alMirar: () => {} });
+    assert.equal(chico.split('data-calla=""').length - 1, L.INDICE.length);
+  });
+  it('un día muestra sus papeles y ninguno más, y en las puntas no se sigue', () => {
+    const dias = [...new Set(papeles.map((p) => p.fecha))].sort();
+    const ver = (dia) => pintar(PANTALLA.ElDia, { dia, papeles, alAbrir: () => {}, alIr: () => {} });
+    for (const d of dias) assert.deepEqual([...ver(d).matchAll(/be-clinica__renglon"[^>]*><strong>([^<]+)</g)].map((m) => m[1]), papeles.filter((p) => p.fecha === d).map((p) => p.titulo));
+    assert.match(ver(dias[0]), /aria-label="El día anterior" disabled=""/);
+    assert.match(ver(dias.at(-1)), /aria-label="El día siguiente" disabled=""/);
+    assert.doesNotMatch(ver(dias[3]), /disabled/);
+  });
+  /** Lo que mide cada nombre, medido en el navegador: en veces su letra. */
+  const ANCHO = { tsh: 2.05, hemoglobina: 6.35, potasio: 3.6, creatinina: 4.9, Hipotiroidismo: 7, 'Tendón roto en el hombro derecho': 5.75, Hipertensión: 6.1, 'Artritis reumatoidea': 3.25 };
+  const acomodar = (ancho, alto, cada, rem = 16) => {
+    const l = PANTALLA.elAroDelIndice(ancho, alto, rem);
+    return { l, porMetro: (l.r * 2) / PANTALLA.METROS_EN_EL_ARO, ...PANTALLA.acomodar(L.INDICE, l, cada, rem, (i) => ANCHO[i.id]) };
+  };
+  const PANTALLAS = [[521, 585, 30], [510, 585, 30], [560, 960, 30], [412, 531, 44], [390, 489, 44]];
+  it('los nombres no se pisan, quedan adentro del aro y no tapan el cuerpo', () => {
+    for (const [ancho, alto, cada] of PANTALLAS) {
+      const { l, porMetro, nombres, letra, entran } = acomodar(ancho, alto, cada);
+      assert.ok(entran, `${ancho}`);
+      assert.deepEqual(nombres.map((i) => i.id).sort(), L.INDICE.map((i) => i.id).sort());
+      for (const lado of ['izquierda', 'derecha']) {
+        const van = nombres.filter((i) => i.lado === lado);
+        for (const [n, i] of van.entries()) {
+          if (n) assert.ok(i.y - van[n - 1].y >= cada - 1e-6, `${ancho}: ${i.nombre}`);
+          assert.ok(Math.hypot(i.borde, Math.abs(i.y - l.y) + 8) < l.r - 10, `${i.nombre} no toca las marcas`);
+          const altura = 0.84 - (i.y - l.y) / porMetro;
+          // La cabeza, el hombro, el brazo, la mano y la pierna, medidos sobre el modelo.
+          const cuerpo = altura > 1.43 ? 0.08 : altura > 1.36 ? 0.2 : altura > 1.1 ? 0.26 : altura > 0.63 ? 0.3 : 0.16;
+          assert.ok(i.borde - ANCHO[i.id] * letra >= cuerpo * porMetro, `${ancho}: ${i.nombre} se mete en el cuerpo`);
+        }
+      }
+    }
+    assert.equal(acomodar(412, 531, 44).letra, 12);
+    assert.equal(acomodar(521, 585, 30).letra, 13, 'si entra bien, la letra de siempre');
+    assert.equal(acomodar(320, 371, 44).entran, false, 'en el más chico quedan los puntos');
+    assert.equal(acomodar(390, 489, 58, 32).entran, false, 'y con la letra al doble, también');
+  });
+  it('el aro usa todo el alto que hay, entra entero y no toca los botones de la esquina', () => {
+    for (const [ancho, alto, , rem = 16] of [...PANTALLAS, [320, 371, 44], [390, 489, 58, 32], [768, 544, 44], [300, 272, 44]]) {
+      const l = PANTALLA.elAroDelIndice(ancho, alto, rem);
+      assert.ok(l.x - l.r >= 18 && l.y - l.r >= 18 && l.y + l.r + 18 <= alto - Math.min(rem * 3.75, 64) + 1e-6, `${ancho}: con sus años y lo de ese día`);
+      const boton = Math.max(44, Math.min(rem * 2.5, 52));
+      // La esquina de adentro de los cuatro: 12 del borde, dos botones y lo que los separa.
+      const [bx, by] = [12 + 2 * boton + 8, alto - 12 - 2 * boton - 8];
+      const cerca = Math.hypot(Math.max(0, l.x - bx), Math.max(0, by - l.y));
+      assert.ok(cerca >= l.r + 18, `${ancho}: ${cerca} contra ${l.r}`);
+    }
+    assert.ok(PANTALLA.elAroDelIndice(521, 585, 16).r * 2 > 585 * 0.8);
+  });
+  it('ninguna línea cruza a otra ni pasa rozando el lugar de otra', () => {
+    assert.ok(PANTALLA.seCruzan([[0, 0], [10, 10]], [[0, 10], [10, 0]]));
+    assert.ok(!PANTALLA.seCruzan([[0, 0], [10, 10]], [[0, 10], [10, 10]]), 'llegar al mismo lugar no es cruzarse');
+    for (const [ancho, alto, cada] of PANTALLAS) {
+      const { l, porMetro, nombres, letra } = acomodar(ancho, alto, cada);
+      for (const lado of ['izquierda', 'derecha']) {
+        const van = nombres.filter((i) => i.lado === lado);
+        const z = lado === 'derecha' ? 1 : -1;
+        const dobla = Math.min(...van.map((i) => i.borde - ANCHO[i.id] * letra)) - 8;
+        const lineas = van.map((i) => i.anclas.map(([, [x, a]]) => [[z * Math.max(dobla, z * x * porMetro + 6), i.y], [x * porMetro, l.y + (0.84 - a) * porMetro]]));
+        for (const [n, a] of lineas.entries()) for (const b of lineas.slice(n + 1)) for (const p of a) for (const q of b) assert.ok(!PANTALLA.seCruzan(p, q) && !PANTALLA.rozan(p, q), `${ancho}, ${lado}: ${van[n].nombre}`);
+      }
+    }
   });
 });
 
 describe('la página', () => {
   it('lo de la persona está en un solo archivo', () => {
-    for (const { a, t } of archivos) if (a !== 'caso.ts') assert.doesNotMatch(sinComentarios(t), /Nora|Villalba|Celina|Irene Sosa|Pablo Rey/, a);
+    for (const { a, t } of archivos) if (!/^caso(-seguimiento)?\.ts$/.test(a)) assert.doesNotMatch(sinComentarios(t), /\bNora\b|Ernesto\b|Villalba|Celina|Irene Sosa|Pablo Rey/, a);
   });
   it('no guarda nada en el navegador ni pone nada de la persona en la dirección', () => {
     for (const { a, t } of archivos) {
