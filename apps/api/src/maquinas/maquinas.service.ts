@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  CambiarGimnasioRequestSchema,
   CambiarMaquinaRequestSchema,
   CodigoDeError,
   CodigoDeMaquinaSchema,
@@ -17,6 +18,7 @@ import {
   type MaquinaEnElSalonResponse,
   type MaquinaPublicaResponse,
   type MaquinasDelGimnasio,
+  type PlanoParaQuienEscanea,
   type Salon,
   type SalonGuardado,
 } from '@be/domain';
@@ -51,6 +53,9 @@ const SALON = 'SalonDeGimnasio';
 /** Lo mismo que devuelve la base: los identificadores en minúscula y sin el «menos cero», que JSON no guarda. */
 const comoSeGuarda = (plan: Salon): Salon => JSON.parse(JSON.stringify({ ...plan, eq: plan.eq.map((q) => (q.maq ? { ...q, maq: q.maq.toLowerCase() } : q)) })) as Salon;
 
+/** Cómo se llama en la base lo que se eligió del plano. */
+const EL_PLANO = { HIDDEN: 'OCULTO', VISIBLE: 'A_LA_VISTA' } as const satisfies Record<PlanoParaQuienEscanea, string>;
+
 /** Al azar y no en orden: el código de una máquina no dice cuál es el de otra. */
 const codigoNuevo = (): string => Array.from({ length: LARGO_DEL_CODIGO_DE_MAQUINA }, () => LETRAS_DEL_CODIGO_DE_MAQUINA[randomInt(LETRAS_DEL_CODIGO_DE_MAQUINA.length)]).join('');
 
@@ -60,7 +65,7 @@ const codigoNuevo = (): string => Array.from({ length: LARGO_DEL_CODIGO_DE_MAQUI
  *   veces se abrió su página, por día. Ni quién, ni desde dónde: la tabla no tiene dónde guardarlo.
  * - **Un gimnasio es de quien lo carga.** Ajeno o inexistente, el mismo 404.
  * - **Lo que se ve al escanear es público,** así que solo van ejercicios del catálogo de todos, con la foto que curó BE. Del salón, cuál
- *   es esa máquina y dónde hay otros equipos: ni qué máquinas son, ni sus códigos, ni sus cuentas.
+ *   es esa máquina y dónde hay otros equipos: ni qué máquinas son, ni sus códigos, ni sus cuentas. Y solo si el gimnasio eligió mostrarlo.
  * - **El salón se guarda contra la versión que se vio:** si otra persona guardó en el medio, no se pisa.
  */
 @Injectable()
@@ -133,7 +138,7 @@ export class MaquinasService {
   }
 
   // ─── API-MAQ-04 ────────────────────────────────────────────────────────────────────────────
-  nombrar(actor: ActorAutenticado, gymId: string, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
+  cambiarGimnasio(actor: ActorAutenticado, gymId: string, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
     const recurso = { tipo: GIMNASIO, id: gymId };
     return this.ejecutor.escribir({
       operacion: 'API-MAQ-04',
@@ -141,11 +146,11 @@ export class MaquinasService {
       actor,
       ctx,
       recursoIntentado: recurso,
-      esquema: NombrarGimnasioRequestSchema,
+      esquema: CambiarGimnasioRequestSchema,
       cuerpo,
       efecto: async (tx, pedido) => {
         const id = await this.propio(tx, 'API-MAQ-04', actor, gymId, ctx, true);
-        await tx.gimnasio.update({ where: { id }, data: { nombre: pedido.name } });
+        await tx.gimnasio.update({ where: { id }, data: { ...(pedido.name !== undefined ? { nombre: pedido.name } : {}), ...(pedido.floorPlanForScanners ? { planoParaQuienEscanea: EL_PLANO[pedido.floorPlanForScanners] } : {}) } });
         const [data] = await this.gimnasios(tx, { id });
         return { estadoHttp: 200, cuerpo: { data }, sujetoId: null, recurso };
       },
@@ -229,14 +234,14 @@ export class MaquinasService {
   async publica(code: string): Promise<MaquinaPublicaResponse> {
     this.exigirCodigo(code);
     return this.prisma.$transaction(async (tx) => {
-      const m = await tx.maquinaDeGimnasio.findUnique({ where: { codigo: code }, select: { id: true, codigo: true, nombre: true, lugar: true, retiradaEn: true, gimnasioId: true, gimnasio: { select: { nombre: true } } } });
+      const m = await tx.maquinaDeGimnasio.findUnique({ where: { codigo: code }, select: { id: true, codigo: true, nombre: true, lugar: true, retiradaEn: true, gimnasioId: true, gimnasio: { select: { nombre: true, planoParaQuienEscanea: true } } } });
       if (!m || m.retiradaEn) throw errores.recursoNoEncontrado();
       const ejercicios = (await this.ejerciciosDe(tx, [m.id])).get(m.id) ?? [];
       const ids = ejercicios.map((e) => e.exerciseId);
       const zonas = await zonasDeEjercicios(tx, ids);
       const imagenes = await imagenesDeEjercicios(tx, ids, null);
       // Con la misma regla que API-MAQ-11: si acá dice que sí, allá el plano está.
-      const salon = await tx.salonDeGimnasio.findFirst({ where: { gimnasioId: m.gimnasioId, contenido: { path: ['eq'], array_contains: [{ maq: m.id }] } }, select: { contenido: true } });
+      const salon = m.gimnasio.planoParaQuienEscanea === 'A_LA_VISTA' ? await tx.salonDeGimnasio.findFirst({ where: { gimnasioId: m.gimnasioId, contenido: { path: ['eq'], array_contains: [{ maq: m.id }] } }, select: { contenido: true } }) : null;
       return {
         data: {
           code: m.codigo,
@@ -329,8 +334,8 @@ export class MaquinasService {
   // ─── API-MAQ-11 ────────────────────────────────────────────────────────────────────────────
   async dondeEsta(code: string): Promise<MaquinaEnElSalonResponse> {
     this.exigirCodigo(code);
-    const m = await this.prisma.maquinaDeGimnasio.findUnique({ where: { codigo: code }, select: { id: true, retiradaEn: true, gimnasio: { select: { salon: { select: { contenido: true } } } } } });
-    const ve = m && !m.retiradaEn ? this.enElPlano(m.gimnasio.salon?.contenido, m.id) : null;
+    const m = await this.prisma.maquinaDeGimnasio.findUnique({ where: { codigo: code }, select: { id: true, retiradaEn: true, gimnasio: { select: { planoParaQuienEscanea: true, salon: { select: { contenido: true } } } } } });
+    const ve = m && !m.retiradaEn && m.gimnasio.planoParaQuienEscanea === 'A_LA_VISTA' ? this.enElPlano(m.gimnasio.salon?.contenido, m.id) : null;
     if (!ve) throw errores.recursoNoEncontrado();
     return { data: { code, ...ve } };
   }
@@ -370,7 +375,7 @@ export class MaquinasService {
 
   private async gimnasios(tx: Tx, donde: Prisma.GimnasioWhereInput): Promise<Gimnasio[]> {
     const filas = await tx.gimnasio.findMany({ where: donde, orderBy: [{ momentoDeRegistro: 'asc' }, { id: 'asc' }], include: { _count: { select: { maquinas: { where: { retiradaEn: null } } } } } });
-    return filas.map((g) => ({ gymId: g.id, name: g.nombre, machines: g._count.maquinas, createdAt: g.momentoDeRegistro.toISOString() }));
+    return filas.map((g) => ({ gymId: g.id, name: g.nombre, machines: g._count.maquinas, floorPlanForScanners: g.planoParaQuienEscanea === 'A_LA_VISTA' ? ('VISIBLE' as const) : ('HIDDEN' as const), createdAt: g.momentoDeRegistro.toISOString() }));
   }
 
   /** Los ejercicios de cada máquina, con el nombre de hoy. */

@@ -218,6 +218,7 @@ import {
   MaquinaResponseSchema,
   MaquinasDelGimnasioResponseSchema,
   MaquinasResponseSchema,
+  CambiarGimnasioRequestSchema,
   NombrarGimnasioRequestSchema,
   SumarMaquinasRequestSchema,
 } from './contratos-maquinas';
@@ -5304,10 +5305,10 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'patch',
     ruta: '/gyms/{gymId}',
     resumen:
-      'Cambiarle el nombre a un gimnasio propio.',
+      'Cambiar el nombre de un gimnasio propio, o si quien escanea una de sus máquinas ve el plano del salón (VISIBLE) o no (HIDDEN, como empieza). Va solo lo que cambia, al menos una cosa.',
     autenticacion: 'SESSION',
     idempotencia: false,
-    request: NombrarGimnasioRequestSchema,
+    request: CambiarGimnasioRequestSchema,
     exitos: [{ status: 200, schema: GimnasioResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
@@ -5394,7 +5395,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/machines/{code}/floor-plan',
     resumen:
-      'Dónde está la máquina escaneada, con o sin cuenta: el salón y cuál de sus equipos es. De los demás se ve que hay un equipo y de qué clase, no qué máquina es, ni su código, ni cuántas veces se abrió. Retirada, inexistente o sin ubicar: 404.',
+      'Dónde está la máquina escaneada, con o sin cuenta: el salón y cuál de sus equipos es. De los demás se ve que hay un equipo y de qué clase, no qué máquina es, ni su código, ni cuántas veces se abrió. Retirada, inexistente, sin ubicar o de un gimnasio que no muestra su plano: 404, sin distinguir.',
     autenticacion: 'PUBLIC',
     idempotencia: false,
     exitos: [{ status: 200, schema: MaquinaEnElSalonResponseSchema }],

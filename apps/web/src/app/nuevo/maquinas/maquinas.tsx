@@ -16,13 +16,13 @@ import { useCambiarGimnasios, useSusMaquinas, useTusGimnasios } from '../datos/m
 import { useLosEjercicios, type LosEjercicios } from '../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { Aviso, useAviso } from '../piezas/aviso';
-import { Campo } from '../piezas/campo';
+import { Campo, Casilla } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
 import { FotoDelEjercicio } from '../piezas/foto';
 import { Segmento } from '../piezas/segmento';
 import { Cancelar, Ventana } from '../piezas/ventana';
 import { ImprimirCodigos } from './hoja';
-import { cuantasMaquinas, cuantoSeAbrio, enOrden, queSeHace, RUTA_DE_LAS_MAQUINAS as RUTA } from './lectura';
+import { cuantasMaquinas, cuantoSeAbrio, enOrden, loQueVeQuienEscanea, queSeHace, RUTA_DE_LAS_MAQUINAS as RUTA } from './lectura';
 import { rutaDelSalon } from './salon/reglas';
 import { SumarMaquinas } from './sumar';
 import { UnaMaquina } from './una';
@@ -101,6 +101,7 @@ function LasMaquinas({ token, sesionPerdida }: { token: string; sesionPerdida: S
           ) : null}
         </div>
       ) : null}
+      {gimnasio ? <ElPlano key={gimnasio.gymId} token={token} sesionPerdida={sesionPerdida} gimnasio={gimnasio} alQuedar={(dice) => avisar({ texto: dice })} alDudar={() => releer(true)} /> : null}
       {leyendo ? (
         <div className="be-maquinas" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
@@ -203,13 +204,41 @@ function Lista({ token, sesionPerdida, fichas, maquinas, alAbrir }: { token: str
   );
 }
 
+/** Si quien escanea ve el plano. La marca cambia cuando BE contesta que quedó; mientras tanto no se apaga, para no perder el foco. */
+function ElPlano({ token, sesionPerdida, gimnasio, alQuedar, alDudar }: { token: string; sesionPerdida: SesionPerdida; gimnasio: Gimnasio; alQuedar: (dice: string) => void; alDudar: () => void }) {
+  const { guardando, cambiarGimnasio } = useCambiarGimnasios(token, sesionPerdida);
+  const { falla, anotar, aclarar, ocultar } = useLoQueNoSePudo();
+  const dice = loQueVeQuienEscanea(gimnasio.floorPlanForScanners);
+  const elegir = async (si: boolean) => {
+    if (guardando) return;
+    ocultar();
+    const r = await cambiarGimnasio(gimnasio.gymId, { floorPlanForScanners: si ? 'VISIBLE' : 'HIDDEN' });
+    if (!r) return;
+    if ('noSePudo' in r) {
+      anotar(r);
+      if (r.enDuda) alDudar();
+      return;
+    }
+    aclarar();
+    alQuedar(loQueVeQuienEscanea(r.floorPlanForScanners).quedo);
+  };
+  return (
+    <div className="be-maquinas__plano">
+      <Casilla marcada={gimnasio.floorPlanForScanners === 'VISIBLE'} alCambiar={(si) => void elegir(si)} detalle={guardando ? 'Guardando…' : dice.ahora}>
+        Mostrar dónde está la máquina a quien la escanea
+      </Casilla>
+      {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
+    </div>
+  );
+}
+
 /** Crear un gimnasio (`cual` en `null`) o cambiarle el nombre. */
 function NombreDelGimnasio({ token, sesionPerdida, cual, alCerrar, alQuedar }: { token: string; sesionPerdida: SesionPerdida; cual: Gimnasio | null; alCerrar: (enDuda: boolean) => void; alQuedar: (g: { readonly gymId: string }) => void }) {
   const id = useId();
   const campo = useRef<HTMLInputElement>(null);
   const [nombre, setNombre] = useState(cual?.name ?? '');
   const [falta, setFalta] = useState(false);
-  const { guardando, crear, nombrar } = useCambiarGimnasios(token, sesionPerdida);
+  const { guardando, crear, cambiarGimnasio } = useCambiarGimnasios(token, sesionPerdida);
   const { falla, enDuda, anotar, ocultar, aclarar } = useLoQueNoSePudo();
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -221,7 +250,7 @@ function NombreDelGimnasio({ token, sesionPerdida, cual, alCerrar, alQuedar }: {
     }
     if (cual && limpio === cual.name) return alCerrar(false);
     ocultar();
-    const r = await (cual ? nombrar(cual.gymId, limpio) : crear(limpio));
+    const r = await (cual ? cambiarGimnasio(cual.gymId, { name: limpio }) : crear(limpio));
     if (!r) return;
     if ('noSePudo' in r) return anotar(r);
     aclarar();

@@ -1,5 +1,5 @@
 /** Las máquinas de un gimnasio, sin React ni la API (`test/maquinas.test.mjs`). */
-import { numero, TOPES_DE_LAS_MAQUINAS, type CambiarMaquinaRequest, type EjercicioEncontrado, type Maquina, type MaquinaNueva } from '@be/domain';
+import { numero, TOPES_DE_LAS_MAQUINAS, type CambiarMaquinaRequest, type EjercicioEncontrado, type Maquina, type MaquinaNueva, type PlanoParaQuienEscanea } from '@be/domain';
 
 export const RUTA_DE_LAS_MAQUINAS = '/nuevo/maquinas';
 
@@ -50,3 +50,9 @@ export function loQueCambio(antes: Pick<Maquina, 'name' | 'spot' | 'exercises'>,
   };
   return Object.keys(r).length > 0 ? r : null;
 }
+
+/** Qué ve quien escanea según lo que eligió el gimnasio: cómo está ahora, y qué se dice al cambiarlo. */
+export const loQueVeQuienEscanea = (plano: PlanoParaQuienEscanea): { readonly ahora: string; readonly quedo: string } =>
+  plano === 'VISIBLE'
+    ? { ahora: 'Ve el plano del salón y el camino desde la entrada, si la ubicaste.', quedo: 'Quien escanee una máquina va a ver dónde está.' }
+    : { ahora: 'Por ahora ve la máquina y sus ejercicios, sin el plano del salón.', quedo: 'El plano del salón quedó oculto para quien escanea.' };

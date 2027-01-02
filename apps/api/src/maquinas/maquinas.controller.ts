@@ -38,11 +38,11 @@ export class MaquinasController {
     return this.maquinas.consultar(actorDe(req), gymId, contextoDe(req));
   }
 
-  /** API-MAQ-04. */
+  /** API-MAQ-04. Va solo lo que cambia: repetirlo da lo mismo. */
   @Patch(':gymId')
-  async nombrar(@Param('gymId') gymId: string, @Body() cuerpo: unknown, @Query() query: Consulta, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
+  async cambiarGimnasio(@Param('gymId') gymId: string, @Body() cuerpo: unknown, @Query() query: Consulta, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
     sinParametrosDeQuery(query);
-    return responder(res, await this.maquinas.nombrar(actorDe(req), gymId, cuerpo, contextoDe(req)));
+    return responder(res, await this.maquinas.cambiarGimnasio(actorDe(req), gymId, cuerpo, contextoDe(req)));
   }
 
   /** API-MAQ-05. */

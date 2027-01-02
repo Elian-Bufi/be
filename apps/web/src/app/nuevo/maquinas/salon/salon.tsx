@@ -171,7 +171,7 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
       {guardado && en3D ? <Gimnasio3D para="salon" titulo={`El salón de ${gimnasio.name} en 3D`} mandar={mandar} alDecir={alDecir} className="be-salon__marco" /> : null}
       {guardado && !en3D && hayMaquinas ? <SalonSin3D plan={va?.plan ?? null} maquinas={maquinas} pedida={maquina} alAbrir={(m) => setHaciendo({ que: 'una', machineId: m.machineId })} alProbar={() => setEn3D(puedeEn3D())} /> : null}
       {equipo ? <QueMaquinaEs key={equipo.id} {...comun} equipo={equipo} porUbicar={porUbicar} /> : null}
-      {haciendo?.que === 'por-ubicar' ? <PorUbicar porUbicar={porUbicar} alCerrar={cerrar} alUbicar={(m) => { cerrar(); mandar.current?.('ubicar', { maquina: { id: m.machineId, nombre: m.name } }); }} /> : null}
+      {haciendo?.que === 'por-ubicar' ? <PorUbicar gimnasio={gimnasio} porUbicar={porUbicar} alCerrar={cerrar} alUbicar={(m) => { cerrar(); mandar.current?.('ubicar', { maquina: { id: m.machineId, nombre: m.name } }); }} /> : null}
       {haciendo?.que === 'crear' ? <CrearDesdeElSalon {...comun} equipos={sinMaquina} hayPorUbicar={porUbicar.length} releer={() => suyas.releer(true)} /> : null}
       {abierta ? (
         <UnaMaquina

@@ -6159,6 +6159,12 @@ model OtraActividad {
   @@map("otra_actividad")
 }
 
+/// DL-273 — Si quien escanea una máquina ve el plano del salón y dónde está. Lo elige cada gimnasio; al empezar, no.
+enum PlanoParaQuienEscanea {
+  OCULTO
+  A_LA_VISTA
+}
+
 /// DL-272 — Un gimnasio con sus máquinas. Lo administra quien lo cargó; administrarlo no deja ver nada de quienes entrenan ahí.
 model Gimnasio {
   id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -6166,6 +6172,8 @@ model Gimnasio {
   nombre            String
   procedencia       Json
   momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  planoParaQuienEscanea PlanoParaQuienEscanea @default(OCULTO) @map("plano_para_quien_escanea")
 
   responsable Identidad            @relation("GimnasioDelResponsable", fields: [responsableId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   maquinas    MaquinaDeGimnasio[]

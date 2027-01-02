@@ -44,6 +44,8 @@ const muros = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, p
 const publico = () => request(app.getHttpServer());
 const ruta = (gymId: string): string => `/api/v1/gyms/${gymId}/floor-plan`;
 const crear = async (p: Parte, name: string): Promise<string> => (await conSesion(app, p.token).post('/api/v1/gyms').send({ name }).expect(201)).body.data.gymId as string;
+/** El gimnasio elige si quien escanea ve el plano. Al empezar, no. */
+const elPlano = (p: Parte, gymId: string, floorPlanForScanners: string) => conSesion(app, p.token).patch(`/api/v1/gyms/${gymId}`).send({ floorPlanForScanners });
 const sumar = async (p: Parte, gymId: string, ...nombres: string[]): Promise<Maquina[]> =>
   MaquinasResponseSchema.parse((await conSesion(app, p.token).post(`/api/v1/gyms/${gymId}/machines`).send({ machines: nombres.map((name) => ({ name, spot: null, exerciseIds: [ejercicio] })) }).expect(201)).body).data;
 const ver = async (p: Parte, gymId: string) => SalonGuardadoResponseSchema.parse((await conSesion(app, p.token).get(ruta(gymId)).expect(200)).body).data;
@@ -143,6 +145,7 @@ describe('DL-273 · quien administra el gimnasio', () => {
 
   it('un salón guardado que esta versión no entiende: su responsable se entera y no se pisa; quien escanea ve la máquina sin plano', async () => {
     const g = await crear(duenio, 'De otra versión');
+    await elPlano(duenio, g, 'VISIBLE').expect(200);
     const [m] = await sumar(duenio, g, 'Prensa');
     await guardar(duenio, g, 'v0', con(m!.machineId)).expect(200);
     const enElSalon = async () => MaquinaPublicaResponseSchema.parse((await publico().get(`/api/v1/machines/${m!.code}`).expect(200)).body).data.onFloorPlan;
@@ -189,6 +192,7 @@ describe('DL-273 · quien administra el gimnasio', () => {
 describe('DL-273 · quien escanea', () => {
   it('sin cuenta ve cuál es la suya; de las demás, que ahí hay un equipo: ni cuál es, ni su código, ni ninguna cuenta', async () => {
     const g = await crear(duenio, 'Público');
+    await elPlano(duenio, g, 'VISIBLE').expect(200);
     const [a, b, suelta] = await sumar(duenio, g, 'Prensa', 'Hack de adelante', 'Sin ubicar');
     await publico().get(`/api/v1/machines/${a!.code}/floor-plan`).expect(404);
     const enElSalon = async (code: string) => MaquinaPublicaResponseSchema.parse((await publico().get(`/api/v1/machines/${code}`).expect(200)).body).data.onFloorPlan;
@@ -201,8 +205,32 @@ describe('DL-273 · quien escanea', () => {
     expect([await enElSalon(a!.code), await enElSalon(b!.code), await enElSalon(suelta!.code)]).toEqual([true, true, false]);
   });
 
+  it('el plano empieza oculto: se ve la máquina y no dónde está, hasta que el gimnasio elige mostrarlo; y se puede volver a ocultar', async () => {
+    const [g, aparte] = [await crear(duenio, 'A elección'), await crear(duenio, 'El otro')];
+    const [m] = await sumar(duenio, g, 'Prensa');
+    const [n] = await sumar(duenio, aparte, 'Hack');
+    await guardar(duenio, g, 'v0', con(m!.machineId)).expect(200);
+    await guardar(duenio, aparte, 'v0', con(n!.machineId)).expect(200);
+    const ve = async (code: string) => [MaquinaPublicaResponseSchema.parse((await publico().get(`/api/v1/machines/${code}`).expect(200)).body).data.onFloorPlan, (await publico().get(`/api/v1/machines/${code}/floor-plan`)).status];
+    expect(await ve(m!.code)).toEqual([false, 404]);
+    // Oculto responde igual que una que no existe: no dice que hay un plano guardado.
+    const [oculto, no] = await Promise.all([m!.code, '23456789'].map((c) => publico().get(`/api/v1/machines/${c}/floor-plan`).expect(404)));
+    expect([oculto!.body.error.code, oculto!.body.error.message]).toEqual([no!.body.error.code, no!.body.error.message]);
+    await elPlano(otro, g, 'VISIBLE').expect(404);
+    await elPlano(duenio, g, 'SI').expect(400);
+    expect(await ve(m!.code)).toEqual([false, 404]);
+    expect((await elPlano(duenio, g, 'VISIBLE').expect(200)).body.data).toMatchObject({ name: 'A elección', floorPlanForScanners: 'VISIBLE' });
+    expect([await ve(m!.code), await ve(n!.code)]).toEqual([[true, 200], [false, 404]]);
+    // Cambiarle el nombre no toca lo elegido; y nada de esto cambia el salón guardado.
+    expect((await conSesion(app, duenio.token).patch(`/api/v1/gyms/${g}`).send({ name: 'Con otro nombre' }).expect(200)).body.data.floorPlanForScanners).toBe('VISIBLE');
+    await elPlano(duenio, g, 'HIDDEN').expect(200);
+    expect(await ve(m!.code)).toEqual([false, 404]);
+    expect(await ver(duenio, g)).toMatchObject({ version: 'v1', plan: con(m!.machineId) });
+  });
+
   it('sin ubicar, fuera de uso, inexistente o mal escrita responden lo mismo', async () => {
     const g = await crear(duenio, 'Cerradas');
+    await elPlano(duenio, g, 'VISIBLE').expect(200);
     const [puesta, suelta] = await sumar(duenio, g, 'Prensa', 'Hack');
     await guardar(duenio, g, 'v0', con(puesta!.machineId)).expect(200);
     await publico().get(`/api/v1/machines/${puesta!.code}/floor-plan`).expect(200);

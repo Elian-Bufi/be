@@ -10,6 +10,14 @@
   margin-top: 1rem;
 }
 
+.be-maquinas__plano {
+  margin-top: 0.75rem;
+}
+
+.be-maquinas__plano > .be-casilla {
+  max-width: 40rem;
+}
+
 .be-maquinas__gimnasio > h2 {
   margin-inline-end: 0.5rem;
 }

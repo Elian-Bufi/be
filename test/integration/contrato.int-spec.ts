@@ -4032,6 +4032,8 @@ it('TEST-CT (DL-272): las ocho operaciones MAQ, con éxitos y errores declarados
   await yo.get('/api/v1/gyms').expect(403);
   // MAQ-04
   await pro.patch(`/api/v1/gyms/${gymId}`).send({ name: 'Con otro nombre' }).expect(200);
+  await pro.patch(`/api/v1/gyms/${gymId}`).send({ floorPlanForScanners: 'VISIBLE' }).expect(200);
+  await pro.patch(`/api/v1/gyms/${gymId}`).send({}).expect(400);
   await pro.patch(`/api/v1/gyms/${gymId}`).send({ name: '' }).expect(400);
   await pro.patch(`/api/v1/gyms/${randomUUID()}`).send({ name: 'x' }).expect(404);
   await yo.patch(`/api/v1/gyms/${gymId}`).send({ name: 'x' }).expect(403);
@@ -4087,7 +4089,9 @@ it('TEST-CT (DL-273): las tres operaciones MAQ del salón, con éxitos y errores
   await pro.get(`${salon}?x=1`).expect(400);
   await pro.get(`/api/v1/gyms/${randomUUID()}/floor-plan`).expect(404);
   await yo.get(salon).expect(403);
-  // MAQ-11, sin sesión
+  // MAQ-11, sin sesión: oculto hasta que el gimnasio elige mostrarlo
+  await nadie.get(`/api/v1/machines/${code}/floor-plan`).expect(404);
+  await pro.patch(`/api/v1/gyms/${gymId}`).send({ floorPlanForScanners: 'VISIBLE' }).expect(200);
   await nadie.get(`/api/v1/machines/${code}/floor-plan`).expect(200);
   await nadie.get(`/api/v1/machines/${code}/floor-plan?x=1`).expect(400);
   await nadie.get('/api/v1/machines/23456789/floor-plan').expect(404);

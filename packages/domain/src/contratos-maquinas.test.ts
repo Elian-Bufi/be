@@ -1,7 +1,7 @@
 /** DL-272: el código de una máquina, su dirección y lo que se acepta al cargarla. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CambiarMaquinaRequestSchema, codigoALaVista, codigoDeMaquina, enlaceDeLaMaquina, LETRAS_DEL_CODIGO_DE_MAQUINA, MaquinaNuevaSchema, SumarMaquinasRequestSchema, TOPES_DE_LAS_MAQUINAS } from './contratos-maquinas';
+import { CambiarGimnasioRequestSchema, CambiarMaquinaRequestSchema, codigoALaVista, codigoDeMaquina, enlaceDeLaMaquina, LETRAS_DEL_CODIGO_DE_MAQUINA, MaquinaNuevaSchema, SumarMaquinasRequestSchema, TOPES_DE_LAS_MAQUINAS } from './contratos-maquinas';
 
 const ID = '4f1b2c6e-7a01-4c01-9e01-6a6d2b6a0e01';
 
@@ -30,6 +30,11 @@ test('una máquina: con nombre, de uno a doce ejercicios sin repetir, y nada de 
   const n = TOPES_DE_LAS_MAQUINAS.deUnaVez;
   assert.ok(SumarMaquinasRequestSchema.safeParse({ machines: Array(n).fill(una) }).success);
   assert.ok(!SumarMaquinasRequestSchema.safeParse({ machines: Array(n + 1).fill(una) }).success);
+});
+
+test('de un gimnasio se cambia el nombre, si se ve el plano, o las dos cosas; nunca nada', () => {
+  for (const bien of [{ name: ' Mitre ' }, { floorPlanForScanners: 'VISIBLE' }, { name: 'Mitre', floorPlanForScanners: 'HIDDEN' }]) assert.ok(CambiarGimnasioRequestSchema.safeParse(bien).success, JSON.stringify(bien));
+  for (const mal of [{}, { name: undefined }, { name: '' }, { floorPlanForScanners: true }, { floorPlanForScanners: null }, { machines: 3 }]) assert.ok(!CambiarGimnasioRequestSchema.safeParse(mal).success, JSON.stringify(mal));
 });
 
 test('al corregirla va solo lo que cambia, al menos una cosa; «sin lugar» es un cambio', () => {

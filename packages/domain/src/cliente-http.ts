@@ -286,6 +286,7 @@ import {
   MaquinaResponseSchema,
   MaquinasDelGimnasioResponseSchema,
   MaquinasResponseSchema,
+  type CambiarGimnasioRequest,
   type CambiarMaquinaRequest,
   type SumarMaquinasRequest,
 } from './contratos-maquinas';
@@ -2264,9 +2265,9 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     consultarGimnasio(token: string, gymId: string) {
       return llamar('GET', `/gyms/${encodeURIComponent(gymId)}`, { token, esquema: MaquinasDelGimnasioResponseSchema });
     },
-    /** API-MAQ-04. */
-    nombrarGimnasio(token: string, gymId: string, nombre: string) {
-      return llamar('PATCH', `/gyms/${encodeURIComponent(gymId)}`, { token, cuerpo: { name: nombre }, esquema: GimnasioResponseSchema });
+    /** API-MAQ-04: se manda solo lo que cambia, el nombre o si quien escanea ve el plano. */
+    cambiarGimnasio(token: string, gymId: string, cuerpo: CambiarGimnasioRequest) {
+      return llamar('PATCH', `/gyms/${encodeURIComponent(gymId)}`, { token, cuerpo, esquema: GimnasioResponseSchema });
     },
     /** API-MAQ-05: una o varias. Responde las nuevas, en el orden en que se mandaron. */
     sumarMaquinas(token: string, gymId: string, cuerpo: SumarMaquinasRequest, claveDeIdempotencia: string) {

@@ -4,7 +4,7 @@
  * Los gimnasios que administrás y sus máquinas (API-MAQ-01 a 06, DL-272). La pantalla cambia recién cuando BE contesta que quedó, y
  * lo que se crea no se repite si se corta la conexión (`una-vez.ts`).
  */
-import type { CambiarMaquinaRequest, Gimnasio, Maquina, MaquinaNueva, MaquinasDelGimnasio } from '@be/domain';
+import type { CambiarGimnasioRequest, CambiarMaquinaRequest, Gimnasio, Maquina, MaquinaNueva, MaquinasDelGimnasio } from '@be/domain';
 import { useCallback, useState } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api';
@@ -85,17 +85,18 @@ export function useCambiarGimnasios(token: string, sesionPerdida: SesionPerdida)
     [token, sesionPerdida, guardar, ventana],
   );
 
-  const nombrar = useCallback(
-    (gymId: string, nombre: string) =>
+  /** El nombre, o si quien escanea ve el plano: va solo lo que cambia. */
+  const cambiarGimnasio = useCallback(
+    (gymId: string, como: CambiarGimnasioRequest) =>
       guardar(async (): Promise<Gimnasio | NoSePudo | null> => {
         const enLaLista = paraCambiar(gimnasios, TODOS);
         const enEl = paraCambiar(maquinas, gymId);
-        const r = await insistir(() => api.nombrarGimnasio(token, gymId, nombre));
+        const r = await insistir(() => api.cambiarGimnasio(token, gymId, como));
         if (sesionPerdida(r)) return null;
         if (!r.ok) return noSePudo(r, esIncierto(r), SIN_SABER_SI_CAMBIO);
-        const { name } = r.datos.data;
-        enLaLista((hay) => hay.map((g) => (g.gymId === gymId ? { ...g, name } : g)));
-        enEl((g) => ({ ...g, name }));
+        const { name, floorPlanForScanners } = r.datos.data;
+        enLaLista((hay) => hay.map((g) => (g.gymId === gymId ? { ...g, name, floorPlanForScanners } : g)));
+        enEl((g) => ({ ...g, name, floorPlanForScanners }));
         return r.datos.data;
       }),
     [token, sesionPerdida, guardar],
@@ -135,5 +136,5 @@ export function useCambiarGimnasios(token: string, sesionPerdida: SesionPerdida)
       }),
     [token, sesionPerdida, guardar],
   );
-  return { guardando, crear, nombrar, sumar, cambiar };
+  return { guardando, crear, cambiarGimnasio, sumar, cambiar };
 }

@@ -2,7 +2,7 @@
  * DL-273 — El salón de un gimnasio en 3D, guardado en BE. Sigue la familia **API-MAQ** (DL-272): son las mismas máquinas, puestas en su lugar.
  * - API-MAQ-09 · `GET /gyms/{gymId}/floor-plan` — el salón de un gimnasio propio; `null` si todavía no lo armó.
  * - API-MAQ-10 · `PUT /gyms/{gymId}/floor-plan` — guardarlo entero, contra la versión que se vio.
- * - API-MAQ-11 · `GET /machines/{code}/floor-plan` — pública: dónde está la máquina escaneada.
+ * - API-MAQ-11 · `GET /machines/{code}/floor-plan` — pública: dónde está la máquina escaneada, si el gimnasio eligió mostrarlo.
  *
  * El salón es un dato que viene de afuera: el motor 3D (`apps/web/public/gimnasio-3d`) dibuja y arma HTML con él. Por eso acá no pasa nada
  * suelto: cada texto sale de una lista cerrada, es un color `#rrggbb` o es el cartel, que tiene su regla; y cada número tiene su rango.

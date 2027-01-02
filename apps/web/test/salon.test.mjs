@@ -586,7 +586,7 @@ test('dos toques en el mismo instante crean una vez: las máquinas, el gimnasio 
     assert.ok(pedidos[0].clave);
     assert.notEqual(await hace.sumar(id(1), tanda), null, 'cuando volvió, la misma pantalla puede volver a probar');
     assert.equal(pedidos.length, 2);
-    for (const [que, hacer] of [['crear', (h) => h.crear('Mitre')], ['nombrar', (h) => h.nombrar(id(1), 'Mitre')], ['cambiar', (h) => h.cambiar(id(1), id(2), { state: 'RETIRED' })]]) {
+    for (const [que, hacer] of [['crear', (h) => h.crear('Mitre')], ['nombrar', (h) => h.cambiarGimnasio(id(1), { name: 'Mitre' })], ['cambiar', (h) => h.cambiar(id(1), id(2), { state: 'RETIRED' })]]) {
       pedidos.length = 0;
       const uno = tomar();
       await Promise.all([hacer(uno), hacer(uno)]);
@@ -610,11 +610,12 @@ test('para unir un equipo se ofrecen primero las que hacen lo mismo', () => {
   assert.deepEqual(r.otras.map((m) => m.name), ['Remo']);
 });
 
-test('antes de ubicar una máquina se dice que quien la escanee va a ver el plano', () => {
+test('antes de ubicar una máquina se dice si quien la escanee va a ver el plano, según lo que eligió el gimnasio', () => {
   const ventanas = leer('nuevo/maquinas/salon/unir.tsx').match(/bajada=\{[^\n]+/g);
   assert.equal(ventanas.length, 3);
-  for (const v of ventanas) assert.match(v, /\$\{SE_VE_EL_PLANO\}/);
-  assert.match(S.SE_VE_EL_PLANO, /ver el plano del salón/);
+  for (const v of ventanas) assert.match(v, /\$\{siSeVeElPlano\(gimnasio\)\}/);
+  assert.match(S.siSeVeElPlano({ floorPlanForScanners: 'VISIBLE' }), /va a ver el plano del salón/);
+  assert.match(S.siSeVeElPlano({ floorPlanForScanners: 'HIDDEN' }), /no ve el plano.*Máquinas/);
 });
 
 test('al motor le llegan veces, no personas', () => {

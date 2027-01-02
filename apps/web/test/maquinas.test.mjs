@@ -62,6 +62,14 @@ test('en orden: por su número, después las que no tienen lugar, y aparte las q
   assert.deepEqual(retiradas.map((m) => m.name), ['Vieja']);
 });
 
+test('mostrar el plano lo elige el gimnasio: la marca sigue lo que contestó BE, y cada caso dice qué ve quien escanea', () => {
+  assert.match(M.loQueVeQuienEscanea('HIDDEN').ahora, /sin el plano/);
+  assert.match(M.loQueVeQuienEscanea('VISIBLE').ahora, /el plano del salón y el camino/);
+  const pantalla = leer('nuevo/maquinas/maquinas.tsx');
+  assert.match(pantalla, /marcada=\{gimnasio\.floorPlanForScanners === 'VISIBLE'\}/);
+  assert.match(pantalla, /cambiarGimnasio\(gimnasio\.gymId, \{ floorPlanForScanners: si \? 'VISIBLE' : 'HIDDEN' \}\)/, 'va solo eso: no pisa el nombre');
+});
+
 test('se dicen veces, no personas; y un nombre no se repite', () => {
   assert.equal(M.cuantoSeAbrio(1), 'Se abrió 1 vez en 30 días');
   assert.doesNotMatch(M.cuantoSeAbrio(12), /persona/);

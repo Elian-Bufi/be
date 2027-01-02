@@ -5,7 +5,7 @@
  * - API-MAQ-01 · `GET /gyms` — los gimnasios de quien pregunta.
  * - API-MAQ-02 · `POST /gyms` — crear uno.
  * - API-MAQ-03 · `GET /gyms/{gymId}` — sus máquinas, con cuántas veces se abrió cada una.
- * - API-MAQ-04 · `PATCH /gyms/{gymId}` — cambiarle el nombre.
+ * - API-MAQ-04 · `PATCH /gyms/{gymId}` — cambiarle el nombre, o si quien escanea ve el plano del salón.
  * - API-MAQ-05 · `POST /gyms/{gymId}/machines` — sumar máquinas, de a una o varias.
  * - API-MAQ-06 · `PATCH /gyms/{gymId}/machines/{machineId}` — corregir una, sacarla o volver a ponerla. Su código no cambia nunca.
  * - API-MAQ-07 · `GET /machines/{code}` — pública: qué se hace en esa máquina.
@@ -48,7 +48,10 @@ const NombreDelGimnasio = queSeLea(TOPES_DE_LAS_MAQUINAS.nombreDelGimnasio);
 const Lugar = queSeLea(TOPES_DE_LAS_MAQUINAS.lugar).nullable();
 const Ejercicios = z.array(z.uuid()).min(1).max(TOPES_DE_LAS_MAQUINAS.ejercicios);
 
-export const GimnasioSchema = z.strictObject({ gymId: z.uuid(), name: z.string(), machines: z.number().int().min(0), createdAt: Instante });
+/** Si quien escanea una máquina ve el plano del salón y dónde está. Al empezar, no: lo elige cada gimnasio (DL-273). */
+export const PlanoParaQuienEscaneaSchema = z.enum(['HIDDEN', 'VISIBLE']);
+export type PlanoParaQuienEscanea = z.infer<typeof PlanoParaQuienEscaneaSchema>;
+export const GimnasioSchema = z.strictObject({ gymId: z.uuid(), name: z.string(), machines: z.number().int().min(0), floorPlanForScanners: PlanoParaQuienEscaneaSchema, createdAt: Instante });
 export type Gimnasio = z.infer<typeof GimnasioSchema>;
 export const GimnasiosResponseSchema = z.strictObject({ data: z.array(GimnasioSchema) });
 export const GimnasioResponseSchema = z.strictObject({ data: GimnasioSchema });
@@ -75,6 +78,12 @@ export const MaquinaResponseSchema = z.strictObject({ data: MaquinaSchema });
 
 export const NombrarGimnasioRequestSchema = z.strictObject({ name: NombreDelGimnasio });
 export type NombrarGimnasioRequest = z.infer<typeof NombrarGimnasioRequestSchema>;
+/** Solo lo que cambia: corregir el nombre no toca lo que se eligió del plano. */
+export const CambiarGimnasioRequestSchema = z
+  .strictObject({ name: NombreDelGimnasio, floorPlanForScanners: PlanoParaQuienEscaneaSchema })
+  .partial()
+  .refine((g) => Object.values(g).some((v) => v !== undefined), { message: 'Tiene que cambiar algo.' });
+export type CambiarGimnasioRequest = z.infer<typeof CambiarGimnasioRequestSchema>;
 const sinRepetir = ({ exerciseIds = [] }: { readonly exerciseIds?: readonly string[] | undefined }): boolean => new Set(exerciseIds.map((id) => id.toLowerCase())).size === exerciseIds.length;
 const REPETIDO = { path: ['exerciseIds'], message: 'Cada ejercicio va una sola vez.' };
 const maquina = { name: Nombre, spot: Lugar, exerciseIds: Ejercicios };
@@ -97,7 +106,7 @@ export const MaquinaPublicaSchema = z.strictObject({
   name: z.string(),
   spot: z.string().nullable(),
   gym: z.strictObject({ name: z.string() }),
-  /** El gimnasio armó su salón y puso ahí esta máquina: se puede pedir dónde está (API-MAQ-11). */
+  /** El gimnasio armó su salón, puso ahí esta máquina y eligió mostrarlo: se puede pedir dónde está (API-MAQ-11). */
   onFloorPlan: z.boolean(),
   exercises: z.array(
     z.strictObject({

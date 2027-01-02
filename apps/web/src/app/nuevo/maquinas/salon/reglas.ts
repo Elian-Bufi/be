@@ -1,5 +1,5 @@
 /** El salón y las máquinas de un gimnasio, puestos juntos: sin React ni la API (`test/salon.test.mjs`). */
-import { codigoALaVista, esMuebleDelSalon, normalizarTexto, numero, TOPES_DE_LAS_MAQUINAS, type EjercicioEncontrado, type EquipoDelSalon, type Maquina, type MaquinaNueva, type Salon } from '@be/domain';
+import { codigoALaVista, esMuebleDelSalon, normalizarTexto, numero, TOPES_DE_LAS_MAQUINAS, type EjercicioEncontrado, type EquipoDelSalon, type Gimnasio, type Maquina, type MaquinaNueva, type Salon } from '@be/domain';
 import { sePuedePoner } from '../lectura';
 
 export const RUTA_DEL_SALON = '/nuevo/maquinas/salon';
@@ -91,7 +91,8 @@ export function maquinasDesdeElSalon(equipos: readonly EquipoDelSalon[], clases:
 
 export const enTandas = <T>(lista: readonly T[], de: number = TOPES_DE_LAS_MAQUINAS.deUnaVez): readonly (readonly T[])[] => Array.from({ length: Math.ceil(lista.length / de) }, (_, i) => lista.slice(i * de, (i + 1) * de));
 
-/** Lo que se decide al ubicar una máquina, dicho ahí mismo. */
-export const SE_VE_EL_PLANO = 'Quien escanee su código va a ver el plano del salón y dónde está.';
+/** Lo que pasa al ubicar una máquina, dicho ahí mismo: depende de lo que eligió el gimnasio. */
+export const siSeVeElPlano = ({ floorPlanForScanners }: Pick<Gimnasio, 'floorPlanForScanners'>): string =>
+  floorPlanForScanners === 'VISIBLE' ? 'Quien escanee su código va a ver el plano del salón y dónde está.' : 'Quien escanee su código no ve el plano: si querés mostrarlo, se elige en Máquinas.';
 export const cuantasFaltanUbicar = (n: number): string => (n === 1 ? 'Falta ubicar 1' : `Faltan ubicar ${numero(n)}`);
 export const cuantosSinMaquina = (n: number): string => (n === 1 ? '1 equipo sin máquina' : `${numero(n)} equipos sin máquina`);
