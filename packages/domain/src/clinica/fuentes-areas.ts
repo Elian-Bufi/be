@@ -12,6 +12,8 @@ const CRITICOS = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo
 const MUESTRA = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para preparar al paciente antes de la toma de sangre', url: 'https://www.fba.org.ar/wp-content/uploads/2026/02/AVANCE-3-GTFPYPA.pdf', argentina: true } as const;
 const DROGA = (titulo: string, hoja: string) => ({ ...MEDLINE, titulo: `${titulo}, información para pacientes`, url: `https://medlineplus.gov/spanish/druginfo/meds/${hoja}-es.html` }) as const;
 const METOTREXATO = { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de metotrexato', url: 'https://cima.aemps.es/cima/dochtml/ft/40698/FT_40698.html', argentina: false } as const;
+const LEY_26529 = { quien: 'Congreso de la Nación', anio: 2009, url: 'https://www.argentina.gob.ar/normativa/nacional/ley-26529-160432/actualizacion', argentina: true } as const;
+const HERIDA = { ...MEDLINE, titulo: 'Infecciones de heridas quirúrgicas: tratamiento', url: 'https://medlineplus.gov/spanish/ency/article/007645.htm' } as const;
 const QUIROFANO = { quien: 'Ministerio de Salud de la Nación (Argentina)', anio: 2012, titulo: 'Resolución 28/2012, lista de verificación para la seguridad de la cirugía', url: 'https://e-legis-ar.msal.gov.ar/htdocs/legisalud/migration/pdf/18959.pdf', argentina: true } as const;
 
 export const FUENTES_DE_LAS_AREAS = {
@@ -31,7 +33,12 @@ export const FUENTES_DE_LAS_AREAS = {
   densidadConCorticoides: { ...OSTEOPOROSIS, cita: 'En circunstancias excepcionales (por ejemplo, tratamiento con corticoides, trasplante): 6-12 meses' },
   pesoInvoluntario: { ...MEDLINE, titulo: 'Pérdida de peso involuntaria', url: 'https://medlineplus.gov/spanish/ency/article/003107.htm', cita: 'o el 5% de su peso corporal normal durante 6 a 12 meses o menos sin conocer la razón' },
   metotrexatoAvisa: { ...MEDLINE, titulo: 'Metotrexato, información para pacientes', url: 'https://medlineplus.gov/spanish/druginfo/meds/a682019-es.html', cita: 'dolor de garganta, escalofríos, fiebre u otras señales de infección; moretones o sangrado inusuales; cansancio excesivo' },
-  consentimiento: { quien: 'Congreso de la Nación', anio: 2009, titulo: 'Ley 26.529, derechos del paciente, art. 7', url: 'https://www.argentina.gob.ar/normativa/nacional/ley-26529-160432/actualizacion', cita: 'en los que será por escrito y debidamente suscrito: a) Internación; b) Intervención quirúrgica', argentina: true },
+  consentimiento: { ...LEY_26529, titulo: 'Ley 26.529, derechos del paciente, art. 7', cita: 'en los que será por escrito y debidamente suscrito: a) Internación; b) Intervención quirúrgica' },
+  historiaCopia: { ...LEY_26529, titulo: 'Ley 26.529, derechos del paciente, arts. 14 y 18', cita: 'La entrega se realizará dentro de las cuarenta y ocho (48) horas de solicitada' },
+  historiaDiezAnios: { ...LEY_26529, titulo: 'Ley 26.529, derechos del paciente, arts. 14 y 18', cita: 'debe regir durante el plazo mínimo de DIEZ (10) años' },
+  heridaPrednisona: { ...HERIDA, cita: 'Toma corticosteroides (por ejemplo, prednisona)' },
+  heridaTreintaDias: { ...HERIDA, cita: 'se presentan en los primeros 30 días luego de la cirugía' },
+  heridaAvisa: { ...HERIDA, cita: 'si su herida quirúrgica presenta cualquier signo de infección' },
   tendonGrasa: { ...RESONANCIA, cita: 'Fatty infiltration of the RC tendons is crucial in the prognosis and outcome' },
   tendonSinAcuerdo: { ...RESONANCIA, cita: 'There is no universally accepted classification for RC tears' },
   estudiosDelHombro: { ...MEDLINE, titulo: 'Problemas del manguito de los rotadores', url: 'https://medlineplus.gov/spanish/ency/article/000438.htm', cita: 'Puede mostrar un desgarro en el manguito de los rotadores' },

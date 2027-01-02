@@ -32,8 +32,8 @@ export const SISTEMAS: readonly Sistema[] = [
   { id: 'digestivo', nombre: 'Digestivo', es: 'De la boca al recto, con el hígado y el páncreas.', luz: ['esofago', 'estomago', 'higado', 'pancreas', 'duodeno', 'yeyuno', 'ileon', 'colon', 'recto'], ancla: ['colon', 1], lado: 'derecha' },
 ];
 
-export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia' | 'enfermeria' | 'anestesia' | 'imagenes' | 'reumatologia';
-export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'endocrinologia' }, { valor: 'reumatologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }, { valor: 'farmacia' }, { valor: 'enfermeria' }, { valor: 'anestesia' }, { valor: 'imagenes' }];
+export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia' | 'enfermeria' | 'anestesia' | 'imagenes' | 'reumatologia' | 'cirugia';
+export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'cirugia' }, { valor: 'endocrinologia' }, { valor: 'reumatologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }, { valor: 'farmacia' }, { valor: 'enfermeria' }, { valor: 'anestesia' }, { valor: 'imagenes' }];
 export interface Profesional {
   readonly id: string;
   readonly nombre: string;
@@ -63,7 +63,7 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
       atiende('traumatologia', 'traumatologia', 'Traumatología', 'Huesos, articulaciones y tendones.', ['movimiento'], { persona: EQUIPO.traumatologia, luz: S.movimiento, mesa: 'traumatologia' }),
       atiende('reumatologia', 'reumatologia', 'Reumatología', 'Las articulaciones inflamadas y las defensas.', ['movimiento', 'sangre'], { persona: EQUIPO.reumatologia, luz: ['h_palma', 'MANOS', 'h_radio', 'h_cubito'], mesa: 'reumatologia' }),
       atiende('endocrinologia', 'endocrinologia', 'Endocrinología', 'Tiroides, azúcar, huesos y hormonas.', ['hormonas'], { persona: EQUIPO.endocrinologia, luz: S.hormonas, mesa: 'endocrinologia' }),
-      atiende('cirugia', 'cirugia', 'Cirugía', 'Opera, y sigue cómo cicatriza.', ['digestivo', 'movimiento'], { persona: EQUIPO.cirugia, luz: [...S.digestivo, 'm_supraes-'] }),
+      atiende('cirugia', 'cirugia', 'Cirugía', 'Opera, y sigue cómo cicatriza.', ['digestivo', 'movimiento'], { persona: EQUIPO.cirugia, luz: [...S.digestivo, 'm_supraes-'], mesa: 'cirugia' }),
       atiende('anestesia', 'anestesia', 'Anestesia', 'La duerme, la cuida mientras la operan y le calma el dolor.', ['corazon', 'aire', 'nervios', 'rinon'], { persona: TAMBIEN_LA_ATIENDEN.anestesia, luz: [...CORAZON_Y_AIRE, 'laringe', 'traquea', 'rinones'], mesa: 'anestesia' }),
       atiende('enfermeria', 'enfermeria', 'Enfermería', 'Está al lado de ella y nota primero lo que cambia.', IDS_DE_SISTEMA, { persona: TAMBIEN_LA_ATIENDEN.enfermeria, luz: CORAZON_Y_AIRE, mesa: 'enfermeria' }),
       atiende('farmacia', 'farmacia', 'Farmacia', 'Una sola lista de remedios, y lo que se cruza.', ['rinon', 'digestivo', 'sangre'], { persona: TAMBIEN_LA_ATIENDEN.farmacia, luz: ['estomago', 'higado', 'rinones'], mesa: 'farmacia' }),

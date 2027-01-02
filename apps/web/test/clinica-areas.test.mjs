@@ -52,6 +52,7 @@ const Enfe = await de('enfermeria.tsx');
 const Anes = await de('anestesia.tsx');
 const Ima = await de('imagenes.tsx');
 const Reuma = await de('reumatologia.tsx');
+const Ciru = await de('cirugia.tsx');
 const { Entrada } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
@@ -62,7 +63,7 @@ const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").re
 const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
 const comoLaVe = (id) => entrada({ que: 'quien', id });
 const mesa = (pieza) => pintar(pieza, { alVolver: nada });
-const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia, Ima.Imagenes, Reuma.Reumatologia];
+const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia, Ima.Imagenes, Reuma.Reumatologia, Ciru.Cirugia];
 const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
@@ -129,6 +130,51 @@ describe('reumatología', () => {
   it('a Laboratorio le pide la muestra sin decirle qué toma ni qué tiene', () => {
     const pedido = mesa(Reuma.Reumatologia).match(/<p>(Sumar a la próxima muestra[^<]*)</)[1];
     assert.doesNotMatch(pedido, /metotrex|prednis|artritis|operan/i);
+  });
+});
+
+describe('cirugía', () => {
+  const t = () => texto(mesa(Ciru.Cirugia));
+  const van = () => Ciru.losQueLaPreparan(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
+  const faltan = () => van().flatMap((a) => Ciru.faltanDe(a).map((x) => x.corto));
+  it('dice cuántas cosas faltan y en manos de cuántas áreas, y son las que muestra', () => {
+    assert.deepEqual(faltan(), ['Su consulta, 14\u00a0ene', 'Leer el análisis', 'La alergia a la dipirona', 'Metotrexato y prednisona', 'El consentimiento', 'El ibuprofeno', 'El papel de 1994', 'El ayuno y el baño', 'La levotiroxina']);
+    assert.match(t(), /Para operarla el 11 feb 2027 faltan 9 cosas, en manos de 7 áreas\. La opera Traumatología\./);
+    assert.equal((mesa(Ciru.Cirugia).match(/: falta\.<\/span>/g) ?? []).length, 9);
+  });
+  it('de Cirugía hay una sola cosa, y lo que no se sabe de ella queda vacío', () => {
+    assert.deepEqual(C.HECHOS.filter((h) => h.clase === 'cirugia' || h.autor.area === 'cirugia').map((h) => h.id), ['vesicula']);
+    assert.match(t(), /Lo único de Cirugía: 1994/);
+    assert.deepEqual(Ciru.LA_HOJA_DEL_94.filter((c) => c.dice).map((c) => c.que), ['Cuándo', 'Qué']);
+    assert.match(t(), /Dónde Falta Quién la operó Falta Con qué anestesia Falta Qué encontraron Falta/);
+  });
+  it('quien la opera está del lado del hombro, y Cirugía, del de la vesícula', () => {
+    assert.deepEqual(van().slice(4, 6).map((a) => a.id), ['traumatologia', 'cirugia']);
+    assert.equal(van()[0].id, 'anestesia');
+  });
+  it('cada cosa sale de un papel que existe, y ninguna de las que quedaron abiertas se pierde', () => {
+    const abiertas = Lectura.loAbierto(M.historiaDeHoy([])).map((a) => a.id);
+    for (const x of van().flatMap((a) => a.tiene)) {
+      for (const id of x.de ?? []) assert.ok(C.HECHOS.some((h) => h.id === id), id);
+      for (const id of x.abiertas ?? []) assert.ok(abiertas.includes(id), id);
+    }
+    const suyas = new Set(van().flatMap((a) => a.tiene.flatMap((x) => x.abiertas ?? [])));
+    const otras = Lectura.loAbierto(M.historiaDeHoy([])).filter((a) => !suyas.has(a.id));
+    assert.equal(suyas.size + otras.length, abiertas.length);
+    for (const a of otras) assert.ok(t().includes(a.titulo), a.titulo);
+  });
+  it('lo que hacen las otras mesas la va llenando', () => {
+    M.tenerListo('consentimiento', true);
+    M.tenerListo('ayuno', true);
+    assert.equal(faltan().length, 8, 'el ayuno sin el baño no alcanza');
+    M.tenerListo('banio', true);
+    M.mirarUnResultado('creatinina', true, 'clinica');
+    assert.ok(faltan().includes('Leer el análisis'), 'falta la hemoglobina');
+    M.mirarUnResultado('hemoglobina', true, 'clinica');
+    assert.match(t(), /faltan 6 cosas, en manos de 6 áreas/);
+  });
+  it('no dice con qué técnica, ni qué riesgo tiene la operación, ni qué hacer con un remedio', () => {
+    assert.doesNotMatch(t(), /artrosc|laparosc|\bASA\b|riesgo (bajo|medio|moderado|alto|quir)|puntaje|suspend|dejar de tomar|conviene/i);
   });
 });
 

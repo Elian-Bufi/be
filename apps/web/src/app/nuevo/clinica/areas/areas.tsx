@@ -19,6 +19,7 @@ import { esDe } from '../rutas';
 import './areas.css';
 import { Anestesia } from './anestesia';
 import { Cardiologia } from './cardiologia';
+import { Cirugia } from './cirugia';
 import { ClinicaMedica } from './clinica-medica';
 import { Endocrinologia } from './endocrinologia';
 import { Enfermeria } from './enfermeria';
@@ -36,7 +37,7 @@ import { Traumatologia } from './traumatologia';
 import { ELLA, GRUPOS, MESAS, NOMBRE_DE_ELLA, profesional, SISTEMAS, type IdDeMesa, type IdDeSistema, type Profesional, type Sistema } from './sistemas';
 
 const RUTA = '/nuevo/clinica?ver=areas';
-const LA_MESA: Readonly<Record<IdDeMesa, (p: { alVolver: () => void }) => ReactNode>> = { clinica: ClinicaMedica, cardiologia: Cardiologia, traumatologia: Traumatologia, endocrinologia: Endocrinologia, kinesiologia: Kinesiologia, nutricion: Nutricion, laboratorio: Laboratorio, farmacia: Farmacia, enfermeria: Enfermeria, anestesia: Anestesia, imagenes: Imagenes, reumatologia: Reumatologia };
+const LA_MESA: Readonly<Record<IdDeMesa, (p: { alVolver: () => void }) => ReactNode>> = { clinica: ClinicaMedica, cardiologia: Cardiologia, traumatologia: Traumatologia, endocrinologia: Endocrinologia, kinesiologia: Kinesiologia, nutricion: Nutricion, laboratorio: Laboratorio, farmacia: Farmacia, enfermeria: Enfermeria, anestesia: Anestesia, imagenes: Imagenes, reumatologia: Reumatologia, cirugia: Cirugia };
 export type Elegido = { readonly que: 'sistema'; readonly id: IdDeSistema } | { readonly que: 'quien'; readonly id: string } | null;
 
 export function Areas() {
