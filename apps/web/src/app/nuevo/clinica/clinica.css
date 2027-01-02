@@ -997,6 +997,22 @@ button.be-clinica__renglon:hover,
   gap: 0.75rem;
 }
 
+/* Lo que puede y lo que todavía no, de a dos, y la tabla con su nota al lado: así el «Por qué», que va abajo, se ve sin bajar. */
+.be-clinica__recibe:is([data-nivel='indicaciones'], :has(> .be-clinica__tablero)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.5rem 1.25rem;
+}
+
+.be-clinica__recibe[data-nivel='indicaciones'] > :is(h3, p, div:nth-of-type(3)),
+.be-clinica__recibe:has(> .be-clinica__tablero) > :is(h3, h3 + p) {
+  grid-column: 1 / -1;
+}
+
+.be-clinica__recibe[data-nivel='indicaciones'] li {
+  font-size: 0.9375rem;
+  line-height: 1.3125rem;
+}
+
 .be-clinica__recibe > h3 > small {
   display: block;
   color: var(--tenue);
