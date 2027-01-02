@@ -91,6 +91,7 @@ describe('una presión muy alta, de hoy', () => {
     const t = enfe();
     assert.ok(t.includes(QUE_HACER));
     assert.match(t, /Hoy le dio 191\/125: es muy alta\. Se avisa hoy/);
+    assert.match(t, /31 dic Sin guardar/);
     assert.ok(t.indexOf(QUE_HACER) < t.indexOf('Guardar la toma'));
     for (const [van, dice] of [[['181', ''], '181 de alta'], [['150', '121'], '150/121'], [['180', '120'], null], [['18', '12'], null], [['80', '130'], null], [['999', ''], null]]) assert.deepEqual(Enfe.loMuyAltoEscrito([van]), dice ? [dice] : [], van.join('/'));
   });
@@ -852,7 +853,7 @@ describe('se dice lo que consta', () => {
     assert.match(texto(mesa(Endo.Endocrinologia)), /La caja que usa dice 50: lo vio Farmacia hoy\./);
   });
   it('ninguna mesa afirma que nadie leyó, miró o hizo algo: dice que ninguna consulta lo nombra o que no hay resultado', () => {
-    const NO_SE_PUEDE_SABER = /nadie (l[aoe]s? )?(ley|mir|anot|hizo|nombr|pid|avis|explic)|sin (leer|mirar|hacer|medir)\b|no se (hizo|midi[oó]|repiti[oó]|mide)\b/i;
+    const NO_SE_PUEDE_SABER = /nadie (l[aoe]s? )?(ley|mir|anot|hizo|nombr|pid|avis|explic)|esperando que alguien|sin (leer|mirar|hacer|medir)\b|no se (hizo|midi[oó]|repiti[oó]|mide)\b/i;
     // Los títulos de lo que quedó abierto son de `caso.ts` y tienen su propia prueba: acá se mira lo que escriben las mesas.
     const suyos = [...Lectura.loAbierto(M.historiaDeHoy([])).flatMap((a) => [a.titulo, a.dice]), ...C.DATOS.flatMap((d) => [d.titulo, d.detalle])];
     const sinLoDeCaso = (t) => suyos.reduce((x, s) => x.replaceAll(s, ''), t);
@@ -921,6 +922,20 @@ describe('cómo está escrito', () => {
     M.mirarUnResultado('creatinina', true);
     const t = [entrada(null), ...S.SISTEMAS.map((s) => entrada({ que: 'sistema', id: s.id })), ...TODAS.map(mesa)].map(texto).join(' ');
     assert.doesNotMatch(t, /\b(debido a|por culpa|a causa de|provoc[oó]|conviene (empezar|dejar|suspender)|dej(e|á) de tomar|cumplimiento|adherencia|volumen|en preparaci[oó]n|de prueba)\b/i);
+  });
+  it('sin 3D, el aviso queda encima de las tarjetas y sin esfumarse', () => {
+    const css = archivos.find((x) => x.a === 'areas.css').t;
+    const regla = css.match(/\.be-mesa \.be-areas__cuerpo\[data-estado='falla'\] \{([^}]*)\}/)[1];
+    const deLasTarjetas = [...css.matchAll(/\.be-areas__sistemas > div \{\s*z-index: (\d+)/g)].map((m) => Number(m[1]));
+    assert.ok(Number(/z-index: (\d+)/.exec(regla)[1]) > Math.max(...deLasTarjetas));
+    assert.match(regla, /mask: none/);
+    assert.match(regla, /overflow: visible/);
+  });
+  it('con el dedo, cada casilla de Enfermería se toca en todo su renglón, de 44 px', () => {
+    const css = archivos.find((x) => x.a === 'areas.css').t;
+    const conElDedo = css.slice(css.lastIndexOf('@media (pointer: coarse)'));
+    assert.match(conElDedo, /\.be-mesa \.be-casilla \{[^}]*min-height: 2\.75rem/);
+    assert.match(conElDedo, /\.be-mesa \.be-casilla > input \{[^}]*inset: 0;[^}]*width: 100%;[^}]*height: 100%/);
   });
   it('los colores salen de las fichas de BE', () => {
     const css = archivos.find((x) => x.a === 'areas.css').t;

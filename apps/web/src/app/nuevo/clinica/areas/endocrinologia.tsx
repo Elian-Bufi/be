@@ -216,7 +216,7 @@ function IdaYVuelta({ serie, cual, alElegir, atraso }: { serie: readonly PuntoDe
                   semanas
                 </tspan>
                 <tspan x={enElHueco} dy="1.25em">
-                  sin resultado
+                  sin TSH
                 </tspan>
               </text>
               <path className="be-tsh__linea" d={`M${puntos.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}`} />

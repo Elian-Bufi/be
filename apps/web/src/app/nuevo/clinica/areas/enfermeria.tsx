@@ -20,7 +20,7 @@ import { Fuentes } from '../comunes';
 import { cuando, escrito, fuentesDe } from '../lectura';
 import { EN_EL_CONSULTORIO as CONSULTORIO } from '../caso-seguimiento';
 import { cuantasSonTuyas, faltanDe, LA_OPERACION, losQueLaPreparan, unaDeEllas } from './antes-de-operar';
-import { conSigno, diasDesde, diaYMes, enAniosYMeses, enLista, fuentesDeAreas, laPresion, numero } from './lectura-areas';
+import { conSigno, diasDesde, diaYMes, enAniosYMeses, enLista, fuentesDeAreas, laPresion, numero, sinMirar } from './lectura-areas';
 import { useLoDeBe } from './lo-de-be';
 import { corregirElControl, escribirElControl, guardarElControl, historiaDeHoy, lasMuyAltas, tenerListo, tomarlaDeNuevo, useLoDeHoy, type Aviso, type LoDeHoy, type LoQueSeEscribe } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
@@ -103,7 +103,8 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
   const alerta = muyAltas.length || avisados.length ? <EsMuyAlta cuales={muyAltas} brazo={(hoy.control ?? hoy.escribe).brazo} avisados={avisados} alEscribir={alEscribir} /> : null;
   const pesos = serieDe(historia, 'peso');
   const peso = hoy.control?.peso ?? null;
-  const tuyo = DATOS.filter((d) => d.id === 'creatinina' || d.id === 'alergia' || d.id === 'ibuprofeno').flatMap((d) => {
+  const espera = sinMirar(historia, 'creatinina');
+  const tuyo = DATOS.filter((d) => (d.id === 'creatinina' && espera) || d.id === 'alergia' || d.id === 'ibuprofeno').flatMap((d) => {
     const v = queVe(YO.quien, d, HOY);
     return v.nivel === 'todo' || v.nivel === 'su-parte' ? [{ id: d.id, ...v }] : [];
   });
@@ -116,7 +117,7 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
       quien={YO}
       alVolver={alVolver}
       dice={muyAltas.length ? `Hoy le dio ${enLista(muyAltas)}: es muy alta. ${avisados.length ? `Ya le avisaste a ${enLista(avisados.map((a) => profesional(a.para).nombre))}.` : 'Se avisa hoy.'}` : hoy.control ? `Hoy, ${laPresion(hoy.control.presion)}. ${primera && ultima ? `En casa venía de ${laPresion(primera.vale)} a ${laPresion(ultima.vale)}` : `En el consultorio, ${laPresion(CONSULTORIO)} el ${cuando(CONSULTORIO.fecha)}`}.` : `${primera && ultima ? `En casa pasó de ${laPresion(primera.vale)} a ${laPresion(ultima.vale)} en ${enAniosYMeses(primera.cuando, ultima.cuando)}` : `En el consultorio dio ${laPresion(CONSULTORIO)} el ${cuando(CONSULTORIO.fecha)}`}. Hoy falta tomarla.`}
-      dibujo={<LaPresion controles={controles} cual={cual} alElegir={setCual} />}
+      dibujo={<LaPresion controles={controles} cual={cual} alElegir={setCual} seEscribe={!hoy.control && hoy.escribe.van.flat().some(Boolean)} />}
       costado={
         <>
           {alEscribir ? null : alerta}
@@ -194,13 +195,13 @@ export function Enfermeria({ alVolver }: { alVolver: () => void }) {
           texto="Dejárselo al turno siguiente"
         />
         {primera && ultima ? <Dejar aviso={{ id: 'enfermeria-presion', de: 'enfermeria', para: 'cardiologia', dice: `En casa la presión pasó de ${laPresion(primera.vale)} el ${cuando(primera.cuando)} a ${laPresion(ultima.vale)} el ${cuando(ultima.cuando)}.${hoy.control ? ` Hoy, ${laPresion(hoy.control.presion)}.` : ''}` }} texto="Dejárselo a Cardiología" /> : null}
-        <Dejar aviso={{ id: 'enfermeria-analisis', de: 'enfermeria', para: 'clinica', dice: 'El análisis del 24 de noviembre sigue esperando que alguien lo lea.' }} texto="Dejárselo a Clínica médica" />
+        {espera ? <Dejar aviso={{ id: 'enfermeria-analisis', de: 'enfermeria', para: 'clinica', dice: 'Hay un análisis del 24 de noviembre que tenés que ver.' }} texto="Dejárselo a Clínica médica" /> : null}
       </Bloque>
     </Mesa>
   );
 }
 
-function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[]; cual: string; alElegir: (id: string) => void }) {
+function LaPresion({ controles, cual, alElegir, seEscribe }: { controles: readonly Control[]; cual: string; alElegir: (id: string) => void; seEscribe: boolean }) {
   const alto = laEscala(controles);
   return (
     <>
@@ -227,7 +228,7 @@ function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[
                   <span>{numero(c.vale.baja)}</span>
                 </b>
               ) : (
-                <em>Falta</em>
+                <em>{seEscribe ? 'Sin guardar' : 'Falta'}</em>
               )}
             </span>
             {COMO_SE_TOMA.map((x) => (
@@ -313,7 +314,9 @@ function EsMuyAlta({ cuales, brazo, avisados, alEscribir }: { cuales: readonly s
         <>
           <div role="alert">
             <p>
-              <Icono nombre="aviso" tamano={18} /> <strong>{enLista(cuales)} es muy alta.</strong>
+              <Icono nombre="aviso" tamano={18} /> <strong>
+                {enLista(cuales)} {cuales.length > 1 ? 'son muy altas' : 'es muy alta'}.
+              </strong>
             </p>
             <p>{SI_ES_MUY_ALTA}</p>
           </div>

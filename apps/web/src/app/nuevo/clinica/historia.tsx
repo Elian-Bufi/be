@@ -370,7 +370,7 @@ export function LoQueQuedo({ abiertos, elegido, alElegir, alAbrir, historia }: {
   return (
     <section aria-labelledby="clinica-abierto">
       <h2 id="clinica-abierto">Lo que quedó sin cerrar</h2>
-      <p className="be-nota">Cada cosa tiene un área que la sigue. BE encuentra los resultados que ninguna consulta nombra y los pedidos sin respuesta; lo demás lo anotó {EQUIPO.clinica} al armar la hoja.</p>
+      <p className="be-nota">Cada cosa tiene un área que la sigue. BE encuentra los resultados fuera de rango que ninguna consulta nombra y los pedidos sin respuesta; lo demás lo anotó {EQUIPO.clinica} al armar la hoja.</p>
       {abiertos.length ? null : <p className="be-vacio">No quedó nada abierto.</p>}
       <ol className="be-clinica__abiertos">
         {abiertos.map((a) => {
