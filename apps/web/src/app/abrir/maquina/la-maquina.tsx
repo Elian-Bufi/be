@@ -15,6 +15,7 @@ import { api } from '../../../lib/api';
 import { useALaVista, usarLaQueViene, useImagenDeRutaFirmada } from '../../../lib/medios';
 import { Campo } from '../../nuevo/piezas/campo';
 import { Segmento, useLoQueSigue } from '../../nuevo/piezas/segmento';
+import { sinFondo } from '../../nuevo/piezas/sin-fondo';
 import { DondeEsta } from './donde-esta';
 import { hayQueNombrarlo, loPedido, porQueNoAbre, SIN_CONTAR, susMusculos, type EjercicioDeLaMaquina } from './lectura';
 import { laQueViene, laQueYaEsta, lasFotosQueVienen, losCuerposQueYaEstan, porDondeIba, type PorDondeIba } from './ya';
@@ -222,11 +223,22 @@ function LosEjercicios({ maquina, elegido, alElegir, antes }: { maquina: Maquina
   );
 }
 
+/** Las fotos van sin su fondo blanco, paradas en el escenario. De a una, para no trabar lo que se está tocando. */
+let enFila: Promise<unknown> = Promise.resolve();
+const recortar = (lado: number) => (foto: string) => {
+  const esta = enFila.then(() => sinFondo(foto, lado)).then((f) => f.src);
+  enFila = esta;
+  return esta;
+};
+/** Las mismas medidas que usa la primera hoja (`public/abrir/maquina-primero.js`). */
+const CHICA = recortar(400);
+const GRANDE = recortar(800);
+
 const claveDe = (maquina: MaquinaPublica, e: EjercicioDeLaMaquina) => `${maquina.code}|${e.exerciseId}`;
 
 function Miniatura({ clave, ejercicio }: { clave: string; ejercicio: EjercicioDeLaMaquina }) {
   const { ref, aLaVista } = useALaVista<HTMLSpanElement>(ejercicio.image !== null);
-  const estado = useImagenDeRutaFirmada(ejercicio.image ? `${clave}|chica` : null, ejercicio.image?.thumbnail, aLaVista);
+  const estado = useImagenDeRutaFirmada(ejercicio.image ? `${clave}|chica` : null, ejercicio.image?.thumbnail, aLaVista, CHICA);
   return (
     <span ref={ref} className={`maq-tira__foto ${estado.tipo === 'cargando' ? 'be-espera' : ''}`}>
       {/* El nombre va al lado: la foto no suma otra lectura. */}
@@ -238,8 +250,8 @@ function Miniatura({ clave, ejercicio }: { clave: string; ejercicio: EjercicioDe
 
 /** La foto grande y, hasta que llega, la chica: pesa poco y suele estar ya en la tira. */
 function Foto({ clave, ejercicio, alLlegar }: { clave: string; ejercicio: EjercicioDeLaMaquina; alLlegar: () => void }) {
-  const grande = useImagenDeRutaFirmada(ejercicio.image ? clave : null, ejercicio.image?.large);
-  const chica = useImagenDeRutaFirmada(ejercicio.image ? `${clave}|chica` : null, ejercicio.image?.thumbnail);
+  const grande = useImagenDeRutaFirmada(ejercicio.image ? clave : null, ejercicio.image?.large, true, GRANDE);
+  const chica = useImagenDeRutaFirmada(ejercicio.image ? `${clave}|chica` : null, ejercicio.image?.thumbnail, true, CHICA);
   const estado = grande.tipo === 'lista' ? grande : chica.tipo === 'lista' ? chica : grande;
   const yaNoBaja = grande.tipo !== 'cargando';
   useEffect(() => {

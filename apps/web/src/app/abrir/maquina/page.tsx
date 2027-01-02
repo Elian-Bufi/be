@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import isotipo from '../../../marca/isotipo-96.png';
+import isotipo from '../../../marca/isotipo-96.webp';
 import { Enlace } from '../../../components/enlace';
 import { LETRAS_DE_LA_VERSION_NUEVA } from '../../../letra/letra-de-la-version-nueva';
 import { LaMaquina } from './la-maquina';

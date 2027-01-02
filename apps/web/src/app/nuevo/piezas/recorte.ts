@@ -90,10 +90,15 @@ export function sacarElFondoBlanco(rgba: Uint8ClampedArray, ancho: number, alto:
   }
 
   const sinColor = (i: number) => Math.max(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]) - claro[i] <= SOMBRA.color;
-  const delFondo: number[] = [];
-  for (let i = 0; i < total; i += 1) if (que[i] === FONDO) delFondo.push(i);
+  // Se sale solo de la orilla del fondo: es la parte que puede tocar una sombra, y el resto ya se sabe qué es.
+  const orilla: number[] = [];
+  for (let i = 0; i < total; i += 1) {
+    if (que[i] !== FONDO) continue;
+    const x = i % ancho;
+    if ((x > 0 && que[i - 1] !== FONDO) || (x < ancho - 1 && que[i + 1] !== FONDO) || (i >= ancho && que[i - ancho] !== FONDO) || (i < total - ancho && que[i + ancho] !== FONDO)) orilla.push(i);
+  }
   visto.fill(0);
-  const conSombra = alcanzar(delFondo, (i, de) => que[i] === FONDO || (claro[i] >= SOMBRA.desde && Math.abs(claro[i] - claro[de]) <= SOMBRA.paso && sinColor(i)));
+  const conSombra = alcanzar(orilla, (i, de) => (que[i] === FONDO ? i === de : claro[i] >= SOMBRA.desde && Math.abs(claro[i] - claro[de]) <= SOMBRA.paso && sinColor(i)));
   for (let k = 0; k < conSombra; k += 1) if (que[cola[k]] !== FONDO) que[cola[k]] = PISO;
 
   visto.fill(0);
@@ -104,22 +109,36 @@ export function sacarElFondoBlanco(rgba: Uint8ClampedArray, ancho: number, alto:
   }
   if (!que.includes(FIGURA)) return null;
 
+  // De afuera hacia adentro, de a un punto: cada capa es lo que de la figura toca a la anterior.
+  let anterior: number[] = [];
+  for (let i = 0; i < total; i += 1) if (que[i] === FONDO || que[i] === PISO) anterior.push(i);
   for (let capa = 0; capa < MEZCLA; capa += 1) {
-    const deAfuera = (i: number) => que[i] === FONDO || que[i] === PISO || (que[i] >= CONTORNO && que[i] < CONTORNO + capa);
-    for (let i = 0; i < total; i += 1) {
-      if (que[i] !== FIGURA) continue;
+    const esta: number[] = [];
+    const suma = (i: number) => {
+      if (que[i] !== FIGURA) return;
+      que[i] = CONTORNO + capa;
+      esta.push(i);
+    };
+    for (const i of anterior) {
       const x = i % ancho;
-      if ((x > 0 && deAfuera(i - 1)) || (x < ancho - 1 && deAfuera(i + 1)) || (i >= ancho && deAfuera(i - ancho)) || (i < total - ancho && deAfuera(i + ancho))) que[i] = CONTORNO + capa;
+      if (x > 0) suma(i - 1);
+      if (x < ancho - 1) suma(i + 1);
+      if (i >= ancho) suma(i - ancho);
+      if (i < total - ancho) suma(i + ancho);
     }
+    anterior = esta;
   }
 
   const original = rgba.slice();
+  /** Cuánto le falta a cada punto para ser blanco, sumados sus tres colores. */
+  const oscuridad = new Uint16Array(total);
+  for (let i = 0; i < total; i += 1) oscuridad[i] = 765 - original[i * 4] - original[i * 4 + 1] - original[i * 4 + 2];
   for (let i = 0; i < total; i += 1) {
     if (que[i] === FONDO) rgba[i * 4 + 3] = 0;
     else if (que[i] === PISO) {
       rgba.fill(0, i * 4, i * 4 + 3);
       rgba[i * 4 + 3] = 255 - claro[i];
-    } else if (que[i] >= CONTORNO) separarDelBlanco(rgba, original, que, i, ancho, alto);
+    } else if (que[i] >= CONTORNO) separarDelBlanco(rgba, original, oscuridad, que, i, ancho, alto);
   }
   return dondeSeVe(rgba, ancho, alto);
 }
@@ -144,11 +163,13 @@ function dondeSeVe(rgba: Uint8ClampedArray, ancho: number, alto: number): Recuad
  * tiene cerca, y pesan más los más cercanos; si es algo tan fino que no tiene adentro (un cable), del más oscuro de
  * alrededor. Cuánto tiene de cada uno sale de qué tan lejos del blanco quedó.
  */
-function separarDelBlanco(rgba: Uint8ClampedArray, original: Uint8ClampedArray, que: Uint8Array, i: number, ancho: number, alto: number): void {
-  const [x, y] = [i % ancho, Math.floor(i / ancho)];
+function separarDelBlanco(rgba: Uint8ClampedArray, original: Uint8ClampedArray, oscuridad: Uint16Array, que: Uint8Array, i: number, ancho: number, alto: number): void {
+  const x = i % ancho;
+  const y = (i - x) / ancho;
   const falta = (j: number, c: number): number => 255 - original[j * 4 + c];
-  const oscuridad = (j: number): number => falta(j, 0) + falta(j, 1) + falta(j, 2);
-  const figura = [0, 0, 0];
+  let rojo = 0;
+  let verde = 0;
+  let azul = 0;
   let peso = 0;
   let oscuro = i;
   for (let b = Math.max(0, y - BUSCAR); b <= Math.min(alto - 1, y + BUSCAR); b += 1) {
@@ -158,12 +179,15 @@ function separarDelBlanco(rgba: Uint8ClampedArray, original: Uint8ClampedArray, 
       const d = (a - x) ** 2 + (b - y) ** 2;
       if (que[j] === FIGURA) {
         const p = 1 / (d * d);
-        for (let c = 0; c < 3; c += 1) figura[c] += falta(j, c) * p;
+        rojo += (255 - original[j * 4]) * p;
+        verde += (255 - original[j * 4 + 1]) * p;
+        azul += (255 - original[j * 4 + 2]) * p;
         peso += p;
       }
-      if (d <= MEZCLA * MEZCLA && oscuridad(j) > oscuridad(oscuro)) oscuro = j;
+      if (d <= MEZCLA * MEZCLA && oscuridad[j] > oscuridad[oscuro]) oscuro = j;
     }
   }
+  const figura = [rojo, verde, azul];
   let [arriba, abajo] = [0, 0];
   for (let c = 0; c < 3; c += 1) {
     const f = peso > 0 ? figura[c] / peso : falta(oscuro, c);

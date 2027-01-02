@@ -122,7 +122,8 @@ export async function abrirElMotor({ como = 'salon', salon = null, maquinas = []
   const ve = (codigo) => JSON.parse(vm.runInContext(`JSON.stringify((${codigo}) ?? null)`, ventana));
   for (let i = 0; i < 400 && !dichos.some((d) => d.que === 'listo'); i++) await new Promise((r) => setTimeout(r, 5));
   if (!dichos.some((d) => d.que === 'listo')) throw new Error(`el motor no llegó a abrir: ${fallas[0]?.stack ?? 'sin decir por qué'}`);
-  await new Promise((r) => setTimeout(r, 30));
+  // Por vueltas y no por tiempo: con la máquina ocupada, 30 ms pasan antes de que el motor termine lo que dejó pedido.
+  for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 1));
   const aviso = raiz.querySelector('.gy-aviso');
   return {
     manda, ve, raiz, fallas, escena, ventana,

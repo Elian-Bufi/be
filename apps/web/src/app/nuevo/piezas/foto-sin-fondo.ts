@@ -14,14 +14,9 @@ import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { useImagenDeMedio } from '../../../lib/medios';
 import { crearEstante } from '../datos/estante';
 import type { SesionPerdida } from '../datos/usar-estante';
-import { sacarElFondoBlanco } from './recorte';
 import { pedirRutasNuevas } from './rutas-que-vencen';
+import { sinFondo, type FotoLista } from './sin-fondo';
 
-interface FotoLista {
-  /** Como dirección `data:`: la política del sitio no deja mostrar otra cosa (`lib/medios.ts`). */
-  readonly src: string;
-  readonly recortada: boolean;
-}
 /** Una foto que ya vino con su ruta: en Administración no hay una sesión de profesional con que pedir el acceso. */
 export interface FotoFirmada {
   /** Sin ruta, se espera a la que traiga la próxima lectura. */
@@ -35,9 +30,6 @@ export type EstadoDeLaFoto = { readonly tipo: 'espera' } | { readonly tipo: 'fal
 
 const listas = crearEstante<FotoLista, never>(1);
 alSalirDeLaSesion(() => listas.olvidar());
-
-/** El lado mayor con el que se trabaja: alcanza para verla grande y se recorta en un parpadeo. */
-const LADO_MAXIMO = 1000;
 
 /** Con `medioId` en `null` (no tiene, o todavía no está por verse), no pide nada. */
 export function useFotoSinFondo(token: string, medioId: string | null, variante: VarianteDeMedio, sesionPerdida: SesionPerdida, firmada: FotoFirmada | null = null): EstadoDeLaFoto {
@@ -70,33 +62,4 @@ export function useFotoSinFondo(token: string, medioId: string | null, variante:
   const chica = medioId && variante === 'large' ? listas.ver(`${medioId}|thumbnail`) : undefined;
   if (chica?.tipo === 'lista') return { tipo: 'lista', ...chica.valor };
   return fallo ? { tipo: 'falla', reintentar: () => void recargar() } : { tipo: 'espera' };
-}
-
-/** Si el navegador no puede (no la decodifica, no hay lienzo), la foto va como vino: es mejor que ninguna. */
-async function sinFondo(comoVino: string): Promise<FotoLista> {
-  const tal = { src: comoVino, recortada: false };
-  try {
-    const imagen = new Image();
-    imagen.src = comoVino;
-    await imagen.decode();
-    const escala = Math.min(1, LADO_MAXIMO / Math.max(imagen.naturalWidth, imagen.naturalHeight));
-    const [ancho, alto] = [Math.round(imagen.naturalWidth * escala), Math.round(imagen.naturalHeight * escala)];
-    const lienzo = document.createElement('canvas');
-    const contexto = lienzo.getContext('2d', { willReadFrequently: true });
-    if (!contexto) return tal;
-    lienzo.width = ancho;
-    lienzo.height = alto;
-    contexto.imageSmoothingQuality = 'high';
-    contexto.drawImage(imagen, 0, 0, ancho, alto);
-    const puntos = contexto.getImageData(0, 0, ancho, alto);
-    const figura = sacarElFondoBlanco(puntos.data, ancho, alto);
-    if (!figura) return tal;
-    // Cambiar las medidas del lienzo lo vacía: queda solo la figura.
-    lienzo.width = figura.ancho;
-    lienzo.height = figura.alto;
-    contexto.putImageData(puntos, -figura.x, -figura.y, figura.x, figura.y, figura.ancho, figura.alto);
-    return { src: lienzo.toDataURL('image/webp', 0.9), recortada: true };
-  } catch {
-    return tal;
-  }
 }

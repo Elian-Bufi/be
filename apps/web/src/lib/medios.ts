@@ -262,9 +262,10 @@ export function useALaVista<T extends Element>(hayAlgo: boolean) {
  * descarga y se muestra como data URL: un `<img>` con la URL de la API lo bloquea la CSP y queda el recuadro vacío con el
  * texto alternativo (el error del 2/12). Se recuerda por medio en esta pestaña (es una imagen del catálogo, no un dato de
  * nadie): la lista y el formulario no la bajan dos veces, y la ruta nueva de cada lectura no la vuelve a pedir.
- * Con `activa` en `false` (la fila todavía no está a la vista), espera sin pedir nada.
+ * Con `activa` en `false` (la fila todavía no está a la vista), espera sin pedir nada. `prepara`: lo que se le hace antes de mostrarla y de
+ * recordarla; es siempre la misma función para un mismo medio.
  */
-export function useImagenDeRutaFirmada(medioId: string | null, ruta: string | null | undefined, activa = true): EstadoDeImagen {
+export function useImagenDeRutaFirmada(medioId: string | null, ruta: string | null | undefined, activa = true, prepara?: (dataUrl: string) => Promise<string>): EstadoDeImagen {
   const clave = medioId ? `ruta-firmada|${medioId}` : null;
   const [estado, setEstado] = useState<EstadoDeImagen>(() => {
     if (!clave) return { tipo: 'sin-imagen' };
@@ -279,15 +280,17 @@ export function useImagenDeRutaFirmada(medioId: string | null, ruta: string | nu
     setEstado({ tipo: 'cargando' });
     if (!activa) return;
     let vigente = true;
-    void descargaCompartida(clave, '', medioId, null, ruta).then(({ dataUrl }) => {
+    void (async () => {
+      const { dataUrl: bajada } = await descargaCompartida(clave, '', medioId, null, ruta);
+      const dataUrl = bajada && prepara ? (recordadas.get(clave) ?? (await prepara(bajada))) : bajada;
       if (!vigente) return;
       if (dataUrl) recordar(clave, dataUrl);
       setEstado(dataUrl ? { tipo: 'lista', dataUrl } : { tipo: 'fallo' });
-    });
+    })();
     return () => {
       vigente = false;
     };
-  }, [medioId, clave, ruta, activa]);
+  }, [medioId, clave, ruta, activa, prepara]);
   return estado;
 }
 

@@ -129,16 +129,17 @@
 
 .maq-tira__foto {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: calc(var(--be-radio-control) - 0.25rem);
-  background: var(--imagen-fondo);
+  background: var(--be-escenario);
 }
 
 .maq-tira__foto > img {
-  width: 100%;
-  height: 100%;
+  width: 88%;
+  height: 88%;
   object-fit: contain;
 }
 
@@ -161,7 +162,8 @@
   padding-top: 0.5rem;
   overflow: hidden;
   border-radius: var(--be-radio);
-  background: var(--superficie);
+  /* Sin el centro claro del escenario de siempre: la figura trae su propia luz, y ahí se le vería el contorno. */
+  background: radial-gradient(90% 80% at 50% 36%, var(--be-escenario-2), var(--be-escenario-3));
 }
 
 .maq-quien {
@@ -190,17 +192,21 @@
   bottom: 0.75rem;
 }
 
-.maq-escenario .po-cuerpo3d__foto > img,
+/* Sin fondo y del alto de la figura: cuando ella entra, ocupa el mismo lugar sobre el mismo escenario. */
+.maq-escenario .po-cuerpo3d__foto > :is(img, canvas),
 .maq-quieta > img {
-  width: 14rem;
-  height: 14rem;
+  position: absolute;
+  inset: 6% 8% 12%;
+  width: 84%;
+  height: 82%;
   border: 0;
-  border-radius: var(--be-radio);
-  background: var(--imagen-fondo);
+  border-radius: 0;
+  background: none;
   object-fit: contain;
 }
 
 .maq-quieta {
+  position: relative;
   display: grid;
   place-items: center;
   height: 18rem;
@@ -280,10 +286,9 @@
   border-radius: var(--be-radio);
 }
 
+/* Se espera en el escenario vacío: nada que después haya que sacar. */
 .maq-espera-foto {
-  width: 14rem;
-  height: 14rem;
-  border-radius: var(--be-radio);
+  display: none;
 }
 
 .maq-lugar {
