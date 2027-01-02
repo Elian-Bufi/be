@@ -39,6 +39,8 @@ export function Mesa({ quien, dice, nota, dibujo, costado, alVolver, children }:
   );
 }
 
+/** Cada documento una sola vez, aunque de él salgan varias cosas. */
+const sinRepetir = (fuentes: readonly FuenteALaVista[]): readonly FuenteALaVista[] => [...new Map(fuentes.map((f) => [f.url, f])).values()];
 /** Un bloque con su título. Las fuentes y los cuidados de una cuenta van un paso más adentro. */
 export function Bloque({ titulo, cuidado, fuentes, children }: { titulo: string; cuidado?: string; fuentes?: readonly FuenteALaVista[]; children: ReactNode }) {
   return (
@@ -49,15 +51,15 @@ export function Bloque({ titulo, cuidado, fuentes, children }: { titulo: string;
         <details>
           <summary>{fuentes?.length ? 'De dónde sale' : 'Qué no dice'}</summary>
           {cuidado ? <p>{cuidado}</p> : null}
-          {fuentes?.length ? <Fuentes fuentes={fuentes} /> : null}
+          {fuentes?.length ? <Fuentes fuentes={sinRepetir(fuentes)} /> : null}
         </details>
       ) : null}
     </section>
   );
 }
 
-/** De dónde sale algo que se dice al costado: cada documento una sola vez, en su renglón. */
-export const DeDonde = ({ ids }: { ids: readonly IdFuenteDeLasAreas[] }) => <Fuentes fuentes={[...new Map(fuentesDeAreas(...ids).map((f) => [f.url, f])).values()]} />;
+/** De dónde sale algo que se dice al costado: cada documento, en su renglón. */
+export const DeDonde = ({ ids }: { ids: readonly IdFuenteDeLasAreas[] }) => <Fuentes fuentes={sinRepetir(fuentesDeAreas(...ids))} />;
 
 /** Lo que otra mesa le dejó hoy a esta. */
 export function LoQueLeDejaronHoy({ para }: { para: string }) {

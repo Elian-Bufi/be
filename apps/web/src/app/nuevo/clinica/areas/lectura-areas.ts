@@ -10,7 +10,7 @@ import { DATOS, HOY } from '../caso';
 import { cuando, escrito, fuentesDe, NOMBRE_DEL_AREA, VALORES, type FuenteALaVista, type ValorQueSeMira } from '../lectura';
 import { FUENTES_DE_LAS_AREAS, type IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
 import { BRAZO_MEDIDO, COMO_CERRO, SESIONES } from './caso-areas';
-import { loMiroHoy, loQueFirmoCardiologia, type LoDeHoy } from './memoria';
+import { loMiroHoy, loQueFirmoCardiologia, type Articulaciones, type LoDeHoy } from './memoria';
 import { IDS_DE_SISTEMA, type IdDeSistema } from './sistemas';
 
 /** Un dato con su lugar. `corto` es lo que entra en una tarjeta, y se usa solo si quien mira lo ve entero. */
@@ -32,6 +32,9 @@ export const diasDesde = (fecha: string): number => diasEntre(fecha, HOY)!;
 const yaCargado = (id: string): DatoDelEquipo => DATOS.find((d) => d.id === id)!;
 /** La indicación del hombro para quien trabaja el movimiento: ve la operación entera, y además necesita las frases. */
 export const LO_QUE_PUEDE_MOVER: DatoDelEquipo = { id: 'que-puede-mover', clase: 'medida', titulo: 'Qué puede mover', detalle: 'Hasta la operación.', indicacion: yaCargado('hombro').indicacion };
+
+/** «3 articulaciones hinchadas»: se cuentan, sin puntaje. */
+export const cuantasHinchadas = ({ hinchadas: { length: n } }: Articulaciones): string => (n ? `${n === 1 ? 'una articulación hinchada' : `${n} articulaciones hinchadas`}` : 'ninguna articulación hinchada');
 
 export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
   const analisis = (v: 'creatinina' | 'potasio' | 'hemoglobina' | 'pcr' | 'tsh', en: Cosa['en'], mas: string | null): Cosa => {
@@ -61,7 +64,7 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     { en: 'movimiento', corto: 'Hombro: la operan el 11\u00a0feb', dato: yaCargado('hombro') },
     { en: 'movimiento', corto: `Levanta el brazo hasta ${grados}°`, dato: { id: 'brazo', clase: 'movimiento', titulo: `Levanta el brazo derecho hasta ${grados}°`, detalle: `Medido ${hoy.grados === null ? `el ${cuando(dia)}, al cierre de ${SESIONES.hechas} sesiones. ${COMO_CERRO}` : 'hoy en Kinesiología.'}` } },
     { en: 'movimiento', corto: 'Resonancia de hombro de junio', dato: { id: 'resonancia', clase: 'imagen', titulo: 'Resonancia de hombro', detalle: 'Del 9 jun 2026. También hay una ecografía y una radiografía.' } },
-    { en: 'movimiento', corto: 'Artritis reumatoidea desde 2016', dato: { id: 'ar', clase: 'consulta', titulo: 'Artritis reumatoidea', detalle: 'Desde 2016, en manos y muñecas.' } },
+    { en: 'movimiento', corto: hoy.articulaciones ? `Artritis: hoy, ${cuantasHinchadas(hoy.articulaciones)}` : 'Artritis reumatoidea desde 2016', dato: { id: 'ar', clase: 'consulta', titulo: 'Artritis reumatoidea', detalle: `Desde 2016, en manos y muñecas.${hoy.articulaciones ? ` Hoy Reumatología encontró ${cuantasHinchadas(hoy.articulaciones)}.` : ''}` } },
     { en: 'movimiento', corto: 'Falta repetir la densitometría', dato: { id: 'dmo', clase: 'imagen', titulo: 'Densitometría', detalle: 'La última es de 2021. Está pedida y falta el resultado.' } },
     { en: 'digestivo', corto: 'Vesícula operada en 1994', dato: { id: 'vesicula', clase: 'operacion', titulo: 'Operación de vesícula', detalle: 'En 1994. Lo contó ella: falta el papel.' } },
     { en: 'nervios', corto: 'Su ánimo, solo para Clínica médica', dato: yaCargado('animo') },

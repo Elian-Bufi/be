@@ -51,6 +51,7 @@ const Farma = await de('farmacia.tsx');
 const Enfe = await de('enfermeria.tsx');
 const Anes = await de('anestesia.tsx');
 const Ima = await de('imagenes.tsx');
+const Reuma = await de('reumatologia.tsx');
 const { Entrada } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
@@ -61,12 +62,75 @@ const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").re
 const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
 const comoLaVe = (id) => entrada({ que: 'quien', id });
 const mesa = (pieza) => pintar(pieza, { alVolver: nada });
-const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia, Ima.Imagenes];
+const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia, Ima.Imagenes, Reuma.Reumatologia];
 const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
 
 afterEach(() => M.empezarDeNuevo());
+
+describe('reumatología', () => {
+  const t = () => texto(mesa(Reuma.Reumatologia));
+  it('se cuentan las 28: once en cada mano, y hombros, codos y rodillas', () => {
+    assert.equal(new Set(Reuma.LAS_28).size, 28);
+    const h = mesa(Reuma.Reumatologia);
+    for (const id of Reuma.LAS_28) assert.ok(h.includes(`aria-label="${Reuma.nombreDe(id)}: sin revisar"`), id);
+    assert.equal(new Set(Reuma.LAS_28.map(Reuma.nombreDe)).size, 28, 'dos articulaciones se llaman igual');
+    assert.deepEqual(['der-muneca', 'izq-mcf2', 'der-ifp1', 'izq-ifp5', 'der-rodilla'].map(Reuma.nombreDe), ['Muñeca derecha', 'MCF del índice izquierdo', 'IF del pulgar derecho', 'IFP del meñique izquierdo', 'Rodilla derecha']);
+  });
+  it('sin revisar no dice cuáles están hinchadas: ningún papel lo dice', () => {
+    assert.match(t(), /Muñecas y dedos inflamados otra vez, hace 1 año y 1 mes\. Ningún papel dice cuáles\./);
+    assert.doesNotMatch(mesa(Reuma.Reumatologia), /data-hinchada|data-duele/);
+    assert.match(C.HECHOS.find((x) => x.id === 'control-25').texto, /^Muñecas y dedos inflamados otra vez\./);
+  });
+  it('hinchadas y dolorosas se cuentan por separado, y revisar sin encontrar nada no es lo mismo que no revisar', () => {
+    for (const id of ['der-muneca', 'der-mcf2', 'der-mcf3']) M.marcarUnaArticulacion('hinchadas', id);
+    M.marcarUnaArticulacion('duelen', 'der-muneca');
+    assert.match(t(), /Hoy: 3 articulaciones hinchadas y una que duele, de 28\./);
+    assert.match(t(), /Hinchadas: Muñeca derecha, MCF del índice derecho, MCF del medio derecho\. Duelen: Muñeca derecha\./);
+    assert.match(texto(entrada({ que: 'sistema', id: 'movimiento' })), /Hoy Reumatología encontró 3 articulaciones hinchadas\./);
+    M.marcarUnaArticulacion('hinchadas', 'der-mcf3');
+    assert.match(t(), /Hoy: 2 articulaciones hinchadas/);
+    M.revisarArticulaciones({ hinchadas: [], duelen: [] });
+    assert.match(t(), /Hoy: ninguna articulación hinchada y ninguna que duela, de 28\./);
+    M.revisarArticulaciones(null);
+    assert.match(t(), /Ningún papel dice cuáles/);
+  });
+  it('no calcula una escala de actividad ni le pone un nombre a cómo está', () => {
+    M.marcarUnaArticulacion('hinchadas', 'der-muneca');
+    assert.doesNotMatch(t(), /\bDAS|CDAI|SDAI|remisi[oó]n|actividad (baja|moderada|alta)|brote/i);
+  });
+  it('no dice qué hacer con los remedios: dice que falta escribirlo', () => {
+    assert.doesNotMatch(t(), /conviene|suspend|dejar de tomar|subir la dosis|bajar la dosis|empezar (con|a tomar)|reducir/i);
+    assert.match(t(), /lo decidís vos\. Ningún papel lo dice\./);
+  });
+  it('del hígado dice que no hay ningún análisis, porque en la historia no hay ninguno', () => {
+    assert.match(t(), /Hígado No hay ningún análisis cargado, en diez años de tratamiento\./);
+    assert.doesNotMatch(JSON.stringify(C.HECHOS), /hep[aá]tic|h[ií]gado|transaminasa|hepatograma/i);
+    assert.equal(D.diasEntre(C.TOMA.find((x) => x.nombre === 'Metotrexato').desde, C.HOY) > 3650, true);
+  });
+  it('la PCR, los controles y lo que toma salen de la historia, y después de la última no se inventa nada', () => {
+    const h = M.historiaDeHoy([]);
+    const pcr = D.serieDe(h, 'pcr');
+    assert.match(mesa(Reuma.Reumatologia), /PCR: 9 el 11 mar 2024, &lt;5 el 21 oct 2024, 14 el 17 nov 2025\. Después, ninguna\./);
+    assert.equal(pcr.at(-1).fecha, '2025-11-17');
+    assert.deepEqual(Reuma.losControles(h).map((c) => c.id), ['ar', 'dipirona', 'control-24', 'control-25'], 'el papel corregido no cuenta dos veces');
+    assert.match(t(), /1 año y 1 mes sin otra/);
+  });
+  it('los valores de la densitometría son los del papel', () => {
+    assert.ok(C.HECHOS.find((x) => x.id === 'dmo').texto.includes('−1,8 en columna lumbar y −1,5 en cuello del fémur'));
+    assert.match(t(), /−1,8 en la columna y −1,5 en el fémur/);
+  });
+  it('mirar la creatinina desde acá la cierra para todos, con su nombre', () => {
+    M.mirarUnResultado('creatinina', true, 'reumatologia');
+    assert.match(t(), /La miró Reumatología hoy/);
+    assert.match(texto(entrada(null)), /Creatinina 1,24, la miró Reumatología hoy/);
+  });
+  it('a Laboratorio le pide la muestra sin decirle qué toma ni qué tiene', () => {
+    const pedido = mesa(Reuma.Reumatologia).match(/<p>(Sumar a la próxima muestra[^<]*)</)[1];
+    assert.doesNotMatch(pedido, /metotrex|prednis|artritis|operan/i);
+  });
+});
 
 describe('la entrada', () => {
   it('están los ocho sistemas y todo el centro, y cada uno dice para qué está', () => {

@@ -2796,6 +2796,349 @@
   margin-block-start: 0.25rem;
 }
 
+/* ─── Las manos y los brotes, de Reumatología ─── */
+.be-manos__elige {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+/* El título pasa de dos renglones a uno al revisarla: las manos no se corren. */
+.be-mesa[data-mesa='reumatologia'] > .be-mesa__dibujo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.be-mesa[data-mesa='reumatologia'] > .be-mesa__dibujo > h3 {
+  min-height: 3rem;
+}
+
+.be-manos {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.be-manos__mano {
+  position: relative;
+  flex: 0 1 calc(clamp(18rem, 100dvh - 17.5rem, 32rem) * 0.569);
+  aspect-ratio: 124.3 / 218.5;
+}
+
+.be-manos__mano > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.be-manos__mano > [data-lado='izq'] {
+  transform: scaleX(-1);
+}
+
+.be-manos__mano path {
+  fill: color-mix(in srgb, var(--texto) 74%, var(--superficie));
+  stroke: var(--superficie);
+  stroke-width: 0.8;
+}
+
+.be-manos__mano path:first-child {
+  fill: color-mix(in srgb, var(--ahora) 12%, transparent);
+  stroke: var(--be-borde-tocable);
+}
+
+/* En claro, de porcelana como el resto del cuerpo, con el borde que los separa. */
+[data-tema='claro'] .be-manos__mano path:not(:first-child) {
+  fill: var(--superficie);
+  stroke: var(--be-borde-tocable);
+}
+
+.be-manos__una {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  place-items: center;
+}
+
+.be-manos__mano > .be-manos__una {
+  position: absolute;
+  inset: calc(var(--y) * 100%) auto auto calc(var(--x) * 100%);
+  transform: translate(-50%, -50%);
+}
+
+/* Sin revisar, punteada. Hinchada, llena. Duele, con otro aro afuera: las dos cosas se ven juntas. */
+.be-manos__una::before {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px dashed var(--aviso-texto);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--superficie) 55%, transparent);
+  content: '';
+}
+
+.be-manos__una[data-revisada]::before {
+  border: 1.5px solid var(--be-borde-tocable);
+}
+
+.be-manos__una[data-hinchada]::before {
+  border-color: var(--ahora);
+  background: var(--ahora);
+}
+
+.be-manos__una[data-duele]::before {
+  outline: 3px solid var(--aviso-texto);
+  outline-offset: 2px;
+}
+
+.be-manos__una:hover::before {
+  border-color: var(--texto);
+}
+
+.be-manos__grandes {
+  display: grid;
+  flex: none;
+  align-content: center;
+  gap: 0.75rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.be-manos__grandes > div {
+  display: grid;
+  grid-template-columns: 2rem minmax(3.25rem, 1fr) 2rem;
+  align-items: center;
+}
+
+.be-manos__grandes > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.be-manos > .be-manos__mano:first-child {
+  order: -1;
+}
+
+.be-mesa__leyenda > :is([data-como='sin-revisar'], [data-como='hinchada'], [data-como='duele'])::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px dashed var(--aviso-texto);
+  border-radius: 50%;
+  vertical-align: -0.125rem;
+}
+
+.be-mesa__leyenda > [data-como='hinchada']::before {
+  border: 0;
+  background: var(--ahora);
+}
+
+.be-mesa__leyenda > [data-como='duele']::before {
+  box-sizing: border-box;
+  border: 3px solid var(--aviso-texto);
+}
+
+.be-mesa__elegido > details {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.be-mesa__elegido > details > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.be-mesa__elegido > .be-boton {
+  justify-self: start;
+}
+
+.be-brotes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.be-brotes > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+}
+
+.be-brotes strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.be-brotes small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-brotes > div > div {
+  position: relative;
+  min-height: 1.75rem;
+}
+
+.be-brotes > .be-brotes__controles > div {
+  min-height: 2.5rem;
+}
+
+.be-brotes__controles span {
+  position: absolute;
+  inset: 0 auto auto calc(var(--x) * 100%);
+  padding-inline-start: 0.5rem;
+  border-inline-start: 2px solid var(--texto);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-brotes__controles small {
+  display: block;
+}
+
+.be-brotes > .be-brotes__pcr > div {
+  height: 7rem;
+  border-block-end: 1px solid var(--be-borde-control);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--ahora) 16%, transparent) calc(var(--hasta) * 100%), transparent 0);
+}
+
+.be-brotes__pcr svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.be-brotes__pcr svg > * {
+  fill: none;
+  stroke: var(--tenue);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.be-brotes__pcr svg > path {
+  stroke: var(--aviso-texto);
+  stroke-dasharray: 2 6;
+}
+
+.be-brotes__pcr b {
+  position: absolute;
+  inset: auto auto calc(var(--y) * 100%) calc(var(--x) * 100%);
+  display: grid;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--ahora);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 0.875rem;
+  font-weight: 600;
+  place-content: center;
+  transform: translate(-50%, 50%);
+}
+
+.be-brotes__pcr b[data-fuera] {
+  border-color: var(--texto);
+}
+
+.be-brotes__pcr em {
+  position: absolute;
+  inset: 1.5rem 0 auto calc(var(--x) * 100%);
+  padding-inline-start: 1rem;
+  color: var(--aviso-texto);
+  font-size: 0.8125rem;
+  font-style: normal;
+  line-height: 1.125rem;
+  text-align: end;
+}
+
+.be-brotes i {
+  position: absolute;
+  inset: 0 0 0 calc(var(--x) * 100%);
+  overflow: hidden;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ahora) 26%, transparent);
+  font-size: 0.8125rem;
+  font-style: normal;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+/* Viene de antes: no empieza ahí. */
+.be-brotes i[data-viene] {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.be-brotes > p {
+  position: relative;
+  height: 1.125rem;
+  margin-inline-start: 6.5rem;
+  color: var(--tenue);
+  font-size: 0.75rem;
+}
+
+.be-brotes > p > span {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 100%);
+}
+
+.be-sigue {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be-sigue > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  padding-inline-start: 1.5rem;
+}
+
+.be-sigue > li::before {
+  position: absolute;
+  inset: 0.3125rem auto auto 0;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  border: 2px solid var(--ahora);
+  border-radius: 50%;
+  background: var(--ahora);
+  content: '';
+}
+
+.be-sigue > [data-abierto]::before {
+  border-color: var(--aviso-texto);
+  background: var(--aviso-texto);
+}
+
+.be-sigue > [data-falta]::before {
+  border-style: dashed;
+  background: none;
+}
+
+.be-sigue strong,
+.be-sigue span {
+  grid-column: 1;
+}
+
+.be-sigue > li > span {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-sigue .be-boton {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+}
+
 /* ─── Cuando no entran dos columnas ─── */
 @container (max-width: 66rem) {
   .be-areas__persona {
@@ -2894,6 +3237,60 @@
 
   .be-hilos > div {
     height: 24rem;
+  }
+
+  /* De a una mano, a todo lo ancho: así cada articulación tiene lugar para el dedo. */
+  .be-manos[data-una] {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .be-manos[data-una] > .be-manos__mano {
+    flex: none;
+    width: min(100%, 17rem);
+  }
+
+  .be-manos__ninguna {
+    justify-self: center;
+  }
+
+  .be-manos[data-una] .be-manos__una {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .be-manos[data-una] > .be-manos__grandes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem 0.5rem;
+    width: 100%;
+  }
+
+  .be-manos[data-una] > .be-manos__grandes > div {
+    grid-template-columns: auto auto;
+    justify-content: center;
+  }
+
+  .be-manos[data-una] > .be-manos__grandes span {
+    order: -1;
+  }
+
+  .be-brotes > .be-brotes__controles > div {
+    min-height: 3.375rem;
+  }
+
+  .be-brotes > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+  }
+
+  .be-brotes > p {
+    margin-inline-start: 0;
+  }
+
+  .be-brotes__controles span {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
   }
 
   .be-controles {
@@ -3099,6 +3496,11 @@
   .be-controles__cuando > :is(strong, small) {
     font-size: 0.6875rem;
     line-height: 0.8125rem;
+  }
+
+  .be-brotes i {
+    padding-inline: 0.375rem;
+    font-size: 0.75rem;
   }
 
   /* «Ecocardiograma» entra justo. */

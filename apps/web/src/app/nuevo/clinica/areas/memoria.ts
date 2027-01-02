@@ -40,6 +40,11 @@ export interface ControlDeHoy {
   readonly como: readonly string[];
   readonly peso: number | null;
 }
+/** Lo que Reumatología encontró hoy al revisar las articulaciones, cada una con su lado: «der-mcf2». `null`: todavía no la revisó. */
+export interface Articulaciones {
+  readonly hinchadas: readonly string[];
+  readonly duelen: readonly string[];
+}
 export interface LoDeHoy {
   /** Los resultados que se miraron hoy, en el orden en que se miraron. */
   readonly mirados: readonly Mirada[];
@@ -52,8 +57,9 @@ export interface LoDeHoy {
   readonly control: ControlDeHoy | null;
   /** Lo que ya está listo para la operación. */
   readonly listo: readonly string[];
+  readonly articulaciones: Articulaciones | null;
 }
-const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null }, control: null, listo: [] };
+const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null }, control: null, listo: [], articulaciones: null };
 let hoy: LoDeHoy = NADA;
 const escuchan = new Set<() => void>();
 const cambiar = (v: Partial<LoDeHoy>): void => {
@@ -73,6 +79,11 @@ export const firmarUnaFrase = (f: IdDeFrase, va: boolean): void => cambiar({ fra
 export const contestar = (que: Partial<LoQueContesto>): void => cambiar({ contesto: { ...hoy.contesto, ...que } });
 export const guardarElControl = (control: ControlDeHoy | null): void => cambiar({ control });
 export const tenerListo = (id: string, va: boolean): void => cambiar({ listo: con(hoy.listo, id, va) });
+export const revisarArticulaciones = (articulaciones: Articulaciones | null): void => cambiar({ articulaciones });
+export const marcarUnaArticulacion = (que: keyof Articulaciones, id: string): void => {
+  const ya = hoy.articulaciones ?? { hinchadas: [], duelen: [] };
+  cambiar({ articulaciones: { ...ya, [que]: con(ya[que], id, !ya[que].includes(id)) } });
+};
 export const medirElBrazo = (grados: number | null): void => cambiar({ grados });
 /** Devuelve si salió. A quien solo recibe indicaciones no se le escribe: ahí no hay forma de saber qué diría el texto. */
 export function avisar(a: Aviso): boolean {

@@ -31,11 +31,12 @@ import { dondeSeVe, Lienzo, type LoQueSeVe } from './lienzo';
 import { marcasDelAro } from './mesa';
 import { historiaDeHoy, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Nutricion } from './nutricion';
+import { Reumatologia } from './reumatologia';
 import { Traumatologia } from './traumatologia';
 import { ELLA, GRUPOS, MESAS, NOMBRE_DE_ELLA, profesional, SISTEMAS, type IdDeMesa, type IdDeSistema, type Profesional, type Sistema } from './sistemas';
 
 const RUTA = '/nuevo/clinica?ver=areas';
-const LA_MESA: Readonly<Record<IdDeMesa, (p: { alVolver: () => void }) => ReactNode>> = { clinica: ClinicaMedica, cardiologia: Cardiologia, traumatologia: Traumatologia, endocrinologia: Endocrinologia, kinesiologia: Kinesiologia, nutricion: Nutricion, laboratorio: Laboratorio, farmacia: Farmacia, enfermeria: Enfermeria, anestesia: Anestesia, imagenes: Imagenes };
+const LA_MESA: Readonly<Record<IdDeMesa, (p: { alVolver: () => void }) => ReactNode>> = { clinica: ClinicaMedica, cardiologia: Cardiologia, traumatologia: Traumatologia, endocrinologia: Endocrinologia, kinesiologia: Kinesiologia, nutricion: Nutricion, laboratorio: Laboratorio, farmacia: Farmacia, enfermeria: Enfermeria, anestesia: Anestesia, imagenes: Imagenes, reumatologia: Reumatologia };
 export type Elegido = { readonly que: 'sistema'; readonly id: IdDeSistema } | { readonly que: 'quien'; readonly id: string } | null;
 
 export function Areas() {

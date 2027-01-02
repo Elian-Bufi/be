@@ -11,6 +11,7 @@ const RESONANCIA = { quien: 'Yubran y otros, Insights into Imaging (España)', a
 const CRITICOS = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para la comunicación efectiva de resultados críticos en el laboratorio', url: 'https://www.fba.org.ar/wp-content/uploads/2026/05/Recomendacion-4-Final.pdf', argentina: true } as const;
 const MUESTRA = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para preparar al paciente antes de la toma de sangre', url: 'https://www.fba.org.ar/wp-content/uploads/2026/02/AVANCE-3-GTFPYPA.pdf', argentina: true } as const;
 const DROGA = (titulo: string, hoja: string) => ({ ...MEDLINE, titulo: `${titulo}, información para pacientes`, url: `https://medlineplus.gov/spanish/druginfo/meds/${hoja}-es.html` }) as const;
+const METOTREXATO = { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de metotrexato', url: 'https://cima.aemps.es/cima/dochtml/ft/40698/FT_40698.html', argentina: false } as const;
 const QUIROFANO = { quien: 'Ministerio de Salud de la Nación (Argentina)', anio: 2012, titulo: 'Resolución 28/2012, lista de verificación para la seguridad de la cirugía', url: 'https://e-legis-ar.msal.gov.ar/htdocs/legisalud/migration/pdf/18959.pdf', argentina: true } as const;
 
 export const FUENTES_DE_LAS_AREAS = {
@@ -63,6 +64,15 @@ export const FUENTES_DE_LAS_AREAS = {
   anestesiaAyuno: { ...MEDLINE, titulo: 'Anestesia general', url: 'https://medlineplus.gov/spanish/ency/article/007410.htm', cita: 'Siga las instrucciones acerca de cuándo dejar de comer y beber' },
   densidadPreparacion: { ...MEDLINE, titulo: 'Examen de densidad mineral ósea', url: 'https://medlineplus.gov/spanish/ency/article/007197.htm', cita: 'NO tome suplementos de calcio por 24 horas antes de la prueba' },
   densidadMetal: { ...MEDLINE, titulo: 'Examen de densidad mineral ósea', url: 'https://medlineplus.gov/spanish/ency/article/007197.htm', cita: 'quitarse todos los artículos de metal de su cuerpo, como las joyas y hebillas' },
+  recuentoDe28: { quien: 'Revista Española de Reumatología', anio: 2002, titulo: 'Recuentos articulares en la artritis reumatoide', url: 'https://www.elsevier.es/es-revista-revista-espanola-reumatologia-29-pdf-download-13029548', cita: 'recoger por separado el número de articulaciones dolorosas y el número de articulaciones tumefactas y evaluar un mínimo de 28 articulaciones', argentina: false },
+  recuentoSinPies: { quien: 'Revista Española de Reumatología', anio: 2002, titulo: 'Recuentos articulares en la artritis reumatoide', url: 'https://www.elsevier.es/es-revista-revista-espanola-reumatologia-29-pdf-download-13029548', cita: 'la falta de inclusión de las articulaciones de los tobillos y pies', argentina: false },
+  metotrexatoCada: { ...METOTREXATO, cita: 'al menos una vez al mes durante los seis meses siguientes y al menos cada tres meses posteriormente' },
+  metotrexatoSangre: { ...METOTREXATO, cita: 'Hemograma completo con fórmula leucocitaria y trombocitos' },
+  metotrexatoHigado: { ...METOTREXATO, cita: 'Se debe prestar especial atención a la aparición de toxicidad hepática' },
+  metotrexatoRinon: { ...METOTREXATO, cita: 'seguimiento de la función renal por medio de pruebas de función renal y análisis de orina' },
+  artritisCuello: { ...MEDLINE, titulo: 'Artritis reumatoide', url: 'https://medlineplus.gov/spanish/ency/article/000431.htm', cita: 'Lesión en la columna cuando los huesos del cuello resultan dañados' },
+  prednisonaDefensas: { ...DROGA('Prednisona', 'a601102'), cita: 'la prednisona puede disminuir su capacidad de combatir las infecciones' },
+  neumococoDefensas: { quien: 'Ministerio de Salud de la Nación (Argentina)', anio: 2024, titulo: 'Lineamientos técnicos y manual de vacunación, neumococo de 20 serotipos', url: 'https://argentina.gob.ar/sites/default/files/2018/02/lineamiento_tecnico_vcn20_2024.pdf', cita: 'Inmunodepresión farmacológica o radioterapia', argentina: true },
   ecoTiroidesPreparacion: { ...MEDLINE, titulo: 'Ecografía de la tiroides', url: 'https://medlineplus.gov/spanish/ency/article/003776.htm', cita: 'No necesitan preparación especial para este examen' },
 } as const satisfies Record<string, FuenteClinica>;
 export type IdFuenteDeLasAreas = keyof typeof FUENTES_DE_LAS_AREAS;
