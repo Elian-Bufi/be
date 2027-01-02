@@ -49,7 +49,7 @@ export function losControles({ control }: Pick<LoDeHoy, 'control'>): readonly Co
     const p = presionEnCasa(s.tomas);
     return { id: s.desde, cuando: s.desde, donde: 'En casa', corte: CORTE_EN_CASA, vale: p.ok ? p.promedio : null, sabe: p.ok && p.diasCompletos === p.dias ? ['dos'] : [] };
   });
-  const aca: Control = { id: 'consultorio', cuando: CONSULTORIO.fecha, donde: 'Consultorio', corte: CORTE_ACA, vale: CONSULTORIO, sabe: [] };
+  const aca: Control = { id: 'consultorio', cuando: CONSULTORIO.fecha, donde: 'Con\u00adsul\u00adto\u00adrio', corte: CORTE_ACA, vale: CONSULTORIO, sabe: [] };
   return [...[...casa, aca].sort((a, b) => (a.cuando < b.cuando ? -1 : 1)), { id: 'hoy', cuando: HOY, donde: 'Hoy', corte: CORTE_ACA, vale: control?.presion ?? null, sabe: control ? (['brazo', 'dos', ...control.como] as IdDeComo[]) : [] }];
 }
 
@@ -193,7 +193,7 @@ function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[
                   <span>{numero(c.vale.baja)}</span>
                 </b>
               ) : (
-                <em>Falta tomarla</em>
+                <em>Falta</em>
               )}
             </span>
             {COMO_SE_TOMA.map((x) => (
@@ -209,7 +209,7 @@ function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[
       <p className="be-mesa__leyenda">
         <span data-como="corte">El corte: 135/85 en casa, 140/90 en el consultorio</span>
         <span data-como="lleno">Anotado</span>
-        <span data-como="vacio">No lo dice ningún papel</span>
+        <span data-como="no-dice">No lo dice ningún papel</span>
       </p>
     </>
   );
@@ -308,6 +308,9 @@ function TomarLaPresion() {
           {x.dice}
         </Casilla>
       ))}
+      <p className="be-tomarla__brazo" aria-hidden="true">
+        En qué brazo
+      </p>
       <Segmento etiqueta="En qué brazo" valor={brazo} opciones={[{ valor: 'derecho', texto: 'Derecho' }, { valor: 'izquierdo', texto: 'Izquierdo' }]} alElegir={setBrazo} />
       <div className="be-tomarla__tomas">
         {van.slice(0, filas).map((t, i) => (
@@ -318,7 +321,7 @@ function TomarLaPresion() {
           </fieldset>
         ))}
       </div>
-      {otra ? <p role="status">Las dos dieron distinto: la guía pide una tercera.</p> : null}
+      {otra && !error ? <p role="status">Las dos dieron distinto: la guía pide una tercera.</p> : null}
       <Campo etiqueta="Peso" opcional unidad="kg" maximo={6} valor={peso} alCambiar={(v) => { setError(null); setPeso(v); }} />
       {error ? (
         <p className="be-mesa__ojo" role="alert">

@@ -2321,12 +2321,12 @@
 
 .be-controles > * {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 2.75rem minmax(0, 1fr) repeat(5, 1.75rem);
   min-width: 0;
 }
 
 .be-controles__nombres {
-  grid-template-rows: 2.75rem minmax(0, 1fr) repeat(5, 1.75rem);
   color: var(--tenue);
   font-size: 0.8125rem;
   line-height: 1rem;
@@ -2336,8 +2336,8 @@
   align-self: center;
 }
 
-.be-controles__nombres > :nth-child(2) {
-  grid-row: 3;
+.be-controles__nombres > :first-child {
+  grid-row: 1 / 3;
 }
 
 .be-controles__uno {
@@ -2381,8 +2381,10 @@
 
 .be-controles__barra > i {
   position: absolute;
-  inset: auto 12% calc(var(--corte-alta) * 100%);
-  border-block-start: 2px solid var(--be-borde-control);
+  inset: auto 4% calc(var(--corte-alta) * 100%);
+  height: 2px;
+  /* Abierta en el medio: ahí van la barra y su número. */
+  background: linear-gradient(90deg, var(--be-borde-control) 24%, transparent 24% 76%, var(--be-borde-control) 76%);
 }
 
 .be-controles__barra > i + i {
@@ -2420,7 +2422,7 @@
 
 .be-controles__barra > em {
   position: absolute;
-  inset: 0.5rem 0.25rem;
+  inset: 0.5rem 0;
   display: grid;
   place-items: center;
   border: 2px dashed var(--aviso-texto);
@@ -2449,6 +2451,14 @@
 .be-controles__como[data-esta]::before {
   border: 1.5px solid var(--ahora);
   background: var(--ahora);
+}
+
+.be-mesa__leyenda > [data-como='no-dice']::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px dashed var(--be-borde-control);
+  border-radius: 50%;
+  vertical-align: -0.125rem;
 }
 
 .be-mesa__leyenda > [data-como='corte']::before {
@@ -2498,7 +2508,8 @@
   border: 0;
 }
 
-.be-tomarla__tomas legend {
+.be-tomarla__tomas legend,
+.be-tomarla__brazo {
   padding: 0;
   font-weight: 600;
 }
@@ -2532,6 +2543,7 @@
 
 .be-perfil > div:not(.be-areas__cuerpo) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.375rem;
 }
 
@@ -2551,7 +2563,7 @@
   inset: 0 auto 0 0;
   grid-auto-rows: minmax(0, 1fr);
   align-items: center;
-  width: 11rem;
+  width: 11.5rem;
 }
 
 .be-perfil[data-nombres] > div:last-child {
@@ -2592,9 +2604,10 @@
 
 .be-perfil__punto > strong::before {
   position: absolute;
-  inset: 0.1875rem auto auto -1.125rem;
-  width: 0.75rem;
-  height: 0.75rem;
+  inset: 0.1875rem auto auto -1.1875rem;
+  box-sizing: border-box;
+  width: 0.8125rem;
+  height: 0.8125rem;
   border: 2px solid var(--ahora);
   border-radius: 50%;
   background: var(--ahora);
@@ -2632,7 +2645,7 @@
 }
 
 .be-perfil [data-como='falta'] > circle {
-  stroke-dasharray: 4 3;
+  stroke-dasharray: 2.6 1.9;
 }
 
 .be-mesa__leyenda > [data-como='sin-leer']::before {
@@ -2705,6 +2718,10 @@
 
 .be-perfil svg [data-va] > .be-perfil__marco {
   stroke-width: 3.5;
+}
+
+.be-perfil__punto > span > span {
+  white-space: nowrap;
 }
 
 .be-perfil__punto > em {
@@ -2871,6 +2888,10 @@
   .be-controles__cuando > small {
     font-size: 0.75rem;
     line-height: 0.9375rem;
+  }
+
+  .be-controles__barra > i {
+    background: linear-gradient(90deg, var(--be-borde-control) 12%, transparent 12% 88%, var(--be-borde-control) 88%);
   }
 
   .be-controles__barra > b {
@@ -3044,6 +3065,43 @@
   }
 }
 
+@container (max-width: 18rem) {
+  .be-controles {
+    grid-template-columns: 4.5rem repeat(5, minmax(0, 1fr));
+  }
+
+  .be-controles > * {
+    grid-template-rows: 3.75rem minmax(0, 1fr) repeat(5, 2.25rem);
+  }
+
+  .be-controles__cuando > :is(strong, small) {
+    font-size: 0.6875rem;
+    line-height: 0.8125rem;
+  }
+
+  /* «Ecocardiograma» entra justo. */
+  .be-perfil__punto {
+    padding-inline: 1.375rem 0.125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .be-perfil__punto > span {
+    font-size: 0.75rem;
+  }
+
+  .be-perfil__punto > strong::before {
+    inset-inline-start: -1.0625rem;
+  }
+
+  .be-controles__barra > b {
+    font-size: 0.8125rem;
+  }
+
+  .be-controles__barra > em {
+    font-size: 0.6875rem;
+  }
+}
+
 /* Con la letra al doble en un teléfono: los datos de a uno, los botones en dos renglones, y la lista dice lo mismo que los hilos. */
 @container (max-width: 15rem) {
   .be-mesa__bloque .be-datos {
@@ -3074,6 +3132,90 @@
   .be-siete__dias > span {
     font-size: 0.5rem;
     line-height: 0.625rem;
+  }
+
+  /* Cinco columnas no entran: los controles van uno debajo del otro, con lo que se sabe de cada uno escrito. */
+  .be-controles {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .be-controles > .be-controles__uno {
+    grid-template-rows: none;
+    gap: 0.125rem;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.5rem;
+    text-align: start;
+  }
+
+  .be-controles > .be-controles__nombres,
+  .be-controles__barra > i,
+  .be-controles__como:not([data-esta]),
+  .be-controles + .be-mesa__leyenda > :not([data-como='corte']) {
+    display: none;
+  }
+
+  .be-controles__cuando > strong,
+  .be-controles__cuando > small,
+  .be-controles__como {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  .be-controles__barra > :is(b, em) {
+    position: static;
+    display: inline-block;
+    width: auto;
+    height: auto;
+    padding-inline: 0.25rem;
+    background: none;
+    font-size: 1rem;
+    line-height: 1.25rem;
+  }
+
+  .be-controles__barra > b {
+    padding: 0;
+    color: var(--texto);
+    transform: none;
+  }
+
+  .be-controles__barra > b[data-pasa] {
+    background: none;
+    color: var(--aviso-texto);
+  }
+
+  .be-controles__barra > b > span:is(:first-child, :last-child) {
+    position: static;
+  }
+
+  .be-controles__barra > b > span:last-child::before {
+    content: '/';
+  }
+
+  .be-controles__como {
+    display: block;
+    border: 0;
+    color: var(--tenue);
+  }
+
+  .be-controles__como::before {
+    content: none;
+  }
+
+  .be-controles__como > .visualmente-oculto {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .be-contra span + span::before {
+    position: static;
+    margin-inline-end: 0.25rem;
   }
 
   .be-perfil,

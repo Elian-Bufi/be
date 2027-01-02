@@ -230,11 +230,11 @@ function DePerfil({ puntos, elegido, alElegir }: { puntos: readonly Punto[]; ele
               l.map((p, i) => {
                 const a = lugares[p.pieza];
                 if (!a) return null;
-                const [x, y] = [k ? w - rem * 11 : rem * 11, ((i + 0.5) / l.length) * h];
+                const [x, y] = [k ? w - rem * 11.5 : rem * 11.5, ((i + 0.5) / l.length) * h];
                 return (
                   <g key={p.id} data-como={p.como} data-va={p === elegido ? '' : undefined}>
                     {alCostado ? <path d={`M${x} ${y}h${k ? -12 : 12}L${a.x.toFixed(1)} ${a.y.toFixed(1)}`} /> : null}
-                    <circle cx={a.x} cy={a.y} r={p === elegido ? 8 : 6} />
+                    <circle cx={a.x} cy={a.y} r={p === elegido ? 9 : 7} />
                   </g>
                 );
               }),

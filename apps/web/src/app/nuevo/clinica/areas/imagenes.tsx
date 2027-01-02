@@ -15,7 +15,7 @@ import { Ventana } from '../../piezas/ventana';
 import { DEL_HOMBRO, HOY } from '../caso';
 import { Papel } from '../historia';
 import { cuando } from '../lectura';
-import { diasDesde, enAniosYMeses, fuentesDeAreas } from './lectura-areas';
+import { enAniosYMeses, fuentesDeAreas } from './lectura-areas';
 import { Lienzo, useLugares, type LoQueSeVe } from './lienzo';
 import { historiaDeHoy, useLoDeHoy } from './memoria';
 import { Bloque, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
@@ -48,7 +48,7 @@ export const ZONAS: readonly Zona[] = [
     lado: 'izquierda',
     pieza: 'm_supraes-',
     luz: ['h_humero-', 'h_escapula-', 'h_clavicula-', 'm_supraes-'],
-    marco: [0.2, 0.2, -0.03],
+    marco: [0.15, 0.18, -0.02],
     estudios: [
       { id: 'resonancia', con: 'Resonancia', pregunta: '¿Cuánto se corrió el tendón, y cómo están los otros?', contesto: `Corte de ${DEL_HOMBRO[1].mm} mm, corrido ${DEL_HOMBRO[1].corrida}. Los otros tres, enteros.` },
       { id: 'eco-hombro', con: 'Ecografía', pregunta: '¿El tendón está entero?', contesto: `No: un corte completo de ${DEL_HOMBRO[0].mm} mm.` },
@@ -61,7 +61,7 @@ export const ZONAS: readonly Zona[] = [
     lado: 'izquierda',
     pieza: 'h_coxal',
     luz: ['LUMBAR', 'h_femur'],
-    marco: [0.34, 0.36, 0.05],
+    marco: [0.3, 0.34, 0.05],
     estudios: [{ id: 'dmo', con: 'Densitometría', pregunta: '¿Cuánto mineral tienen los huesos?', contesto: 'Valor T: −1,8 en la columna lumbar y −1,5 en el cuello del fémur.' }],
     pide: { id: 'repetir-densitometria', con: 'Densitometría' },
   },
@@ -81,7 +81,7 @@ export const ZONAS: readonly Zona[] = [
     lado: 'derecha',
     pieza: 'corazon_i',
     luz: ['corazon_d', 'corazon_i'],
-    marco: [0.17, 0.16, 0],
+    marco: [0.13, 0.14, 0],
     estudios: [{ id: 'ecocardio', con: 'Ecocardiograma', pregunta: '¿Qué tamaño tiene y cómo se mueve?', contesto: 'Tamaño y movimiento normales, dice el informe.' }],
   },
 ];
@@ -176,14 +176,14 @@ export function Imagenes({ alVolver }: { alVolver: () => void }) {
             </li>
           </ul>
         </Bloque>
-        <Bloque titulo="Cuánto pasó">
+        <Bloque titulo="Cuánto pasó desde el último">
           <dl className="be-datos">
             {ZONAS.map((z) => (
               <div key={z.id}>
                 <dt>{z.nombre}</dt>
                 <dd>
                   {enAniosYMeses(fecha.get(z.estudios[0].id)!)}
-                  <small>Desde el último, hace {diasDesde(fecha.get(z.estudios[0].id)!)} días</small>
+                  <small>{z.estudios[0].con}</small>
                 </dd>
               </div>
             ))}
@@ -227,7 +227,7 @@ function ElCuerpo({ zona, fecha, falta, alElegir }: { zona: Zona; fecha: Readonl
                 const a = lugares[z.pieza];
                 if (!a) return null;
                 const [an, al, sube] = z.marco.map((m) => m * a.m);
-                const [x, y] = [k ? w - rem * 11 : rem * 11, ((i + 0.5) / l.length) * h];
+                const [x, y] = [k ? w - rem * 11.5 : rem * 11.5, ((i + 0.5) / l.length) * h];
                 const borde = a.x + ((k ? 1 : -1) * an) / 2;
                 return (
                   <g key={z.id} data-como={falta(z) ? 'falta' : 'esta'} data-va={z === zona ? '' : undefined}>
@@ -246,7 +246,7 @@ function ElCuerpo({ zona, fecha, falta, alElegir }: { zona: Zona; fecha: Readonl
                 <strong>{z.nombre}</strong>
                 {z.estudios.map((e) => (
                   <span key={e.id}>
-                    {e.con}, {cuando(fecha.get(e.id)!)}
+                    {e.con}, <span>{cuando(fecha.get(e.id)!)}</span>
                   </span>
                 ))}
                 {falta(z) ? <em>{z.pide!.con} nueva, sin hacer</em> : null}
