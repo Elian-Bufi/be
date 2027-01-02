@@ -93,10 +93,12 @@ export const DEDO_DE_ERNESTO: readonly TomaDelDedo[] = [
 ];
 
 // ─── El puente: lo que Nora eligió en su teléfono ───
+/** Con lo que entró: cada uno arranca antes de lo primero que anotó de eso. Lo que vale ahora lo dice `usePermisosDeNora`. */
 export const PERMISOS_DE_NORA: readonly PermisoDeCruce[] = [
-  { dato: 'presion', desde: '2026-08-01', hasta: null, retirado: null },
-  { dato: 'peso', desde: '2026-08-01', hasta: null, retirado: null },
-  { dato: 'entrenamiento', desde: '2026-10-05', hasta: null, retirado: null },
+  { dato: 'presion', desde: '2026-04-06', hasta: null, retirado: null },
+  { dato: 'peso', desde: '2026-04-06', hasta: null, retirado: null },
+  { dato: 'entrenamiento', desde: '2026-09-01', hasta: null, retirado: null },
+  { dato: 'comidas', desde: '2026-11-02', hasta: null, retirado: null },
 ];
 export const PESOS_EN_BE: readonly { readonly fecha: string; readonly kg: number }[] = [
   { fecha: '2026-07-06', kg: 64 }, { fecha: '2026-08-03', kg: 63.7 }, { fecha: '2026-09-07', kg: 63.3 }, { fecha: '2026-10-05', kg: 62.9 }, { fecha: '2026-11-02', kg: 62.5 }, { fecha: '2026-12-07', kg: 62.1 },
@@ -108,4 +110,5 @@ const cadaTantos = (desde: string, cuantos: number, cada: readonly number[]): re
 /** Los días que caminó o hizo bicicleta, y las noches y comidas que anotó. */
 export const ENTRENO_EN_BE = cadaTantos('2026-09-07', 42, [2, 3, 2, 4]);
 export const DURMIO_EN_BE = cadaTantos('2026-10-01', 80, [1]);
-export const COMIO_EN_BE = cadaTantos('2026-11-02', 50, [1]);
+/** Todos los días hasta ayer, salvo uno en que no anotó. */
+export const COMIO_EN_BE = cadaTantos('2026-11-02', 59, [1]).filter((d) => d.fecha !== '2026-12-27');

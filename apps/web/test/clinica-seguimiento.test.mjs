@@ -29,7 +29,9 @@ export async function resolve(especificador, contexto, siguiente) {
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 const de = (a) => import(`../src/app/nuevo/clinica/${a}`);
 const D = await import('../../../packages/domain/dist/clinica/index.js');
-const [C, N, S, G, J, P] = await Promise.all(['caso-seguimiento.ts', 'caso.ts', 'seguir.ts', 'seguir-glucosa.tsx', 'seguir-juntos.tsx', 'seguimiento.tsx'].map(de));
+const [C, N, S, G, J, P, Permisos, A] = await Promise.all(['caso-seguimiento.ts', 'caso.ts', 'seguir.ts', 'seguir-glucosa.tsx', 'seguir-juntos.tsx', 'seguimiento.tsx', 'permisos-de-nora.ts', 'areas/caso-areas.ts'].map(de));
+/** Lo que Nora anotó en BE, con el permiso que le corresponde a cada cosa. */
+const EN_BE = { presion: C.PRESION_EN_CASA, peso: C.PESOS_EN_BE, entrenamiento: C.ENTRENO_EN_BE, comidas: C.COMIO_EN_BE, descanso: C.DURMIO_EN_BE };
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const pintar = (parte) => {
@@ -119,13 +121,34 @@ describe('lo que se lee', () => {
 });
 
 describe('el puente', () => {
-  it('llega solo lo anotado desde que dijo que sí, y se cuenta lo que pasó', () => {
+  it('todo lo que se muestra de BE está adentro de las fechas de su permiso, y «Con BE» cuenta lo mismo', () => {
     const t = texto(pintar('puente'));
-    const permiso = C.PERMISOS_DE_NORA.find((p) => p.dato === 'presion');
-    const pasan = C.PRESION_EN_CASA.filter((x) => x.fecha >= permiso.desde).length;
-    assert.ok(pasan > 0 && pasan < C.PRESION_EN_CASA.length, 'el ejemplo tiene tomas de antes, que no pasan');
-    assert.match(t, new RegExp(`La presión ${pasan} tomas`));
-    assert.match(t, /Cuánto durmió No lo comparte/);
+    for (const dato of ['presion', 'peso', 'entrenamiento', 'comidas']) {
+      const pasan = D.losQueCruzan(C.PERMISOS_DE_NORA, dato, EN_BE[dato], N.HOY);
+      assert.ok(pasan.length > 0);
+      assert.deepEqual(pasan, EN_BE[dato], `${dato}: hay algo anotado antes de que dijera que sí`);
+      assert.match(t, new RegExp(`${D.LO_QUE_CRUZA[dato].nombre} ${pasan.length} `), dato);
+    }
+    for (const dato of ['glucosa', 'descanso']) assert.match(t, new RegExp(`${D.LO_QUE_CRUZA[dato].nombre} No lo comparte`), dato);
+  });
+  it('los días que muestra Nutrición son los que anotó, y el que falta es el mismo', () => {
+    const anoto = new Set(C.COMIO_EN_BE.map((d) => d.fecha));
+    for (const d of A.LO_QUE_COMIO) assert.equal(anoto.has(d.fecha), d.kcal !== null, d.fecha);
+  });
+  it('lo que se apaga no se ve más, dura mientras la página esté abierta y no se guarda en el navegador', () => {
+    const ve = () => D.losQueCruzan(Permisos.permisosDeNora(), 'comidas', C.COMIO_EN_BE, N.HOY).length;
+    try {
+      Permisos.tocarElPermiso('comidas');
+      assert.equal(ve(), 0, 'tampoco lo que ya había llegado');
+      for (const vez of [1, 2]) assert.match(texto(pintar('puente')), /Lo que comió Lo apagó el 31 dic 2026\. Ya no se ve nada/, `al abrir la pestaña, vez ${vez}`);
+      Permisos.tocarElPermiso('comidas');
+      assert.deepEqual(Permisos.permisosDeNora(), C.PERMISOS_DE_NORA, 'si se arrepiente, vuelve el que estaba');
+      Permisos.tocarElPermiso('descanso');
+      assert.match(texto(pintar('puente')), /Cuánto durmió Desde el 31 dic 2026\. Todavía no hay nada nuevo/, 'lo de antes de decir que sí no pasa');
+    } finally {
+      Permisos.volverALosDeSiempre();
+    }
+    for (const a of ['permisos-de-nora.ts', 'seguir-puente.tsx']) assert.doesNotMatch(readFileSync(new URL(`../src/app/nuevo/clinica/${a}`, import.meta.url), 'utf8'), /localStorage|sessionStorage|indexedDB|cambiarLaDireccion/, a);
   });
   it('al gimnasio y a la mesa no les llega nada que nombre lo que tiene', () => {
     const t = pintar('puente').split('be-seguir__vuelve')[1];
