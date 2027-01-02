@@ -175,6 +175,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fondo)
 .cols__o:focus-within { outline: 2px solid var(--foco); outline-offset: -2px; border-radius: 10px; }
 .acc { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 .gy .acc .bo { padding: 0 12px; }
+.pasa { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 -8px; }
+.pasa span { color: var(--tenue); font-size: 13px; font-variant-numeric: tabular-nums; }
 .gy .ojo { display: grid; grid-template-columns: auto 1fr; gap: 11px; text-align: left; padding: 11px 13px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ama) 60%, transparent); background: color-mix(in srgb, var(--ama) 12%, transparent); }
 .ojo .ic { color: var(--ama); margin-top: 1px; }
 .ojo b { display: block; font-weight: 500; }

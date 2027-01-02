@@ -1052,6 +1052,68 @@ test('la ficha de una máquina: su nombre y su código arriba, y cada ejercicio 
   assert.doesNotMatch(laFicha(m), /maq__qr/);
 });
 
+test('al armar se llega a cada equipo sin mouse: se pasa de uno en uno, el botón dice cuál es, y recién sumado las flechas lo corren', async () => {
+  const m = await abierto([eq(1, 'cinta', { x: -3 }), eq(2, 'prensa', { x: 0, maq: id(1) }), eq(3, 'cinta', { x: 3 })], { maquinas: [S.paraElMotor(maquina(1, 'La prensa del fondo'))], modo: 'armar' });
+  assert.match(laFicha(m), /data-hace="otro"/, 'sin ninguno elegido, hay por dónde empezar');
+  const pasa = (hace) => {
+    m.toca({ hace });
+    return [m.ve('GA.S.sel'), /aria-label="([^"]*)\. Ir al siguiente"/.exec(laFicha(m))[1]];
+  };
+  const ida = [pasa('otro'), pasa('otro'), pasa('otro')];
+  assert.deepEqual(ida.map((x) => x[0]), [2, 1, 3]);
+  assert.match(ida[0][1], /^La prensa del fondo, 1 de 3$/);
+  assert.match(ida[1][1], /^Cinta, 2 de 3$/);
+  assert.equal(pasa('otro')[0], 2, 'después del último, el primero');
+  assert.equal(pasa('otro-antes')[0], 3);
+  // Lo que se suma va al piso que se está mirando.
+  const club = await abrirElMotor({ modo: 'armar', salon: salon([eq(1, 'cinta', { x: -3 }), eq(2, 'cinta', { x: 3, p: 1 })], { pisos: [{}, { P: salon([]).P }] }) });
+  club.toca({ hace: 'otro' });
+  assert.equal(club.ve('GA.S.nivel'), 0, 'el de arriba no tapa lo que se mira');
+  club.toca({ sumar: 'banco' });
+  assert.deepEqual(club.ve("GYM.eq.filter((q) => q.k === 'banco').map((q) => q.p)"), [0]);
+  assert.deepEqual(club.fallas, []);
+
+  const enLaLista = (datos) => Object.assign(m.elemento(datos), { closest: () => true, matches: () => 'sumar' in datos });
+  const donde = () => m.ve('GYM.eq.find((q) => q.id === 3).x');
+  const antes = donde();
+  m.tecla('ArrowLeft', enLaLista({ grupo: 'Cardio' }));
+  assert.equal(donde(), antes, 'en los demás botones de la lista, las flechas no mueven nada');
+  m.tecla('ArrowLeft', enLaLista({ sumar: 'cinta' }));
+  assert.ok(donde() < antes);
+  assert.deepEqual(m.fallas, []);
+});
+
+test('con el teclado, el foco nunca queda en la nada: al abrir una máquina pasa a su ficha, y al cerrarla, a su grupo', async () => {
+  const m = await abierto([eq(1, 'prensa', { x: -3 }), eq(2, 'cinta', { x: 3 })], { modo: 'recorrer' });
+  const pagina = m.ventana.document;
+  const parte = (s) => m.raiz.querySelector(s);
+  const [ficha, abajo, carteles] = ['.gy-dere', '.gy-pie', '.gy-pines'].map(parte);
+  // Como en un navegador: lo que está en un panel cerrado no toma el foco, y lo que se borra lo pierde.
+  for (const panel of [ficha, abajo]) {
+    const busca = panel.querySelector;
+    panel.querySelector = (s) => {
+      const n = busca(s);
+      return n && Object.assign(n, { cual: s, focus: () => void (panel.inert || (pagina.activeElement = n)) });
+    };
+  }
+  const cartel = m.elemento({ pin: '1' });
+  carteles.contains = (n) => n === cartel;
+  Object.defineProperty(carteles, 'innerHTML', { set: () => void (pagina.activeElement === cartel && (pagina.activeElement = pagina.body)) });
+  pagina.activeElement = cartel;
+  m.toca({ pin: '1' });
+  assert.equal(m.ve('GA.S.sel'), 1);
+  assert.match(pagina.activeElement.cual ?? 'nada', /data-hace="cerrar"/);
+
+  const volver = pagina.activeElement;
+  Object.assign(ficha, { className: 'gy-dere pa' });
+  Object.assign(volver, { attributes: [{ name: 'data-hace', value: 'cerrar' }], closest: (s) => (s.includes('.pa') || (s === '[inert]' && ficha.inert) ? ficha : null) });
+  m.raiz.contains = () => true;
+  m.toca({ hace: 'cerrar' });
+  assert.equal(m.ve('GA.S.sel'), null);
+  assert.equal(pagina.activeElement.cual, '[data-zona="Piernas"]');
+  assert.deepEqual(m.fallas, []);
+});
+
 test('en el teléfono, volver y plegar van en la franja de arriba de la ficha, y nada se desliza por detrás de ellos', async () => {
   const m = await abierto([eq(1, 'rack', { x: -3 }), eq(2, 'cinta', { x: 3 })], { modo: 'recorrer' });
   m.manda('mostrar', { equipo: 1 });

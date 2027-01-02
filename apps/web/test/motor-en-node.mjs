@@ -129,6 +129,8 @@ export async function abrirElMotor({ como = 'salon', salon = null, maquinas = []
     manda, ve, raiz, fallas, escena, ventana,
     toca: (datos) => raiz.suena('click', { target: elemento(datos) }),
     corre: (codigo) => vm.runInContext(codigo, ventana),
+    /** Una tecla, con el foco en `target`. */
+    tecla: (key, target) => (delaVentana.get('keydown') ?? []).forEach((f) => f({ key, preventDefault() {}, target })),
     /** Uno de los elementos que el motor creó, por su clase, y uno con esos datos para tocarlo. */
     creado: (clase) => creados.find((x) => x.className === clase),
     elemento,
